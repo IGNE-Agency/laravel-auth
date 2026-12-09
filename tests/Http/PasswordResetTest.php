@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Testing\TestResponse;
+use Illuminate\Validation\Rules\Password as PasswordRule;
 
 describe('forgot password', function (): void {
     it('answers the same success for a password user, an unknown email and a passwordless user', function (): void {
@@ -69,6 +70,40 @@ describe('reset password', function (): void {
 
         $response->assertOk()->assertExactJson(['message' => 'Your password has been reset.'])->assertMatchesOpenApi('authentication.password.update');
         expect(Hash::check('new-password', $user->fresh()->password))->toBeTrue();
+    });
+
+    it('signs out every client of the account', function (): void {
+        $user = User::factory()->create(['remember_token' => 'old-remember-token']);
+        $user->createToken('phone');
+        $user->createToken('tablet');
+        $token = Password::broker()->createToken($user);
+
+        $this->postJson('/api/auth/reset-password', [
+            'token' => $token,
+            'email' => $user->email,
+            'password' => 'new-password',
+            'password_confirmation' => 'new-password',
+        ])->assertOk();
+
+        expect($user->tokens()->count())->toBe(0)
+            ->and($user->fresh()->remember_token)->not->toBe('old-remember-token');
+    });
+
+    it('asks the strength of the app\'s Password::defaults()', function (): void {
+        PasswordRule::defaults(static fn (): PasswordRule => PasswordRule::min(12));
+        $this->beforeApplicationDestroyed(static fn () => PasswordRule::$defaultCallback = null);
+        $user = User::factory()->create();
+        $token = Password::broker()->createToken($user);
+
+        $response = $this->postJson('/api/auth/reset-password', [
+            'token' => $token,
+            'email' => $user->email,
+            'password' => 'too-short',
+            'password_confirmation' => 'too-short',
+        ]);
+
+        $response->assertUnprocessable()->assertJsonValidationErrorFor('password');
+        expect(Hash::check('too-short', $user->fresh()->password))->toBeFalse();
     });
 
     it('rejects an invalid reset token with 422', function (): void {

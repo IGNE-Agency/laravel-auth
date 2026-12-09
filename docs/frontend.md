@@ -257,7 +257,7 @@ A confirmation answers 201 and lasts for a while (three hours by default). `GET 
 2. The mail links to your reset page with a token and the email (the backend sets the URL, e.g. `https://app.example.com/reset-password?token={token}&email={email}`).
 3. Your page posts `POST /auth/reset-password` with `{ "token", "email", "password", "password_confirmation" }`. 200 means done: send the user to the login. 422 `errors.email` means the link is invalid or expired; 422 `errors.password` lists the password rules that failed.
 
-The reset does not log the user in.
+The reset does not log the user in, and it signs out every other client of the account: its access tokens are revoked.
 
 ### Change password
 

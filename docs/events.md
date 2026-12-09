@@ -25,7 +25,7 @@ The `reason` tells what caused a revocation:
 | `two_factor_reset` | The user's two-factor authentication was reset. | The same. |
 | `two_factor_disabled` | | The user disabled two-factor authentication. |
 | `password_updated` | | The user changed their password. |
-| `password_reset` | | The user reset their password. |
+| `password_reset` | The user reset their password. | The same. |
 
 Trust that ends with its session or access token (when that is logged out, revoked or expires) fires no `DeviceTrustRevoked`; listen to the token or session event instead. Credentials never appear in an event: sessions are identified by a hash, and a login code event doesn't hold the code.
 
@@ -80,7 +80,7 @@ final class NotifyNewTrustedDevice
 Keep in mind:
 
 - **Listeners run inside the request.** An exception in a synchronous listener fails the login, logout or revocation that fired it. Put mails, external syncs and other slow or fallible work in a queued notification or job, or make the listener queued (`ShouldQueue`).
-- **Some events fire inside a transaction.** A two-factor reset revokes the devices and access tokens in one transaction, so their events fire before it commits. Queued listeners for `DeviceTrustRevoked` and `AccessTokenRevoked` should implement `ShouldQueueAfterCommit`, or they may run before the changes are saved, or for changes that were rolled back.
+- **Some events fire inside a transaction.** A two-factor reset revokes the devices and access tokens in one transaction, and a password reset its access tokens, so their events fire before it commits. Queued listeners for `DeviceTrustRevoked` and `AccessTokenRevoked` should implement `ShouldQueueAfterCommit`, or they may run before the changes are saved, or for changes that were rolled back.
 - **The user is the app's model.** `user` is typed `Authenticatable`; check it with `instanceof` against the app's `User` before using app-specific methods.
 - **Don't log personal data.** The events carry the user; log the `getAuthIdentifier()`, never the email address or name.
 - **Don't replace the package's listeners.** The package listens to the events above itself, to trust and revoke devices, send the two-factor reset mail and write the audit log. Add listeners next to them; to change what they do, use the config: `two_factor.reset_notification` for the mail, `audit.enabled` or `audit.actions.record_audit_log` for the audit log.
