@@ -18,7 +18,7 @@ Fortify and Sanctum give the building blocks, not a finished login API. Without 
 | JSON routes for login, logout, `GET user`, password reset and password change | On | `routes.enabled` for all routes; the password routes follow the context's `password_reset` and `password_update` features. |
 | Contexts: more than one part of the app to log in to, each with its own routes, guards and features | One context, `default` | `contexts`; see [Contexts](docs/contexts.md). Nova is a context of its own. |
 | Password login | On for a model that implements `PasswordAuthenticatable` | Override `canAuthenticateWithPassword()` to narrow it. A user without a password can't use it. |
-| Magic links: an emailed one-time code instead of a password | Off | `MagicLinkAuthenticatable` on the model. Override `canAuthenticateWithMagicLink()` to narrow it, e.g. to users without a password. |
+| Magic links: an emailed one-time code or link instead of a password | Off | `MagicLinkAuthenticatable` on the model. Override `canAuthenticateWithMagicLink()` to narrow it, e.g. to users without a password. |
 | Two-factor authentication (TOTP), asked again per device | Off | `TwoFactorAuthenticatable` on the model; the context's `two_factor` feature offers the setup routes. A user who set it up is always challenged. |
 | Required two-factor authentication: users must set it up before they can use the app | On, once two-factor authentication is on | `contexts.default.features.two_factor.required`, or override `requiresTwoFactorAuthentication()` per user. |
 | Trusted devices skip the challenge | For the session or access token; 30 days with "remember device" | `expiration.trusted_device` |

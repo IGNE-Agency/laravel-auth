@@ -6,13 +6,13 @@ namespace Igne\Auth\MagicLinks\Http\Controllers;
 
 use Igne\Auth\Authentication\UserProviderResolver;
 use Igne\Auth\Contexts\Contexts;
+use Igne\Auth\EmailTokens\EmailTokenPurpose;
 use Igne\Auth\Events\MagicLinkRequested;
 use Igne\Auth\Feature;
 use Igne\Auth\MagicLinks\Actions\CreateMagicLinkAction;
 use Igne\Auth\MagicLinks\Contracts\MagicLinkAuthenticatable;
 use Igne\Auth\MagicLinks\Http\Requests\RequestMagicLinkRequest;
 use Igne\Auth\MagicLinks\Http\Responses\MagicLinkRequestedResponse;
-use Igne\Auth\MagicLinks\MagicLinkPurpose;
 use Illuminate\Config\Repository;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Events\Dispatcher;
@@ -52,9 +52,9 @@ final class MagicLinkController
                 throw new LogicException("The create magic link action [{$actionClass}] must extend [".CreateMagicLinkAction::class.'].');
             }
 
-            $action->execute($user, MagicLinkPurpose::Login, $request);
+            $action->execute($user, EmailTokenPurpose::MagicLink, $request);
 
-            $this->events->dispatch(new MagicLinkRequested($user, MagicLinkPurpose::Login));
+            $this->events->dispatch(new MagicLinkRequested($user, EmailTokenPurpose::MagicLink));
         }, $this->config->integer('auth.timebox_duration', 200000));
 
         return (new MagicLinkRequestedResponse)->toResponse($request);

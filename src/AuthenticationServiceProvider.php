@@ -17,17 +17,20 @@ use Igne\Auth\Contexts\Contexts;
 use Igne\Auth\Contexts\ContextSwitch;
 use Igne\Auth\Contexts\Listeners\ResetContext;
 use Igne\Auth\Contexts\Listeners\SwitchContext;
+use Igne\Auth\EmailTokens\Models\EmailToken;
+use Igne\Auth\Events\AuthenticationMethodLockedOut;
 use Igne\Auth\Events\TwoFactorAuthenticationReset;
 use Igne\Auth\Http\Middleware\AcceptJson;
 use Igne\Auth\Http\Middleware\ConcealPasswordResetOutcome;
 use Igne\Auth\Http\Middleware\EnsureIdentityConfirmed;
 use Igne\Auth\Http\Middleware\EnsurePasswordAuthenticatable;
+use Igne\Auth\Http\Requests\LoginRequest;
 use Igne\Auth\Http\Responses\LoginResponse;
 use Igne\Auth\Http\Responses\LogoutResponse;
 use Igne\Auth\Http\Responses\RecordIdentityConfirmation;
 use Igne\Auth\Http\Responses\TwoFactorLoginResponse;
+use Igne\Auth\Lockout\Listeners\SendLockoutNotification;
 use Igne\Auth\MagicLinks\Http\Responses\MagicLinkRequestedResponse;
-use Igne\Auth\MagicLinks\Models\MagicLink;
 use Igne\Auth\Nova\NovaIntegration;
 use Igne\Auth\OpenApi\Scramble\ScrambleIntegration;
 use Igne\Auth\Sessions\HeaderSessionFactory;
@@ -83,6 +86,7 @@ use Laravel\Fortify\Events\TwoFactorAuthenticationConfirmed;
 use Laravel\Fortify\Events\TwoFactorAuthenticationDisabled;
 use Laravel\Fortify\Events\ValidTwoFactorAuthenticationCodeProvided;
 use Laravel\Fortify\Fortify;
+use Laravel\Fortify\Http\Requests\LoginRequest as FortifyLoginRequest;
 use Laravel\Nova\NovaCoreServiceProvider;
 use Laravel\Sanctum\PersonalAccessToken;
 use Laravel\Sanctum\Sanctum;
@@ -131,6 +135,7 @@ final class AuthenticationServiceProvider extends ServiceProvider
         $this->configureFortify();
         $this->configureTokens();
         $this->configureTwoFactor();
+        $this->configureLockout();
         $this->configureSessions();
         $this->configureAudit();
         $this->configureMiddleware();
@@ -196,6 +201,7 @@ final class AuthenticationServiceProvider extends ServiceProvider
         // also runs for Nova's login.
         Fortify::redirectUserForTwoFactorAuthenticationUsing(RedirectIfTwoFactorAuthenticatable::class);
 
+        $this->app->bind(FortifyLoginRequest::class, LoginRequest::class);
         $this->app->scoped(LoginResponseContract::class, LoginResponse::class);
         $this->app->scoped(LogoutResponseContract::class, LogoutResponse::class);
         $this->app->scoped(TwoFactorLoginResponseContract::class, TwoFactorLoginResponse::class);
@@ -220,6 +226,14 @@ final class AuthenticationServiceProvider extends ServiceProvider
 
             return $lastActivity !== null && $lastActivity->greaterThan(Date::now()->subMinutes($idleMinutes));
         });
+    }
+
+    /**
+     * Tell users when a method locks for their account.
+     */
+    private function configureLockout(): void
+    {
+        $this->app->make(Dispatcher::class)->listen(AuthenticationMethodLockedOut::class, SendLockoutNotification::class);
     }
 
     /**
@@ -462,7 +476,7 @@ final class AuthenticationServiceProvider extends ServiceProvider
             $contexts = Container::getInstance()->make(Contexts::class)->all();
 
             $schedule->command('model:prune', ['--model' => array_values(array_unique([
-                ...array_map(static fn (Context $context): string => $context->stringOption(Feature::MagicLink, 'model', MagicLink::class), $contexts),
+                config()->string('authentication.email_tokens.model', EmailToken::class),
                 ...array_map(static fn (Context $context): string => $context->stringOption(Feature::TwoFactor, 'model', TrustedDevice::class), $contexts),
                 config()->string('authentication.audit.model', AuditLog::class),
             ]))])->daily();

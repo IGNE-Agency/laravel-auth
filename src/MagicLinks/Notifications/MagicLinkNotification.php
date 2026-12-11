@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Igne\Auth\MagicLinks\Notifications;
 
 use Carbon\CarbonInterface;
-use Igne\Auth\MagicLinks\MagicLinkPurpose;
+use Igne\Auth\EmailTokens\EmailTokenPurpose;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -29,7 +29,7 @@ class MagicLinkNotification extends Notification implements ShouldQueue
         #[SensitiveParameter] public readonly string $code,
         public readonly CarbonInterface $expiresAt,
         public readonly ?string $url = null,
-        public readonly MagicLinkPurpose $purpose = MagicLinkPurpose::Login,
+        public readonly EmailTokenPurpose $purpose = EmailTokenPurpose::MagicLink,
     ) {}
 
     /**
@@ -42,7 +42,7 @@ class MagicLinkNotification extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        $prefix = $this->purpose === MagicLinkPurpose::Confirm ? 'confirmation_code' : 'magic_link';
+        $prefix = $this->purpose === EmailTokenPurpose::Confirmation ? 'confirmation_code' : 'magic_link';
 
         $mail = (new MailMessage)
             ->subject(__("authentication::messages.{$prefix}_mail.subject"))

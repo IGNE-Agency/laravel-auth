@@ -58,7 +58,7 @@
         "/auth/login": {
             "post": {
                 "operationId": "authentication.login",
-                "description": "\"password\" is the user's password, or a magic link from POST /auth/magic-link for users that log in with codes. Users with two-factor authentication get \"two_factor\": true and pass the challenge next, unless the device is remembered.\n\n**Session mode:** For an SPA whose requests run through Sanctum's stateful stack: logs in to the cookie session. A remembered device comes along as the two_factor_device cookie.\n\n**Token mode:** Answers with an access token. A remembered device sends its device token in the X-Two-Factor-Device header.",
+                "description": "Send \"email\" and \"password\", or \"token\" alone. \"password\" is the user's password, or the code from a magic link mail (POST /auth/magic-link) for users that log in with magic links; \"token\" is the token from the link in that mail. Users with two-factor authentication get \"two_factor\": true and pass the challenge next, unless the device is remembered.\n\n**Session mode:** For an SPA whose requests run through Sanctum's stateful stack: logs in to the cookie session. A remembered device comes along as the two_factor_device cookie.\n\n**Token mode:** Answers with an access token. A remembered device sends its device token in the X-Two-Factor-Device header.",
                 "summary": "Log in with email and password or magic link",
                 "tags": [
                     "Authentication"
@@ -83,10 +83,16 @@
                                 "properties": {
                                     "email": {
                                         "type": "string",
-                                        "format": "email"
+                                        "format": "email",
+                                        "description": "Required without \"token\"."
                                     },
                                     "password": {
-                                        "type": "string"
+                                        "type": "string",
+                                        "description": "Required without \"token\"."
+                                    },
+                                    "token": {
+                                        "type": "string",
+                                        "description": "The token from the link in a magic link mail, in place of \"email\" and \"password\"."
                                     },
                                     "remember": {
                                         "type": "boolean",
@@ -98,11 +104,7 @@
                                         "x-auth-mode": "token",
                                         "maxLength": 255
                                     }
-                                },
-                                "required": [
-                                    "email",
-                                    "password"
-                                ]
+                                }
                             }
                         }
                     }
