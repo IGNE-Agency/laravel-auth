@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use Igne\Auth\Tests\Fixtures\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 it('changes the password of a bearer client', function (): void {
     $user = User::factory()->create();
@@ -79,4 +81,40 @@ it('limits password changes to five a minute per user', function (): void {
 
     $response->assertTooManyRequests()->assertHeader('Retry-After')->assertMatchesOpenApi('authentication.user-password.update');
     expect(Hash::check('password', $user->fresh()->password))->toBeTrue();
+});
+
+it('logs the user out of their other sessions and tokens, and keeps the current one', function (): void {
+    config(['session.driver' => 'database']);
+    $user = User::factory()->create();
+    $currentToken = $this->loginForToken($user);
+    $otherToken = $this->loginForToken($user);
+    DB::table('sessions')->insert(['id' => Str::random(40), 'user_id' => $user->id, 'payload' => '', 'last_activity' => now()->getTimestamp()]);
+
+    $this->withToken($currentToken)->putJson('/api/user/password', [
+        'current_password' => 'password',
+        'password' => 'new-password',
+        'password_confirmation' => 'new-password',
+    ])->assertOk()->assertMatchesOpenApi('authentication.user-password.update');
+
+    $this->forgetAuthenticatedUsers();
+    $this->withToken($otherToken)->getJson('/api/user')->assertUnauthorized()->assertMatchesOpenApi('authentication.user');
+    $this->forgetAuthenticatedUsers();
+    $this->withToken($currentToken)->getJson('/api/user')->assertOk()->assertMatchesOpenApi('authentication.user');
+    expect(DB::table('sessions')->where('user_id', $user->id)->count())->toBe(0);
+});
+
+it('keeps the SPA session the password was changed in', function (): void {
+    config(['session.driver' => 'database']);
+    $user = User::factory()->create();
+    $user->createToken('phone');
+    $this->fromSpa()->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'password'])->assertOk()->assertMatchesOpenApi('authentication.login');
+
+    $this->fromSpa()->putJson('/api/user/password', [
+        'current_password' => 'password',
+        'password' => 'new-password',
+        'password_confirmation' => 'new-password',
+    ])->assertOk()->assertMatchesOpenApi('authentication.user-password.update');
+
+    $this->fromSpa()->getJson('/api/user')->assertOk()->assertMatchesOpenApi('authentication.user');
+    expect($user->tokens()->count())->toBe(0);
 });
