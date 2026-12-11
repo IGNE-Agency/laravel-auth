@@ -307,10 +307,13 @@ return [
     | Lockout
     |--------------------------------------------------------------------------
     |
-    | Typed emailed codes lock for an account after "max_failures" wrong ones
-    | in a row, across codes: the first lock lasts "minutes", each further
-    | one twice as long. A correct code starts over. The "notification" mail
-    | (null sends none) tells the user. The link in a mail keeps working.
+    | Typed emailed codes, and two-factor codes (authenticator and recovery
+    | codes together), each lock for an account after "max_failures" wrong
+    | ones in a row, across codes and challenges: the first lock lasts
+    | "minutes", each further one twice as long. A correct code starts over.
+    | The "notification" mail (null sends none) tells the user. The link in
+    | a magic link mail keeps working; a locked two-factor challenge answers
+    | 429 with Retry-After.
     |
     | The counters live in "cache_store" (null is the default store), which
     | must survive a deploy and be shared by every server: not "array".

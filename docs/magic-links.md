@@ -17,7 +17,7 @@ Using a token is safe under concurrent requests: every typed code first reserves
 
 ## Lockout
 
-Wrong codes count per account, across codes: `lockout.max_failures` (10) wrong codes in a row lock typed codes for the account for `lockout.minutes` (15), and each further lock lasts twice as long. A correct code starts over. A new code does not. The user gets `Igne\Auth\Lockout\Notifications\LockoutNotification` (swap it in `lockout.notification`, or set it to `null` to send none), and the audit log records `method.locked_out`. A locked login answers as any wrong code, so it doesn't reveal the account.
+Wrong emailed codes count per account, across codes (two-factor codes lock apart; see [Two-factor authentication](two-factor-authentication.md#lockout)): `lockout.max_failures` (10) wrong codes in a row lock typed codes for the account for `lockout.minutes` (15), and each further lock lasts twice as long. A correct code starts over. A new code does not. The user gets `Igne\Auth\Lockout\Notifications\LockoutNotification` (swap it in `lockout.notification`, or set it to `null` to send none), and the audit log records `method.locked_out`. A locked login answers as any wrong code, so it doesn't reveal the account.
 
 The link token doesn't count, and keeps working while codes are locked: it is too long to guess, and it lets the real user in while someone else guesses codes.
 
