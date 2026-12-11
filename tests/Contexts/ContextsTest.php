@@ -2,9 +2,13 @@
 
 declare(strict_types=1);
 
+use Igne\Auth\Authentication\IdentityConfirmation;
 use Igne\Auth\Contexts\Context;
 use Igne\Auth\Contexts\Contexts;
 use Igne\Auth\Feature;
+use Igne\Auth\Tests\Fixtures\Member;
+use Igne\Auth\Tests\Fixtures\Patient;
+use Igne\Auth\Tests\Fixtures\User;
 
 it('gets the default context outside a context\'s routes', function (): void {
     expect(app(Contexts::class)->current()->name)->toBe(Context::DEFAULT);
@@ -57,4 +61,65 @@ it('rejects a password broker that is not defined', function (): void {
 
     expect(fn () => app(Contexts::class)->validate())
         ->toThrow(LogicException::class, 'The [admin] authentication context uses the [admins] password broker, which is not defined.');
+});
+
+describe('with more than one model', function (): void {
+    beforeEach(function (): void {
+        config([
+            'auth.providers.users.model' => Member::class,
+            'auth.providers.patients' => ['driver' => 'eloquent', 'model' => Patient::class],
+            'auth.guards.sanctum.provider' => 'users',
+            'auth.guards.patient' => ['driver' => 'session', 'provider' => 'patients'],
+            'auth.guards.patient-api' => ['driver' => 'sanctum', 'provider' => 'patients'],
+            'auth.passwords.patients' => ['provider' => 'patients', 'table' => 'patient_password_reset_tokens'],
+            'authentication.contexts.patient' => ['prefix' => 'patient', 'session_guard' => 'patient', 'api_guard' => 'patient-api', 'password_broker' => 'patients'],
+        ]);
+    });
+
+    it('accepts models with UUID keys on their own guards and brokers', function (): void {
+        app(Contexts::class)->validate();
+    })->throwsNoExceptions();
+
+    it('rejects a model with integer keys', function (): void {
+        config(['auth.providers.users.model' => User::class]);
+
+        expect(fn () => app(Contexts::class)->validate())
+            ->toThrow(LogicException::class, 'so every model needs UUID or ULID keys, but ['.User::class.'] has integer keys.');
+    });
+
+    it('rejects an API guard without a user provider', function (): void {
+        config(['auth.guards.sanctum.provider' => null]);
+
+        expect(fn () => app(Contexts::class)->validate())
+            ->toThrow(LogicException::class, 'so every API guard needs a user provider, but [sanctum] has none.');
+    });
+
+    it('rejects guards of one context that use different models', function (): void {
+        config(['auth.guards.patient-api.provider' => 'users']);
+
+        expect(fn () => app(Contexts::class)->validate())
+            ->toThrow(LogicException::class, 'The [patient] authentication context\'s guards [patient] and [patient-api] use different models.');
+    });
+
+    it('rejects password brokers of different models that share a table', function (): void {
+        config(['auth.passwords.patients.table' => 'password_reset_tokens']);
+
+        expect(fn () => app(Contexts::class)->validate())
+            ->toThrow(LogicException::class, 'The [default] and [patient] authentication contexts log in different models, so their password brokers can\'t share the [password_reset_tokens] table.');
+    });
+});
+
+it('keeps an identity confirmation to the context it happened in', function (): void {
+    config(['authentication.contexts.admin' => ['prefix' => 'admin']]);
+    $contexts = app(Contexts::class);
+    $session = app('session.store');
+    $identityConfirmation = app(IdentityConfirmation::class);
+
+    $contexts->use('admin');
+    $identityConfirmation->record($session);
+    $inAdmin = $identityConfirmation->isRecent($session);
+    $contexts->use(null);
+
+    expect($inAdmin)->toBeTrue()
+        ->and($identityConfirmation->isRecent($session))->toBeFalse();
 });

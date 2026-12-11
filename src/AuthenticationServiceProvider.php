@@ -24,6 +24,7 @@ use Igne\Auth\Http\Middleware\EnsureIdentityConfirmed;
 use Igne\Auth\Http\Middleware\EnsurePasswordAuthenticatable;
 use Igne\Auth\Http\Responses\LoginResponse;
 use Igne\Auth\Http\Responses\LogoutResponse;
+use Igne\Auth\Http\Responses\RecordIdentityConfirmation;
 use Igne\Auth\Http\Responses\TwoFactorLoginResponse;
 use Igne\Auth\MagicLinks\Http\Responses\MagicLinkRequestedResponse;
 use Igne\Auth\MagicLinks\Models\MagicLink;
@@ -52,12 +53,13 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Config\Repository;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Container\Container;
-use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Foundation\CachesRoutes;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
+use Illuminate\Contracts\Support\Responsable;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Application as FoundationApplication;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
@@ -73,6 +75,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
 use Laravel\Fortify\Contracts\LogoutResponse as LogoutResponseContract;
+use Laravel\Fortify\Contracts\PasswordConfirmedResponse;
 use Laravel\Fortify\Contracts\TwoFactorLoginResponse as TwoFactorLoginResponseContract;
 use Laravel\Fortify\Events\PasswordUpdatedViaController;
 use Laravel\Fortify\Events\RecoveryCodeReplaced;
@@ -196,6 +199,9 @@ final class AuthenticationServiceProvider extends ServiceProvider
         $this->app->scoped(LoginResponseContract::class, LoginResponse::class);
         $this->app->scoped(LogoutResponseContract::class, LogoutResponse::class);
         $this->app->scoped(TwoFactorLoginResponseContract::class, TwoFactorLoginResponse::class);
+
+        // Also when the app or Nova binds its own confirmation response.
+        $this->app->extend(PasswordConfirmedResponse::class, static fn (Responsable $response): RecordIdentityConfirmation => new RecordIdentityConfirmation($response));
     }
 
     /**
@@ -371,24 +377,32 @@ final class AuthenticationServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('authentication-confirmation-code', static function (Request $request): array {
-            $user = $request->user();
-            $userId = $user instanceof Authenticatable ? $user->getAuthIdentifier() : null;
-
             return [
                 self::limit('confirmation_code.requests_per_ip')->by(self::contextThrottleKey().'ip:'.$request->ip()),
-                self::limit('confirmation_code.requests_per_user')->by(self::contextThrottleKey().'user:'.(is_scalar($userId) ? (string) $userId : '')),
+                self::limit('confirmation_code.requests_per_user')->by(self::userThrottleKey($request)),
             ];
         });
     }
 
     /**
-     * Key a limit by the authenticated user, or by the IP address without one.
+     * Key a limit by the authenticated user (their model and identifier), or
+     * by the IP address without one.
      */
     private static function userThrottleKey(Request $request): string
     {
-        $userId = $request->user()?->getAuthIdentifier();
+        $user = $request->user();
+        $userId = $user?->getAuthIdentifier();
 
-        return self::contextThrottleKey().(is_scalar($userId) ? 'user:'.$userId : 'ip:'.$request->ip());
+        if ($user === null || ! is_scalar($userId)) {
+            return self::contextThrottleKey().'ip:'.$request->ip();
+        }
+
+        return self::contextThrottleKey().'user:'.self::morphClassOf($user).':'.$userId;
+    }
+
+    private static function morphClassOf(object $user): string
+    {
+        return $user instanceof Model ? $user->getMorphClass() : $user::class;
     }
 
     /**

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Igne\Auth\Authentication\IdentityConfirmation;
 use Igne\Auth\Events\SessionRevoked;
 use Igne\Auth\Tests\Fixtures\User;
 use Illuminate\Support\Facades\Date;
@@ -197,7 +198,7 @@ describe('revoking from a cookie session', function (): void {
             ->fromSpa()
             ->withCredentials()
             ->withCookie(config('session.cookie'), $this->currentSessionId)
-            ->withSession(['auth.password_confirmed_at' => Date::now()->getTimestamp()]);
+            ->withSession([IdentityConfirmation::SESSION_KEY.'.default' => Date::now()->getTimestamp()]);
     });
 
     it('marks the current cookie session', function (): void {
