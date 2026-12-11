@@ -7,6 +7,7 @@ namespace Igne\Auth\Tests;
 use Dedoc\Scramble\ScrambleServiceProvider;
 use Igne\Auth\AuthenticationServiceProvider;
 use Igne\Auth\MagicLinks\Notifications\MagicLinkNotification;
+use Igne\Auth\Tests\Fixtures\CreateNewUser;
 use Igne\Auth\Tests\Fixtures\User;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Http\Kernel;
@@ -61,6 +62,9 @@ abstract class TestCase extends Orchestra
             $config->set('auth.timebox_duration', 0);
             // Tests that enforce two-factor authentication switch it on.
             $config->set('authentication.contexts.default.features.two_factor.required', false);
+            // Every feature is on, so the OpenAPI document covers every route.
+            $config->set('authentication.contexts.default.features.registration', true);
+            $config->set('authentication.contexts.default.features.email_verification', true);
             $config->set('cache.default', 'array');
             $config->set('database.default', 'testing');
             $config->set('database.connections.testing', [
@@ -83,6 +87,8 @@ abstract class TestCase extends Orchestra
             $config->set('session.driver', 'array');
             $config->set('sanctum.stateful', ['localhost']);
         });
+
+        Fortify::createUsersUsing(CreateNewUser::class);
 
         $kernel = $app->make(Kernel::class);
 

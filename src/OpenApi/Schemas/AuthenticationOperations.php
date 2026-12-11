@@ -33,6 +33,38 @@ final class AuthenticationOperations
     {
         return match ($routeName) {
             'authentication.login' => $this->login(),
+            'authentication.register' => new OperationSchema(
+                summary: 'Sign up',
+                description: 'Creates the account with the app\'s sign-up action, which validates the other fields (such as "password"). The answer is always 202 with the same body: for an address that already has an account (it gets a mail that says so) and when rate-limited too, so it never reveals whether an account exists. The new user verifies their email address with the link from POST /auth/verify-email, which logs them in.',
+                requestBody: $this->object([Fortify::username() => $this->email()]),
+                responses: [$this->schemas->message(202, 'The sign-up was accepted')],
+                validatesInput: true,
+                throttled: false,
+            ),
+            'authentication.verification.verify' => new OperationSchema(
+                summary: 'Verify the email address and log in',
+                description: '"token" is the token from the link in the verification mail. Verifies the email address and logs the user in as POST /auth/login does: users with two-factor authentication get "two_factor": true and pass the challenge next. A used, expired or replaced link answers 422 on "token".',
+                requestBody: $this->object([
+                    'token' => new StringType,
+                    'remember' => AuthenticationMode::mark(new BooleanType, Channel::Session),
+                    'device_name' => AuthenticationMode::mark((new StringType)->setMax(255)->setDescription('The name of the access token; the user agent otherwise.'), Channel::Token),
+                ], required: ['token']),
+                responses: [
+                    Response::make(200)
+                        ->setDescription('Logged in, or the two-factor challenge must follow')
+                        ->setContent('application/json', Schema::fromType($this->loginResponseBody())),
+                ],
+                validatesInput: true,
+                throttled: true,
+            ),
+            'authentication.verification.send' => new OperationSchema(
+                summary: 'Request a new verification link',
+                description: 'Emails a new verification link when the account still needs to verify its email address; earlier links stop working. The answer is always 202 with the same body, so it never reveals whether an account exists.',
+                requestBody: $this->object([Fortify::username() => $this->email()]),
+                responses: [$this->schemas->message(202, 'The request was accepted')],
+                validatesInput: true,
+                throttled: false,
+            ),
             'authentication.logout' => new OperationSchema(
                 summary: 'Log out',
                 responses: [$this->schemas->empty(204, 'Logged out')],
@@ -282,14 +314,22 @@ final class AuthenticationOperations
         return Container::getInstance()->make(Contexts::class)->default()->stringOption(Feature::TwoFactor, 'device_trust.header', 'X-Two-Factor-Device');
     }
 
-    private function login(): OperationSchema
+    /**
+     * The body of a login: the login route's and the verification link's.
+     */
+    private function loginResponseBody(): ObjectType
     {
-        $body = (new ObjectType)
+        return (new ObjectType)
             ->addProperty('two_factor', (new BooleanType)->setDescription('Whether a two-factor challenge must follow (POST /auth/two-factor-challenge).'))
             ->addProperty('challenge', AuthenticationMode::mark((new StringType)->setDescription('With "two_factor": true: the challenge id for the '.$this->challengeHeader().' header.'), Channel::Token))
             ->addProperty('token', AuthenticationMode::mark((new StringType)->setDescription('With "two_factor": false: the access token for the Authorization: Bearer header.'), Channel::Token))
             ->addProperty('expires_at', AuthenticationMode::mark((new StringType)->format('date-time')->nullable(true)->setDescription('When the access token expires, or null when it does not.'), Channel::Token))
             ->setRequired(['two_factor']);
+    }
+
+    private function login(): OperationSchema
+    {
+        $body = $this->loginResponseBody();
 
         return new OperationSchema(
             summary: 'Log in with email and password or magic link',
@@ -316,6 +356,7 @@ final class AuthenticationOperations
             ],
             validatesInput: true,
             throttled: true,
+            errorCodes: [ErrorCode::EmailUnverified],
             sessionDescription: 'For an SPA whose requests run through Sanctum\'s stateful stack: logs in to the cookie session. A remembered device comes along as the '.$this->deviceCookie().' cookie.',
             tokenDescription: 'Answers with an access token. A remembered device sends its device token in the '.$this->deviceHeader().' header.',
         );

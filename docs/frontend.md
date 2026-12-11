@@ -146,7 +146,8 @@ You never need CSRF tokens or cookies in token mode.
   "email": "sam@example.com",
   "confirmation_method": "password",
   "two_factor_enabled": true,
-  "two_factor_required": true
+  "two_factor_required": true,
+  "email_verified": true
 }
 ```
 
@@ -155,6 +156,7 @@ You never need CSRF tokens or cookies in token mode.
 | `confirmation_method` | Pick the screen for confirming the user's identity: `password`, `totp` (a code from their authenticator app), `magic_link` (an emailed code) or `null` (they can't confirm). See [Confirm the user's identity](#confirm-the-users-identity). |
 | `two_factor_enabled` | Show whether two-factor authentication is set up. |
 | `two_factor_required` | Send a user with `two_factor_required: true` and `two_factor_enabled: false` to your two-factor setup screen right after login. |
+| `email_verified` | Whether the user verified their email address (always `true` when the backend doesn't verify addresses). |
 
 The app may add its own fields to this response; check the OpenAPI document. `GET /user` always works for a logged-in user, also before two-factor setup or the challenge, so call it after login to decide where to go.
 
@@ -175,6 +177,7 @@ POST /auth/login
 | 200 `{"two_factor": false, "token": "…", "expires_at": "…"}` (token) | Logged in. | Store the token, `GET /user`. |
 | 200 `{"two_factor": true}` (session) or `{"two_factor": true, "challenge": "…"}` (token) | Password correct, the device must pass the two-factor challenge. | [Pass the two-factor challenge](#pass-the-two-factor-challenge). |
 | 422 `errors.email` | Wrong email or password. Show one generic message. | |
+| 403 `email_unverified` | Right password, but the email address isn't verified yet. A new link was emailed. | Tell the user to open the link in the mail. |
 | 429 | Too many attempts: five a minute per email address. | Wait `Retry-After` seconds. |
 
 `remember` keeps a session-mode user logged in after the browser closes.
@@ -211,6 +214,14 @@ Some users have no password and log in with a magic link from their email. The m
 Both answer the same as a password login, including the two-factor challenge. A code or link expires (ten minutes by default) and works once, and a code allows a few wrong attempts. After ten wrong codes in a row, codes stop working for the account for a while (and the user gets a mail); the link keeps working, so point the user to it.
 
 Whether a user logs in with a password or a code is decided by the backend. A screen that asks for a password can also accept a code; offer "Email me a code" as the alternative.
+
+### Sign up and verify the email address
+
+Only when the backend turned sign-up on. See [Sign-up and email verification](registration-and-email-verification.md).
+
+1. `POST /auth/register` with `{ "email": "…", "password": "…" }` and the other fields the app asks for. It answers 202 with the same message for every address, also one that has an account (that account gets a mail that says so) and when rate-limited. A 422 lists the fields to fix. Show "Check your inbox".
+2. The mail links to your app, by default `APP_URL/verify-email/{token}`. That page posts `POST /auth/verify-email` with `{ "token": "<token>" }` when the user presses a button. The answers are the same as a password login, including the two-factor challenge. A 422 on `errors.token` means the link was used, expired or replaced; offer a new one.
+3. "Send a new link" posts `POST /auth/verify-email/resend` with `{ "email": "…" }`, which always answers 202.
 
 ### Log out
 
@@ -294,6 +305,7 @@ The `code` values of a 403:
 | `password_unavailable` | The user has no password, so they can't change it. |
 | `magic_link_unavailable` | The user can't confirm their identity with an emailed code. |
 | `current_session` | The current session or token can't be revoked; log out instead. |
+| `email_unverified` | The login was right, but the user must verify their email address first; a new link was emailed. |
 
 The `message` texts are translated into the app's language. Show them as they are, or map `code` and the field names to your own texts; never parse the texts.
 
@@ -303,9 +315,12 @@ Paths are relative to the API base URL (`…/api`). "Auth" means the route needs
 
 | Method | Path | Auth | Body | Success |
 |---|---|---|---|---|
-| POST | `/auth/login` | no | `email`, `password`, `remember?`, `device_name?`; header `X-Two-Factor-Device?` | 200 `{two_factor, challenge?, token?, expires_at?}` |
+| POST | `/auth/login` | no | `email` and `password`, or `token`; `remember?`, `device_name?`; header `X-Two-Factor-Device?` | 200 `{two_factor, challenge?, token?, expires_at?}` |
 | POST | `/auth/two-factor-challenge` | challenge or step-up | `code` or `recovery_code`, `remember_device?`, `device_name?`; header `X-Auth-Challenge?` | 204, or 200 `{token?, expires_at?, device_token}` |
 | POST | `/auth/magic-link` | no | `email` | 202 `{message}` |
+| POST | `/auth/register` | no | `email`, the app's fields | 202 `{message}` |
+| POST | `/auth/verify-email` | no | `token`, `remember?`, `device_name?` | 200 `{two_factor, challenge?, token?, expires_at?}` |
+| POST | `/auth/verify-email/resend` | no | `email` | 202 `{message}` |
 | POST | `/auth/logout` | yes | | 204 |
 | POST | `/auth/forgot-password` | no | `email` | 200 `{message}` |
 | POST | `/auth/reset-password` | no | `token`, `email`, `password`, `password_confirmation` | 200 `{message}` |

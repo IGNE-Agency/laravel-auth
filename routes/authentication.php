@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use Igne\Auth\Contexts\Context;
+use Igne\Auth\EmailVerification\Http\Controllers\ResendEmailVerificationController;
+use Igne\Auth\EmailVerification\Http\Controllers\VerifyEmailController;
 use Igne\Auth\Feature;
 use Igne\Auth\Http\Controllers\AuthenticatableController;
 use Igne\Auth\Http\Controllers\IdentityConfirmationStatusController;
@@ -12,6 +14,7 @@ use Igne\Auth\Http\Middleware\ConcealPasswordResetOutcome;
 use Igne\Auth\Http\Middleware\EnsurePasswordAuthenticatable;
 use Igne\Auth\MagicLinks\Http\Controllers\ConfirmationCodeController;
 use Igne\Auth\MagicLinks\Http\Controllers\MagicLinkController;
+use Igne\Auth\Registration\Http\Controllers\RegistrationController;
 use Igne\Auth\Sessions\Http\Controllers\ActiveSessionController;
 use Igne\Auth\Sessions\Http\Controllers\TrustedDeviceController;
 use Igne\Auth\Sessions\Http\Middleware\StartHeaderSession;
@@ -54,6 +57,22 @@ return static function (Context $context): void {
         Route::post('auth/magic-link', [MagicLinkController::class, 'store'])
             ->middleware('throttle:authentication-magic-link')
             ->name('magic-link');
+    }
+
+    if ($context->hasFeature(Feature::Registration)) {
+        Route::post('auth/register', RegistrationController::class)
+            ->middleware('throttle:authentication-registration')
+            ->name('register');
+    }
+
+    if ($context->hasFeature(Feature::EmailVerification)) {
+        Route::post('auth/verify-email', VerifyEmailController::class)
+            ->middleware([StartHeaderSession::class, 'throttle:authentication.login'])
+            ->name('verification.verify');
+
+        Route::post('auth/verify-email/resend', ResendEmailVerificationController::class)
+            ->middleware('throttle:authentication-email-verification')
+            ->name('verification.send');
     }
 
     Route::post('auth/two-factor-challenge', [TwoFactorAuthenticatedSessionController::class, 'store'])
