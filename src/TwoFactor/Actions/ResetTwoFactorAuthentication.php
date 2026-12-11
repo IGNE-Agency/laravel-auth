@@ -51,7 +51,7 @@ final class ResetTwoFactorAuthentication
             $this->tokens->revokeAll($user, 'two_factor_reset');
             $this->deleteDatabaseSessions($user);
 
-            $this->users->resolve()->updateRememberToken($user, Str::random(60));
+            $this->users->forUser($user)->updateRememberToken($user, Str::random(60));
         });
 
         $this->events->dispatch(new TwoFactorAuthenticationReset($user, $resetBy, Date::now()));

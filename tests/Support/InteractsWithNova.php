@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Igne\Auth\Tests\Support;
 
+use Igne\Auth\Contexts\Contexts;
 use Igne\Auth\Tests\Fixtures\Nova\NovaServiceProvider;
 use Igne\Auth\Tests\Fixtures\User;
 use Igne\Auth\TwoFactor\DeviceTrust;
@@ -87,7 +88,11 @@ trait InteractsWithNova
     {
         $request = Request::create('/');
         $request->setLaravelSession($this->app->make('session.store'));
+        $contexts = $this->app->make(Contexts::class);
 
+        // The flag is kept per context, and Nova's routes run in Nova's.
+        $contexts->use('nova');
         $this->app->make(DeviceTrust::class)->trustSession($request, $user);
+        $contexts->use(null);
     }
 }

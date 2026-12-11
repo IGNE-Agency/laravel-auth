@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Igne\Auth\TwoFactor;
 
+use Igne\Auth\Contexts\Contexts;
 use Igne\Auth\Http\Channel;
 use Igne\Auth\TwoFactor\Contracts\TwoFactorAuthenticatable;
 use Illuminate\Contracts\Auth\StatefulGuard;
@@ -29,6 +30,7 @@ class RedirectIfTwoFactorAuthenticatable extends FortifyRedirectIfTwoFactorAuthe
         StatefulGuard $guard,
         LoginRateLimiter $limiter,
         private readonly DeviceTrust $deviceTrust,
+        private readonly Contexts $contexts,
     ) {
         parent::__construct($guard, $limiter);
     }
@@ -68,6 +70,7 @@ class RedirectIfTwoFactorAuthenticatable extends FortifyRedirectIfTwoFactorAuthe
         }
 
         $response = parent::twoFactorChallengeResponse($request, $user);
+        PendingTwoFactorChallenge::belongTo($request->session(), $this->contexts->current());
 
         if ($isTokenMode && $response instanceof JsonResponse) {
             $response->setData(['two_factor' => true, 'challenge' => $request->session()->getId()]);
