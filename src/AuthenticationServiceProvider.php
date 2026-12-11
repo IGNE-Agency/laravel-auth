@@ -287,6 +287,13 @@ final class AuthenticationServiceProvider extends ServiceProvider
             Gate::define('resetTwoFactorAuthentication', static fn (mixed $user, mixed $target = null): bool => false);
         }
 
+        // The same for suspending accounts and logging users out everywhere.
+        foreach (['suspendAccount', 'logOutEverywhere'] as $ability) {
+            if (! Gate::has($ability)) {
+                Gate::define($ability, static fn (mixed $user, mixed $target = null): bool => false);
+            }
+        }
+
         $enforcement = $this->app->make(TwoFactorEnforcement::class);
 
         foreach ($this->app->make(Contexts::class)->configured() as $context) {
