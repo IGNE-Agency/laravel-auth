@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Igne\Auth\Contexts;
 
 use Closure;
+use Igne\Auth\Feature;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Routing\Route;
@@ -168,6 +169,25 @@ final class Contexts
         }
 
         $this->validateModels();
+        $this->validateMagicLinkUrls();
+    }
+
+    /**
+     * The magic link mail shows the code to type apart from the link, so the
+     * link can't carry it: a link leaks through browser history and referrers,
+     * and a code in it would skip the lockout that guards typed codes.
+     *
+     * @throws LogicException
+     */
+    private function validateMagicLinkUrls(): void
+    {
+        foreach ($this->all() as $context) {
+            $url = $context->mailLink(Feature::MagicLink, 'url');
+
+            if (is_string($url) && str_contains($url, '{code}')) {
+                throw new LogicException("The [mail_links.magic_link.url] setting of the [{$context->name}] context holds [{code}]; link with [{token}] instead.");
+            }
+        }
     }
 
     /**

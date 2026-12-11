@@ -6,18 +6,18 @@ namespace Igne\Auth\Authentication;
 
 use Igne\Auth\Authentication\Contracts\PasswordAuthenticatable;
 use Igne\Auth\Contexts\Contexts;
+use Igne\Auth\EmailTokens\Actions\ConsumeEmailToken;
+use Igne\Auth\EmailTokens\ConsumeEmailTokenResult;
+use Igne\Auth\EmailTokens\EmailTokenPurpose;
 use Igne\Auth\Feature;
-use Igne\Auth\MagicLinks\Actions\ConsumeMagicLinkAction;
-use Igne\Auth\MagicLinks\ConsumeMagicLinkResult;
 use Igne\Auth\MagicLinks\Contracts\MagicLinkAuthenticatable;
-use Igne\Auth\MagicLinks\MagicLinkPurpose;
+use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Config\Repository;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Http\Request;
 use Illuminate\Support\Timebox;
 use Laravel\Fortify\Fortify;
-use LogicException;
 use SensitiveParameter;
 
 /**
@@ -25,10 +25,12 @@ use SensitiveParameter;
  * Fortify::authenticateUsing(), so it replaces Fortify's own credential check
  * for the package routes and for Nova.
  *
- * The "password" field holds the user's password or an emailed magic link.
- * The password is checked for users that can log in with one; when that does
- * not authenticate, a magic link is consumed for users that can log in with
- * one, when the current context offers magic links.
+ * The "password" field holds the user's password or the code from a magic
+ * link mail. The password is checked for users that can log in with one; when
+ * that does not authenticate, the code is consumed for users that can log in
+ * with magic links, when the current context offers them. Instead of the
+ * username and password, the request may hold the "token" from the link in
+ * a magic link mail.
  *
  * Fortify calls the callback twice for one login, so the outcome is memoized
  * on the request, and a magic link is consumed only once.
@@ -52,6 +54,7 @@ final class AuthenticateCredentials
         private readonly Container $container,
         private readonly Timebox $timebox,
         private readonly Contexts $contexts,
+        private readonly ConsumeEmailToken $consumeEmailToken,
     ) {}
 
     public function __invoke(Request $request): ?Authenticatable
@@ -99,6 +102,22 @@ final class AuthenticateCredentials
      */
     private function authenticate(Request $request): ?array
     {
+        $token = $request->input('token');
+
+        if (is_string($token) && $token !== '') {
+            return $this->timebox->call(function (Timebox $timebox) use ($token): ?array {
+                $user = $this->authenticateWithMagicLinkToken($token);
+
+                if ($user === null) {
+                    return null;
+                }
+
+                $timebox->returnEarly();
+
+                return [$user, AuthenticationMethod::MagicLink];
+            }, $this->config->integer('auth.timebox_duration', 200000));
+        }
+
         $username = $request->input(Fortify::username());
         $secret = $request->input('password');
 
@@ -165,13 +184,25 @@ final class AuthenticateCredentials
             return false;
         }
 
-        $actionClass = $context->stringOption(Feature::MagicLink, 'actions.consume_magic_link', ConsumeMagicLinkAction::class);
-        $action = $this->container->make($actionClass);
+        return $this->consumeEmailToken->consumeCode($user, EmailTokenPurpose::MagicLink, $code) === ConsumeEmailTokenResult::Ok;
+    }
 
-        if (! $action instanceof ConsumeMagicLinkAction) {
-            throw new LogicException("The consume magic link action [{$actionClass}] must extend [".ConsumeMagicLinkAction::class.'].');
+    /**
+     * Consume the token from a magic link mail, in a context that offers
+     * magic links, and get its user: a user of the context's model that can
+     * log in with magic links.
+     */
+    private function authenticateWithMagicLinkToken(#[SensitiveParameter] string $token): ?Authenticatable
+    {
+        $provider = $this->users->resolve();
+
+        if (! $this->contexts->current()->hasFeature(Feature::MagicLink) || ! $provider instanceof EloquentUserProvider) {
+            return null;
         }
 
-        return $action->execute($user, MagicLinkPurpose::Login, $code) === ConsumeMagicLinkResult::Ok;
+        $emailToken = $this->consumeEmailToken->consumeToken(EmailTokenPurpose::MagicLink, $token, $provider->createModel()->getMorphClass());
+        $user = $emailToken === null ? null : $provider->retrieveById($emailToken->authenticatable_id);
+
+        return $user instanceof MagicLinkAuthenticatable && $user->canAuthenticateWithMagicLink() ? $user : null;
     }
 }

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
+use Igne\Auth\EmailTokens\EmailTokenPurpose;
+use Igne\Auth\EmailTokens\Models\EmailToken;
 use Igne\Auth\Events\MagicLinkRequested;
 use Igne\Auth\Http\Middleware\AcceptJson;
-use Igne\Auth\MagicLinks\MagicLinkPurpose;
-use Igne\Auth\MagicLinks\Models\MagicLink;
 use Igne\Auth\MagicLinks\Notifications\MagicLinkNotification;
 use Igne\Auth\Sessions\Http\Middleware\StartHeaderSession;
 use Igne\Auth\Tests\Fixtures\User;
@@ -19,7 +19,6 @@ beforeEach(function (): void {
 });
 
 it('emails a confirmation code without a link to a user who confirms with codes', function (): void {
-    config(['authentication.contexts.default.mail_links.magic_link.url' => 'https://app.example.com/login?code={code}']);
     $user = User::factory()->withoutPassword()->create();
     Notification::fake();
     Event::fake([MagicLinkRequested::class]);
@@ -27,8 +26,8 @@ it('emails a confirmation code without a link to a user who confirms with codes'
     $response = $this->withToken($user->createToken('test')->plainTextToken)->postJson('/api/user/confirm-password/code');
 
     $response->assertAccepted()->assertExactJson(['message' => 'We have emailed you a confirmation code.'])->assertMatchesOpenApi('authentication.password.confirm.code');
-    Notification::assertSentTo($user, MagicLinkNotification::class, fn (MagicLinkNotification $notification): bool => $notification->purpose === MagicLinkPurpose::Confirm && $notification->url === null);
-    Event::assertDispatched(MagicLinkRequested::class, fn (MagicLinkRequested $event): bool => $event->user->is($user) && $event->purpose === MagicLinkPurpose::Confirm);
+    Notification::assertSentTo($user, MagicLinkNotification::class, fn (MagicLinkNotification $notification): bool => $notification->purpose === EmailTokenPurpose::Confirmation && $notification->url === null);
+    Event::assertDispatched(MagicLinkRequested::class, fn (MagicLinkRequested $event): bool => $event->user->is($user) && $event->purpose === EmailTokenPurpose::Confirmation);
 });
 
 it('confirms the identity of a user without a password with an emailed code', function (): void {
@@ -48,7 +47,7 @@ it('confirms the identity of a user without a password with an emailed code', fu
 
 it('does not confirm with a magic link', function (): void {
     $user = User::factory()->withoutPassword()->create();
-    MagicLink::factory()->for($user, 'authenticatable')->withCode('123456')->create();
+    EmailToken::factory()->for($user, 'authenticatable')->withCode('123456')->create();
     $this->withToken($user->createToken('test')->plainTextToken);
 
     $response = $this->postJson('/api/user/confirm-password', ['password' => '123456']);

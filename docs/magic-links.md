@@ -1,9 +1,32 @@
 # Magic links
 
-Users that implement `MagicLinkAuthenticatable` can log in with an emailed one-time code instead of a password. `POST auth/magic-link` sends one; the login route takes it in the `password` field. A user logs in with their password when they can use one, and else (or when it doesn't match) with a code when `canAuthenticateWithMagicLink()` allows it. Override that method to limit codes, e.g. to users without a password, so password users can't skip their password with a code.
+Users that implement `MagicLinkAuthenticatable` can log in with an emailed magic link instead of a password. `POST auth/magic-link` sends a mail with two ways in: a 6-digit code to type, and a link to the frontend with a 64-character token. Using either one uses up the other.
 
-The request route always answers 202 with the same body, also for unknown addresses and when it is rate-limited, so it never reveals whether an account exists. Only an HMAC of a code is stored (keyed with the app key; codes made under a key in `app.previous_keys` keep working). A code expires, works once and takes a few wrong attempts; a user's wrong attempts across codes are rate-limited too, and a new code does not reset that.
+- The login route takes the code in the `password` field, next to `email`. A user logs in with their password when they can use one, and else (or when it doesn't match) with a code when `canAuthenticateWithMagicLink()` allows it. Override that method to limit magic links, e.g. to users without a password, so password users can't skip their password with a code.
+- The link opens a frontend page (`contexts.default.mail_links.magic_link.url`, by default `APP_URL/login/{token}`). The page posts `{ "token": "<token>" }` to the login route, without `email` and `password`. Following the link doesn't log in by itself.
 
-Logged-in users confirm their identity (Fortify's confirm-password route, checked by the package's `authentication.confirmed` middleware) with the strongest factor they have: their password, else a code from their authenticator app, or else an emailed code from `POST user/confirm-password/code`. `GET user` tells which one in `confirmation_method`.
+Users with two-factor authentication pass the challenge after either one, as after a password.
 
-The mail is `Igne\Auth\MagicLinks\Notifications\MagicLinkNotification`, a queued `MailMessage`. Swap it in `contexts.default.features.magic_link.notification` for a notification with the same constructor (`string $code, CarbonInterface $expiresAt, ?string $url, MagicLinkPurpose $purpose`). With `contexts.default.mail_links.magic_link.url` set, the login mail also links to that frontend page, with the `{email}` and `{code}` placeholders filled in; the page posts the code to the login route.
+The request route always answers 202 with the same body, also for unknown addresses and when it is rate-limited, so it never reveals whether an account exists.
+
+## Emailed tokens
+
+Codes and link tokens are rows of the `email_tokens` table (`Igne\Auth\EmailTokens\Models\EmailToken`, swap it in `email_tokens.model`). A row has a `purpose` (`magic_link` or `confirmation` here) and holds an HMAC of its code and of its link token, keyed with the app key; tokens made under a key in `app.previous_keys` keep working. A token expires (`expiration.magic_link.minutes`) and works once.
+
+Using a token is safe under concurrent requests: every typed code first reserves one of the token's attempts (`code.max_attempts`) with a conditional update, and the token is used up with another, so two requests can never both use a token or pass its attempts.
+
+## Lockout
+
+Wrong codes count per account, across codes: `lockout.max_failures` (10) wrong codes in a row lock typed codes for the account for `lockout.minutes` (15), and each further lock lasts twice as long. A correct code starts over. A new code does not. The user gets `Igne\Auth\Lockout\Notifications\LockoutNotification` (swap it in `lockout.notification`, or set it to `null` to send none), and the audit log records `method.locked_out`. A locked login answers as any wrong code, so it doesn't reveal the account.
+
+The link token doesn't count, and keeps working while codes are locked: it is too long to guess, and it lets the real user in while someone else guesses codes.
+
+The counters live in the cache (`lockout.cache_store`, null for the default store). Use a store that survives a deploy and that every server shares, such as Redis or the database; the `array` store forgets every lock at the end of the request.
+
+## Confirming the identity
+
+Logged-in users confirm their identity (Fortify's confirm-password route, checked by the package's `authentication.confirmed` middleware) with the strongest factor they have: their password, else a code from their authenticator app, or else an emailed code from `POST user/confirm-password/code`. That mail holds a code only, no link. `GET user` tells which one in `confirmation_method`. Confirmation codes count towards the same lockout.
+
+## The mail
+
+The mail is `Igne\Auth\MagicLinks\Notifications\MagicLinkNotification`, a queued `MailMessage`. Swap it in `contexts.default.features.magic_link.notification` for a notification with the same constructor (`string $code, CarbonInterface $expiresAt, ?string $url, EmailTokenPurpose $purpose`). The URL may use the `{token}` and `{email}` placeholders; it can't hold the code (`{code}` fails at boot), because a link ends up in browser history and server logs, and a code in it would skip the lockout.

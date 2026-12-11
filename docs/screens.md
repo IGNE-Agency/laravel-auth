@@ -23,7 +23,8 @@ Only a few screens are always needed. The rest belong to a feature, and an app b
 | [Confirm identity](#confirm-identity) (dialog) | Always | `POST user/confirm-password`, `POST user/confirm-password/code` |
 | [Security settings](#security-settings) | Always, with sections per feature | `user/sessions`, plus the endpoints of its feature sections |
 | [Request a magic link](#request-a-magic-link) | With magic links | `POST auth/magic-link` |
-| [Enter the emailed code](#enter-the-emailed-code) | With magic links; it is also where the mail's link lands when `contexts.default.mail_links.magic_link.url` is set | `POST auth/login` |
+| [Enter the emailed code](#enter-the-emailed-code) | With magic links | `POST auth/login` |
+| [Open the magic link](#open-the-magic-link) | With magic links; where the mail's link lands | `POST auth/login` |
 | [Two-factor challenge](#two-factor-challenge) | With two-factor authentication | `POST auth/two-factor-challenge` |
 | [Two-factor setup](#two-factor-setup) | With two-factor authentication; right after login only when it is required | `user/two-factor-*`, `user/confirmed-two-factor-authentication` |
 | [Step-up challenge](#step-up-challenge) (dialog) | With two-factor authentication | `POST auth/two-factor-challenge` |
@@ -41,6 +42,7 @@ flowchart TD
     login[Login]
     requestCode["Request a magic link<br/><i>magic links</i>"]
     enterCode["Enter the emailed code<br/><i>magic links</i>"]
+    openLink["Open the magic link<br/><i>magic links</i>"]
     forgot["Forgot password<br/><i>password reset</i>"]
     reset["Reset password<br/><i>password reset</i>"]
     challenge["Two-factor challenge<br/><i>two-factor</i>"]
@@ -54,10 +56,13 @@ flowchart TD
     forgot -.->|mail link| reset
     login -->|Email me a code| requestCode
     requestCode --> enterCode
+    requestCode -.->|mail link| openLink
     login -->|"two_factor: true"| challenge
     enterCode -->|"two_factor: true"| challenge
+    openLink -->|"two_factor: true"| challenge
     login -->|"two_factor: false"| user
     enterCode -->|"two_factor: false"| user
+    openLink -->|"two_factor: false"| user
     challenge --> user
     user -->|"required, not set up"| setup
     user -->|otherwise| app
@@ -69,7 +74,7 @@ flowchart TD
     classDef magicLinks stroke:#3b82f6,stroke-width:2px,stroke-dasharray:6 4
     classDef twoFactor stroke:#f59e0b,stroke-width:2px,stroke-dasharray:6 4
     classDef passwordReset stroke:#22c55e,stroke-width:2px,stroke-dasharray:6 4
-    class requestCode,enterCode magicLinks
+    class requestCode,enterCode,openLink magicLinks
     class challenge,setup,stepUp twoFactor
     class forgot,reset passwordReset
 ```
@@ -98,7 +103,14 @@ Field: email. Flow: [Log in with an emailed code](frontend.md#log-in-with-an-ema
 Fields: email (prefilled from the previous screen), code. It posts the code as the `password` of `POST auth/login`, so its answers are the login's, including the two-factor challenge.
 
 - Offer "Send a new code", back to the request screen.
-- When the backend sets `contexts.default.mail_links.magic_link.url`, this screen is also where the mail's link lands, with `email` and `code` in the URL. Prefill both and let the user press the button; don't post on page load. Mail scanners open links in mails, and an automatic post would use up the code's attempts before the user does.
+- A wrong code answers 422. After ten in a row, codes stop working for the account for a while, also correct ones; say the code didn't work and point the user to the link in the mail.
+
+## Open the magic link
+
+The page the mail's link lands on (`contexts.default.mail_links.magic_link.url`, by default `/login/{token}`). It posts `{ "token": "<token>" }` to `POST auth/login`, so its answers are the login's, including the two-factor challenge.
+
+- Show a "Log in" button and post when it is pressed, not on page load. Mail scanners open links in mails, and an automatic post would use up the link before the user does.
+- A 422 means the link was used, expired or replaced by a newer one. Offer "Send a new link", back to the request screen.
 
 ## Two-factor challenge
 

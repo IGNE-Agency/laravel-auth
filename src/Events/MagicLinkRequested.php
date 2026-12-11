@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Igne\Auth\Events;
 
-use Igne\Auth\MagicLinks\MagicLinkPurpose;
+use Igne\Auth\EmailTokens\EmailTokenPurpose;
 use Illuminate\Contracts\Auth\Authenticatable;
 
 /**
@@ -15,6 +15,6 @@ final class MagicLinkRequested
 {
     public function __construct(
         public readonly Authenticatable $user,
-        public readonly MagicLinkPurpose $purpose,
+        public readonly EmailTokenPurpose $purpose,
     ) {}
 }
