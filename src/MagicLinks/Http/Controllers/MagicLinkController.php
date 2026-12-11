@@ -42,7 +42,7 @@ final class MagicLinkController
                 return;
             }
 
-            $actionClass = $this->config->string('authentication.magic_link.actions.create_magic_link');
+            $actionClass = $this->config->string('authentication.features.magic_link.actions.create_magic_link');
             $action = $this->container->make($actionClass);
 
             if (! $action instanceof CreateMagicLinkAction) {

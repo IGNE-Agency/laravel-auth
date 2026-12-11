@@ -21,12 +21,12 @@ trait InteractsWithTwoFactorAuthentication
 
     /**
      * Determine whether the user must set up two-factor authentication before
-     * they can use the app: "authentication.two_factor.required" by default.
+     * they can use the app: "authentication.features.two_factor.required" by default.
      * Override it to require it from some users only.
      */
     public function requiresTwoFactorAuthentication(): bool
     {
-        return config()->boolean('authentication.two_factor.required', true);
+        return config()->boolean('authentication.features.two_factor.required', true);
     }
 
     /**
@@ -44,13 +44,13 @@ trait InteractsWithTwoFactorAuthentication
 
     /**
      * Get the devices the user verified two-factor authentication on, as the
-     * model configured in "authentication.two_factor.model".
+     * model configured in "authentication.features.two_factor.model".
      *
      * @return MorphMany<TrustedDevice, $this>
      */
     public function trustedDevices(): MorphMany
     {
-        $model = config()->string('authentication.two_factor.model', TrustedDevice::class);
+        $model = config()->string('authentication.features.two_factor.model', TrustedDevice::class);
 
         if (! is_a($model, TrustedDevice::class, true)) {
             throw new LogicException("The trusted device model [{$model}] must extend [".TrustedDevice::class.'].');

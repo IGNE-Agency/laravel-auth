@@ -61,7 +61,7 @@ The middleware stack decides the mode (`Igne\Auth\Http\Channel`), never a header
 ### Change what users receive
 
 ```
-- [ ] Extend or replace the notification and set it in config/authentication.php: magic_link.notification, two_factor.reset_notification or passwords.reset_notification
+- [ ] Extend or replace the notification and set it in config/authentication.php: magic_link.notification, features.two_factor.reset_notification or features.password_reset.notification
 - [ ] Keep the constructor of the notification it replaces
 - [ ] Set magic_link.link_url ({email}, {code}) or passwords.reset_url ({token}, {email}) to link to frontend pages
 - [ ] Override strings in lang/vendor/authentication (tag authentication-lang) instead of hard-coding them
@@ -106,7 +106,7 @@ Package routes change in the package's own repository (`IGNE-Agency/laravel-auth
 
 ## Testing
 
-- A user who must set up 2FA gets 403 `two_factor_setup_required` on almost every route. For tests not about 2FA, give the user confirmed 2FA and trust the session with `DeviceTrust::trustSession()`, or set `authentication.two_factor.required` to `false`.
+- A user who must set up 2FA gets 403 `two_factor_setup_required` on almost every route. For tests not about 2FA, give the user confirmed 2FA and trust the session with `DeviceTrust::trustSession()`, or set `authentication.features.two_factor.required` to `false`.
 - Assert audit entries through `AuditLog` (`event`, actor, subject, `channel`, `auth_methods`), or swap `audit.actions.record_audit_log` for a recording fake.
 
 ## Gotchas

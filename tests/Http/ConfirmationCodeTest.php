@@ -19,7 +19,7 @@ beforeEach(function (): void {
 });
 
 it('emails a confirmation code without a link to a user who confirms with codes', function (): void {
-    config(['authentication.magic_link.link_url' => 'https://app.example.com/login?code={code}']);
+    config(['authentication.mail_links.magic_link.url' => 'https://app.example.com/login?code={code}']);
     $user = User::factory()->withoutPassword()->create();
     Notification::fake();
     Event::fake([MagicLinkRequested::class]);

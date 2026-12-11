@@ -8,6 +8,6 @@ Reading the entries:
 - `auth_methods` holds the factors proved in that request. After a two-factor challenge, `login.succeeded` holds only `["totp"]` (or `["recovery_code"]`); the first factor is on the earlier `two_factor.challenged` entry.
 - `channel`, `auth_methods`, the IP address, the user agent and `request_id` are only set for HTTP requests.
 
-Entries can't be changed or deleted through the model; `model:prune` deletes them after `audit.prune_after_days`. That guard runs on model events, so bulk query updates and deletes (`AuditLog::query()->update()`) bypass it: don't use them.
+Entries can't be changed or deleted through the model; `model:prune` deletes them after `expiration.audit_log.prune_after_days`. That guard runs on model events, so bulk query updates and deletes (`AuditLog::query()->update()`) bypass it: don't use them.
 
 Extend `Igne\Auth\Audit\Actions\RecordAuditLogAction` and set `audit.actions.record_audit_log` to send entries elsewhere too, such as to a SIEM, or switch the log off with `audit.enabled`.

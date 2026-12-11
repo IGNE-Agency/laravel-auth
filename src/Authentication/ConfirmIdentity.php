@@ -89,7 +89,7 @@ final class ConfirmIdentity
 
     private function consumeConfirmationCode(MagicLinkAuthenticatable $user, #[SensitiveParameter] string $code): bool
     {
-        $actionClass = $this->config->string('authentication.magic_link.actions.consume_magic_link');
+        $actionClass = $this->config->string('authentication.features.magic_link.actions.consume_magic_link');
         $action = $this->container->make($actionClass);
 
         if (! $action instanceof ConsumeMagicLinkAction) {

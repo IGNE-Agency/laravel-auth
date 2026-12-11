@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\Date;
  * identified by the SHA-256 hash of its id ("credential_hash").
  *
  * Changing or deleting an entry through the model throws. "model:prune"
- * deletes the entries older than "authentication.audit.prune_after_days".
+ * deletes the entries older than "authentication.expiration.audit_log.prune_after_days".
  *
  * @property string $id
  * @property CarbonInterface $occurred_at
@@ -77,18 +77,18 @@ class AuditLog extends Model
     }
 
     /**
-     * Get the entries older than "authentication.audit.prune_after_days".
+     * Get the entries older than "authentication.expiration.audit_log.prune_after_days".
      * Null keeps every entry.
      *
      * @return Builder<static>
      */
     public function prunable(): Builder
     {
-        if (config('authentication.audit.prune_after_days') === null) {
+        if (config('authentication.expiration.audit_log.prune_after_days') === null) {
             return static::query()->whereRaw('1 = 0');
         }
 
-        return static::query()->where('occurred_at', '<', Date::now()->subDays(config()->integer('authentication.audit.prune_after_days')));
+        return static::query()->where('occurred_at', '<', Date::now()->subDays(config()->integer('authentication.expiration.audit_log.prune_after_days')));
     }
 
     protected static function booted(): void

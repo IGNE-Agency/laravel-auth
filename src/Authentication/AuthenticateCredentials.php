@@ -159,7 +159,7 @@ final class AuthenticateCredentials
             return false;
         }
 
-        $actionClass = $this->config->string('authentication.magic_link.actions.consume_magic_link');
+        $actionClass = $this->config->string('authentication.features.magic_link.actions.consume_magic_link');
         $action = $this->container->make($actionClass);
 
         if (! $action instanceof ConsumeMagicLinkAction) {

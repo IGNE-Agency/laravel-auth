@@ -20,7 +20,7 @@ it('returns the authenticated user without a wrapper', function (): void {
 });
 
 it('tells whether the user set up two-factor authentication and must have it', function (): void {
-    config(['authentication.two_factor.required' => true]);
+    config(['authentication.features.two_factor.required' => true]);
     $user = User::factory()->withTwoFactorAuthentication()->create();
 
     $response = $this->withToken($user->createToken('test')->plainTextToken)->getJson('/api/user');

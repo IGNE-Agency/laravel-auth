@@ -17,8 +17,8 @@ use Laravel\Fortify\Features;
  * a request whose user must set up or pass two-factor authentication.
  *
  * Exemptions are route names or URI patterns ("*" wildcards). Those from
- * except() and "authentication.two_factor.except" skip every check; those
- * from exceptSetup() and "authentication.two_factor.except_setup" only skip
+ * except() and "authentication.features.two_factor.except" skip every check; those
+ * from exceptSetup() and "authentication.features.two_factor.except_setup" only skip
  * the setup check, so users without two-factor authentication can reach the
  * screens that set it up.
  */
@@ -131,7 +131,7 @@ final class TwoFactorEnforcement
      */
     private function patterns(string $list): array
     {
-        $configured = $this->config->get("authentication.two_factor.{$list}", []);
+        $configured = $this->config->get("authentication.features.two_factor.{$list}", []);
 
         return [
             ...($list === 'except' ? $this->except : $this->exceptSetup),
