@@ -36,9 +36,9 @@ final class AuthenticationOperations
                 sessionDescription: 'Ends the session.',
                 tokenDescription: 'Revokes the access token the request was sent with.',
             ),
-            'authentication.login-code' => new OperationSchema(
-                summary: 'Request a login code',
-                description: 'Emails a one-time login code when the account can log in with one. The answer is always 202 with the same body: for unknown accounts, for accounts that can\'t use codes and when rate-limited too, so it never reveals whether an account exists. Log in by sending the code as "password" to POST /auth/login.',
+            'authentication.magic-link' => new OperationSchema(
+                summary: 'Request a magic link',
+                description: 'Emails a one-time magic link when the account can log in with one. The answer is always 202 with the same body: for unknown accounts, for accounts that can\'t use codes and when rate-limited too, so it never reveals whether an account exists. Log in by sending the code as "password" to POST /auth/login.',
                 requestBody: $this->object([Fortify::username() => $this->email()]),
                 responses: [$this->schemas->message(202, 'The request was accepted')],
                 validatesInput: true,
@@ -109,9 +109,9 @@ final class AuthenticationOperations
             ),
             'authentication.password.confirm.code' => new OperationSchema(
                 summary: 'Request a confirmation code',
-                description: 'Emails a one-time code to a user whose "confirmation_method" is "login_code". Confirm by sending it as "password" to POST /user/confirm-password.',
+                description: 'Emails a one-time code to a user whose "confirmation_method" is "magic_link". Confirm by sending it as "password" to POST /user/confirm-password.',
                 responses: [$this->schemas->message(202, 'The code was sent')],
-                errorCodes: [ErrorCode::LoginCodeUnavailable],
+                errorCodes: [ErrorCode::MagicLinkUnavailable],
             ),
             'authentication.two-factor.challenge' => $this->twoFactorChallenge(),
             'authentication.two-factor.enable' => new OperationSchema(
@@ -289,8 +289,8 @@ final class AuthenticationOperations
             ->setRequired(['two_factor']);
 
         return new OperationSchema(
-            summary: 'Log in with email and password or login code',
-            description: '"password" is the user\'s password, or a login code from POST /auth/login-code for users that log in with codes. Users with two-factor authentication get "two_factor": true and pass the challenge next, unless the device is remembered.',
+            summary: 'Log in with email and password or magic link',
+            description: '"password" is the user\'s password, or a magic link from POST /auth/magic-link for users that log in with codes. Users with two-factor authentication get "two_factor": true and pass the challenge next, unless the device is remembered.',
             requestBody: $this->object([
                 Fortify::username() => $this->email(),
                 'password' => new StringType,

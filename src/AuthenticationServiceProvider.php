@@ -19,8 +19,8 @@ use Igne\Auth\Http\Middleware\EnsurePasswordAuthenticatable;
 use Igne\Auth\Http\Responses\LoginResponse;
 use Igne\Auth\Http\Responses\LogoutResponse;
 use Igne\Auth\Http\Responses\TwoFactorLoginResponse;
-use Igne\Auth\LoginCodes\Http\Responses\LoginCodeRequestedResponse;
-use Igne\Auth\LoginCodes\Models\LoginCode;
+use Igne\Auth\MagicLinks\Http\Responses\MagicLinkRequestedResponse;
+use Igne\Auth\MagicLinks\Models\MagicLink;
 use Igne\Auth\Nova\NovaIntegration;
 use Igne\Auth\OpenApi\Scramble\ScrambleIntegration;
 use Igne\Auth\Sessions\HeaderSessionFactory;
@@ -228,7 +228,7 @@ final class AuthenticationServiceProvider extends ServiceProvider
         $enforcement->except(
             'authentication.login',
             'authentication.logout',
-            'authentication.login-code',
+            'authentication.magic-link',
             'authentication.two-factor.challenge',
             'authentication.user',
             'authentication.password.confirm.*',
@@ -318,15 +318,15 @@ final class AuthenticationServiceProvider extends ServiceProvider
             ];
         });
 
-        // A throttled login code request gets the same answer as any other,
+        // A throttled magic link request gets the same answer as any other,
         // so the limit doesn't reveal that the address was used before.
-        RateLimiter::for('authentication-login-code', static function (Request $request): array {
+        RateLimiter::for('authentication-magic-link', static function (Request $request): array {
             $username = $request->input(Fortify::username());
-            $concealedResponse = static fn (Request $request): Response => (new LoginCodeRequestedResponse)->toResponse($request);
+            $concealedResponse = static fn (Request $request): Response => (new MagicLinkRequestedResponse)->toResponse($request);
 
             return [
-                self::loginCodeRequestLimit('max_requests_per_ip')->by('ip:'.$request->ip())->response($concealedResponse),
-                self::loginCodeRequestLimit('max_requests_per_email')
+                self::magicLinkRequestLimit('max_requests_per_ip')->by('ip:'.$request->ip())->response($concealedResponse),
+                self::magicLinkRequestLimit('max_requests_per_email')
                     ->by('email:'.(is_string($username) ? Str::lower(trim($username)) : ''))
                     ->response($concealedResponse),
             ];
@@ -345,8 +345,8 @@ final class AuthenticationServiceProvider extends ServiceProvider
             $userId = $user instanceof Authenticatable ? $user->getAuthIdentifier() : null;
 
             return [
-                self::loginCodeRequestLimit('max_requests_per_ip')->by('ip:'.$request->ip()),
-                self::loginCodeRequestLimit('max_requests_per_email')->by('user:'.(is_scalar($userId) ? (string) $userId : '')),
+                self::magicLinkRequestLimit('max_requests_per_ip')->by('ip:'.$request->ip()),
+                self::magicLinkRequestLimit('max_requests_per_email')->by('user:'.(is_scalar($userId) ? (string) $userId : '')),
             ];
         });
     }
@@ -362,13 +362,13 @@ final class AuthenticationServiceProvider extends ServiceProvider
     }
 
     /**
-     * Get a limit on sending codes from "authentication.login_codes.rate_limit_requests".
+     * Get a limit on sending codes from "authentication.magic_link.rate_limit_requests".
      */
-    private static function loginCodeRequestLimit(string $maxRequestsKey): Limit
+    private static function magicLinkRequestLimit(string $maxRequestsKey): Limit
     {
         return Limit::perSecond(
-            config()->integer("authentication.login_codes.rate_limit_requests.{$maxRequestsKey}"),
-            config()->integer('authentication.login_codes.rate_limit_requests.time_window_in_seconds', 60),
+            config()->integer("authentication.magic_link.rate_limit_requests.{$maxRequestsKey}"),
+            config()->integer('authentication.magic_link.rate_limit_requests.time_window_in_seconds', 60),
         );
     }
 
@@ -401,7 +401,7 @@ final class AuthenticationServiceProvider extends ServiceProvider
 
             $schedule->command('sanctum:prune-expired', ['--hours' => 24])->daily();
             $schedule->command('model:prune', ['--model' => [
-                config()->string('authentication.login_codes.model', LoginCode::class),
+                config()->string('authentication.magic_link.model', MagicLink::class),
                 config()->string('authentication.two_factor.model', TrustedDevice::class),
                 config()->string('authentication.audit.model', AuditLog::class),
             ]])->daily();

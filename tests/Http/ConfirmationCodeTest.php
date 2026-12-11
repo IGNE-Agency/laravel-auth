@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use Igne\Auth\Events\LoginCodeRequested;
+use Igne\Auth\Events\MagicLinkRequested;
 use Igne\Auth\Http\Middleware\AcceptJson;
-use Igne\Auth\LoginCodes\LoginCodePurpose;
-use Igne\Auth\LoginCodes\Models\LoginCode;
-use Igne\Auth\LoginCodes\Notifications\LoginCodeNotification;
+use Igne\Auth\MagicLinks\MagicLinkPurpose;
+use Igne\Auth\MagicLinks\Models\MagicLink;
+use Igne\Auth\MagicLinks\Notifications\MagicLinkNotification;
 use Igne\Auth\Sessions\Http\Middleware\StartHeaderSession;
 use Igne\Auth\Tests\Fixtures\User;
 use Illuminate\Support\Facades\Event;
@@ -19,16 +19,16 @@ beforeEach(function (): void {
 });
 
 it('emails a confirmation code without a link to a user who confirms with codes', function (): void {
-    config(['authentication.login_codes.link_url' => 'https://app.example.com/login?code={code}']);
+    config(['authentication.magic_link.link_url' => 'https://app.example.com/login?code={code}']);
     $user = User::factory()->withoutPassword()->create();
     Notification::fake();
-    Event::fake([LoginCodeRequested::class]);
+    Event::fake([MagicLinkRequested::class]);
 
     $response = $this->withToken($user->createToken('test')->plainTextToken)->postJson('/api/user/confirm-password/code');
 
     $response->assertAccepted()->assertExactJson(['message' => 'We have emailed you a confirmation code.'])->assertMatchesOpenApi('authentication.password.confirm.code');
-    Notification::assertSentTo($user, LoginCodeNotification::class, fn (LoginCodeNotification $notification): bool => $notification->purpose === LoginCodePurpose::Confirm && $notification->url === null);
-    Event::assertDispatched(LoginCodeRequested::class, fn (LoginCodeRequested $event): bool => $event->user->is($user) && $event->purpose === LoginCodePurpose::Confirm);
+    Notification::assertSentTo($user, MagicLinkNotification::class, fn (MagicLinkNotification $notification): bool => $notification->purpose === MagicLinkPurpose::Confirm && $notification->url === null);
+    Event::assertDispatched(MagicLinkRequested::class, fn (MagicLinkRequested $event): bool => $event->user->is($user) && $event->purpose === MagicLinkPurpose::Confirm);
 });
 
 it('confirms the identity of a user without a password with an emailed code', function (): void {
@@ -38,7 +38,7 @@ it('confirms the identity of a user without a password with an emailed code', fu
 
     $before = $this->getJson('/confirmed-area');
     $this->postJson('/api/user/confirm-password/code')->assertAccepted()->assertMatchesOpenApi('authentication.password.confirm.code');
-    $confirmation = $this->postJson('/api/user/confirm-password', ['password' => $this->lastLoginCodeNotification($user)->code]);
+    $confirmation = $this->postJson('/api/user/confirm-password', ['password' => $this->lastMagicLinkNotification($user)->code]);
     $after = $this->getJson('/confirmed-area');
 
     $before->assertStatus(423);
@@ -46,9 +46,9 @@ it('confirms the identity of a user without a password with an emailed code', fu
     $after->assertOk();
 });
 
-it('does not confirm with a login code', function (): void {
+it('does not confirm with a magic link', function (): void {
     $user = User::factory()->withoutPassword()->create();
-    LoginCode::factory()->for($user, 'authenticatable')->withCode('123456')->create();
+    MagicLink::factory()->for($user, 'authenticatable')->withCode('123456')->create();
     $this->withToken($user->createToken('test')->plainTextToken);
 
     $response = $this->postJson('/api/user/confirm-password', ['password' => '123456']);
@@ -63,7 +63,7 @@ it('refuses a confirmation code to a user who confirms with a password with 403'
 
     $response = $this->withToken($this->loginForToken($user))->postJson('/api/user/confirm-password/code');
 
-    $response->assertForbidden()->assertExactJson(['message' => 'Your account does not confirm with an emailed code.', 'code' => 'login_code_unavailable'])->assertMatchesOpenApi('authentication.password.confirm.code');
+    $response->assertForbidden()->assertExactJson(['message' => 'Your account does not confirm with an emailed code.', 'code' => 'magic_link_unavailable'])->assertMatchesOpenApi('authentication.password.confirm.code');
     Notification::assertNothingSent();
 });
 
@@ -78,7 +78,7 @@ it('throttles confirmation code requests with 429', function (): void {
     $response = $this->postJson('/api/user/confirm-password/code');
 
     $response->assertTooManyRequests()->assertMatchesOpenApi('authentication.password.confirm.code');
-    Notification::assertSentToTimes($user, LoginCodeNotification::class, 3);
+    Notification::assertSentToTimes($user, MagicLinkNotification::class, 3);
 });
 
 it('answers a guest with 401', function (): void {

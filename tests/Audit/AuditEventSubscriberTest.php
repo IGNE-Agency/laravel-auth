@@ -8,9 +8,9 @@ use Igne\Auth\Audit\Models\AuditLog;
 use Igne\Auth\Events\AccessTokenRevoked;
 use Igne\Auth\Events\DeviceTrusted;
 use Igne\Auth\Events\DeviceTrustRevoked;
-use Igne\Auth\Events\LoginCodeRequested;
+use Igne\Auth\Events\MagicLinkRequested;
 use Igne\Auth\Events\SessionRevoked;
-use Igne\Auth\LoginCodes\LoginCodePurpose;
+use Igne\Auth\MagicLinks\MagicLinkPurpose;
 use Igne\Auth\Tests\Fixtures\RecordingAuditLogAction;
 use Igne\Auth\Tests\Fixtures\User;
 use Igne\Auth\TwoFactor\Actions\ResetTwoFactorAuthentication;
@@ -83,18 +83,18 @@ it('records an SPA login in session mode', function (): void {
     expect(auditEntry(AuditEvent::LoginSucceeded)->channel)->toBe('session');
 });
 
-it('records the requested login code and the login with it', function (): void {
+it('records the requested magic link and the login with it', function (): void {
     Notification::fake();
     $user = User::factory()->withoutPassword()->create();
-    $this->postJson('/api/auth/login-code', ['email' => $user->email])->assertAccepted()->assertMatchesOpenApi('authentication.login-code');
+    $this->postJson('/api/auth/magic-link', ['email' => $user->email])->assertAccepted()->assertMatchesOpenApi('authentication.magic-link');
 
-    $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => $this->lastLoginCodeNotification($user)->code])->assertOk()->assertMatchesOpenApi('authentication.login');
+    $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => $this->lastMagicLinkNotification($user)->code])->assertOk()->assertMatchesOpenApi('authentication.login');
 
-    $requested = auditEntry(AuditEvent::LoginCodeRequested);
+    $requested = auditEntry(AuditEvent::MagicLinkRequested);
     expect($requested->actor)->toBeNull()
         ->and($requested->subject?->is($user))->toBeTrue()
         ->and($requested->metadata)->toBe(['purpose' => 'login'])
-        ->and(auditEntry(AuditEvent::LoginSucceeded)->auth_methods)->toBe(['login_code']);
+        ->and(auditEntry(AuditEvent::LoginSucceeded)->auth_methods)->toBe(['magic_link']);
 });
 
 it('records the two-factor challenge, a wrong code and the login that passes it', function (): void {
@@ -234,7 +234,7 @@ it('records what happened to an account without an actor outside a request', fun
         ->and($entry->metadata)->toBe($metadata === [] ? null : $metadata);
 })->with([
     'a requested reset link' => [fn (User $user): object => new PasswordResetLinkSent($user), AuditEvent::PasswordResetRequested, []],
-    'a requested login code' => [fn (User $user): object => new LoginCodeRequested($user, LoginCodePurpose::Login), AuditEvent::LoginCodeRequested, ['purpose' => 'login']],
+    'a requested magic link' => [fn (User $user): object => new MagicLinkRequested($user, MagicLinkPurpose::Login), AuditEvent::MagicLinkRequested, ['purpose' => 'login']],
     'a revoked device' => [fn (User $user): object => new DeviceTrustRevoked($user, 'device-id', 'password_reset'), AuditEvent::DeviceRevoked, ['device_id' => 'device-id', 'reason' => 'password_reset']],
     'a revoked access token' => [fn (User $user): object => new AccessTokenRevoked($user, '7', 'two_factor_reset'), AuditEvent::TokenRevoked, ['reason' => 'two_factor_reset']],
     'a revoked session' => [fn (User $user): object => new SessionRevoked($user, hash('sha256', 'session-id'), 'password_reset'), AuditEvent::SessionRevoked, ['reason' => 'password_reset']],
