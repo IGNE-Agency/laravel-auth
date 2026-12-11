@@ -6,6 +6,7 @@ namespace Igne\Auth;
 
 use Closure;
 use Dedoc\Scramble\Scramble;
+use Igne\Auth\AccountDeletion\EnsureDeletesAccountsIsBound;
 use Igne\Auth\Audit\Listeners\AuditEventSubscriber;
 use Igne\Auth\Audit\Models\AuditLog;
 use Igne\Auth\Authentication\Actions\ResetPassword;
@@ -180,7 +181,8 @@ final class AuthenticationServiceProvider extends ServiceProvider
     /**
      * Switch Fortify, Sanctum and the session to the context of every matched
      * route, put the config back after the request, and check the contexts
-     * once every provider (Nova's integration included) booted.
+     * and the bindings their features need once every provider (Nova's
+     * integration included) booted.
      */
     private function configureContexts(): void
     {
@@ -190,6 +192,7 @@ final class AuthenticationServiceProvider extends ServiceProvider
 
         $this->app->booted(static function (Application $app): void {
             $app->make(Contexts::class)->validate();
+            $app->make(EnsureDeletesAccountsIsBound::class)();
         });
     }
 

@@ -123,6 +123,11 @@ final class AuthenticationOperations
                         ->setContent('application/json', Schema::fromType($this->schemas->authenticatable())),
                 ],
             ),
+            'authentication.user.destroy' => new OperationSchema(
+                summary: 'Delete the account',
+                description: 'Needs a recent identity confirmation. Logs the user out everywhere (every cookie session, access token and trusted device, the current one too) and deletes the account with the app\'s own deletion.',
+                responses: [$this->schemas->empty(204, 'The account was deleted')],
+            ),
             'authentication.user-password.update' => new OperationSchema(
                 summary: 'Change the password',
                 description: 'Only for users that log in with a password.',

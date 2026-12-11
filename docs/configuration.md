@@ -32,6 +32,7 @@
 | `contexts.{name}.features.email_verification.notification` | `VerifyEmailNotification` | The verification mail, constructed as `(string $url, CarbonInterface $expiresAt)`. |
 | `contexts.{name}.features.email_change` | off | Email change with a confirmation link to the new address and a "this wasn't me" link to the old one; see [Email change](email-change.md). |
 | `contexts.{name}.features.email_change.confirm_notification`, `.requested_notification` | `ConfirmEmailChangeNotification`, `EmailChangeRequestedNotification` | The mail to the new address and the one to the old address. |
+| `contexts.{name}.features.account_deletion` | off | `DELETE user`, with the app's `DeletesAccounts` binding; see [Account deletion](account-deletion.md). |
 | `contexts.{name}.mail_links.magic_link.url` | `AUTH_MAGIC_LINK_URL`, else `APP_URL/login/{token}` | The frontend page the magic link mail links to; without it the mail holds the code only. It can't hold `{code}`. |
 | `contexts.{name}.mail_links.magic_link.placeholders` | `['token']` | The placeholders filled in; the feature offers `{token}` and `{email}`. |
 | `contexts.{name}.mail_links.email_verification.url` | `AUTH_EMAIL_VERIFICATION_URL`, else `APP_URL/verify-email/{token}` | The frontend page the verification mail links to. Needed with `email_verification`. |

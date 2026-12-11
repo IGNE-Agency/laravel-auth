@@ -111,6 +111,10 @@ return [
     | two-factor authentication that changed since. "confirm_notification"
     | and "requested_notification" swap the two mails.
     |
+    | "account_deletion" (off by default): DELETE /user, behind identity
+    | confirmation, logs the user out everywhere and deletes the account with
+    | the app's DeletesAccounts binding, which the package needs at boot.
+    |
     | "mail_links" holds the frontend pages the mails link to, keyed by
     | feature. The package fills in the "{name}" placeholders that
     | "placeholders" lists; leave one out of the list to keep that value out
@@ -167,6 +171,7 @@ return [
                 'registration' => false,
                 'email_verification' => false,
                 'email_change' => false,
+                'account_deletion' => false,
             ],
             'mail_links' => [
                 'magic_link' => [

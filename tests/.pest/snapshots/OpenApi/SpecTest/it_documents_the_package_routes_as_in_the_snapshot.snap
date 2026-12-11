@@ -770,6 +770,60 @@
                         "xsrf": []
                     }
                 ]
+            },
+            "delete": {
+                "operationId": "authentication.user.destroy",
+                "description": "Needs a recent identity confirmation. Logs the user out everywhere (every cookie session, access token and trusted device, the current one too) and deletes the account with the app's own deletion.",
+                "summary": "Delete the account",
+                "tags": [
+                    "Authentication"
+                ],
+                "responses": {
+                    "204": {
+                        "description": "The account was deleted"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "description": "\"two_factor_setup_required\": the user must set up two-factor authentication first (POST /user/two-factor-authentication). \"two_factor_required\": the user must pass the two-factor challenge on this device first (POST /auth/two-factor-challenge).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string",
+                                            "enum": [
+                                                "two_factor_setup_required",
+                                                "two_factor_required"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "code"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "423": {
+                        "$ref": "#/components/responses/IdentityConfirmationRequired"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    },
+                    {
+                        "session": [],
+                        "xsrf": []
+                    }
+                ]
             }
         },
         "/user/confirm-password": {
