@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Igne\Auth\AccountDeletion\Http\Controllers\AccountController;
 use Igne\Auth\Contexts\Context;
 use Igne\Auth\EmailChange\Http\Controllers\ConfirmEmailChangeController;
 use Igne\Auth\EmailChange\Http\Controllers\EmailController;
@@ -104,6 +105,12 @@ return static function (Context $context): void {
     Route::get('user', AuthenticatableController::class)
         ->middleware('auth:'.$context->apiGuard)
         ->name('user');
+
+    if ($context->hasFeature(Feature::AccountDeletion)) {
+        Route::delete('user', [AccountController::class, 'destroy'])
+            ->middleware([StartHeaderSession::class, 'auth:'.$context->apiGuard, 'authentication.confirmed'])
+            ->name('user.destroy');
+    }
 
     if ($context->hasFeature(Feature::PasswordUpdate)) {
         Route::put('user/password', PasswordController::class)
