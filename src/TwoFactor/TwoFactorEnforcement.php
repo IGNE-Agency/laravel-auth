@@ -4,23 +4,24 @@ declare(strict_types=1);
 
 namespace Igne\Auth\TwoFactor;
 
+use Igne\Auth\Contexts\Contexts;
+use Igne\Auth\Feature;
 use Igne\Auth\TwoFactor\Contracts\RespondsToMissingTwoFactor;
 use Igne\Auth\TwoFactor\Responders\JsonResponder;
-use Illuminate\Contracts\Config\Repository;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Str;
-use Laravel\Fortify\Features;
 
 /**
  * The routes the two-factor enforcement skips, and the responders that answer
  * a request whose user must set up or pass two-factor authentication.
  *
  * Exemptions are route names or URI patterns ("*" wildcards). Those from
- * except() and "authentication.features.two_factor.except" skip every check; those
- * from exceptSetup() and "authentication.features.two_factor.except_setup" only skip
- * the setup check, so users without two-factor authentication can reach the
- * screens that set it up.
+ * except() and the current context's "two_factor.except" option skip every
+ * check; those from exceptSetup() and "two_factor.except_setup" only skip the
+ * setup check, so users without two-factor authentication can reach the
+ * screens that set it up. The options are read on every check, so a changed
+ * config applies at once.
  */
 final class TwoFactorEnforcement
 {
@@ -39,7 +40,7 @@ final class TwoFactorEnforcement
      */
     private array $responders = [];
 
-    public function __construct(private readonly Repository $config) {}
+    public function __construct(private readonly Contexts $contexts) {}
 
     /**
      * Skip every two-factor check on the given route names or URI patterns.
@@ -64,15 +65,6 @@ final class TwoFactorEnforcement
     public function respondUsing(RespondsToMissingTwoFactor $responder): void
     {
         array_unshift($this->responders, $responder);
-    }
-
-    /**
-     * Determine whether two-factor authentication is enforced at all: only
-     * with Fortify's two-factor feature, which users set it up with.
-     */
-    public function isActive(): bool
-    {
-        return Features::enabled(Features::twoFactorAuthentication());
     }
 
     /**
@@ -131,7 +123,7 @@ final class TwoFactorEnforcement
      */
     private function patterns(string $list): array
     {
-        $configured = $this->config->get("authentication.features.two_factor.{$list}", []);
+        $configured = $this->contexts->current()->option(Feature::TwoFactor, $list, []);
 
         return [
             ...($list === 'except' ? $this->except : $this->exceptSetup),

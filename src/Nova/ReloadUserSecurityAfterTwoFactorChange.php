@@ -9,7 +9,6 @@ use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Http\Request;
 use Laravel\Fortify\Contracts\TwoFactorConfirmedResponse;
 use Laravel\Fortify\Contracts\TwoFactorDisabledResponse;
-use Laravel\Fortify\Features;
 use Laravel\Nova\Util;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -45,7 +44,9 @@ final class ReloadUserSecurityAfterTwoFactorChange implements TwoFactorConfirmed
 
     /**
      * Determine whether the request comes from the two-factor panel of Nova's
-     * User Security page, for a user whose setup the package enforces.
+     * User Security page, for a user whose setup the package enforces. On
+     * Nova's routes the current context is the Nova context, so the user's
+     * requiresTwoFactorAuthentication() follows its "two_factor" options.
      */
     private function changesEnforcedSetup(Request $request): bool
     {
@@ -54,7 +55,6 @@ final class ReloadUserSecurityAfterTwoFactorChange implements TwoFactorConfirmed
         return Util::isNovaRequest($request)
             && NovaRedirect::isClientCall($request)
             && $user instanceof TwoFactorAuthenticatable
-            && $user->requiresTwoFactorAuthentication()
-            && Features::enabled(Features::twoFactorAuthentication());
+            && $user->requiresTwoFactorAuthentication();
     }
 }

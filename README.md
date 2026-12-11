@@ -15,11 +15,12 @@ Fortify and Sanctum give the building blocks, not a finished login API. Without 
 
 | Feature | Default | Turn it on or off |
 |---|---|---|
-| JSON routes for login, logout, `GET user`, password reset and password change | On | `routes.enabled` for all routes; the password routes follow Fortify's `resetPasswords` and `updatePasswords` features. |
+| JSON routes for login, logout, `GET user`, password reset and password change | On | `routes.enabled` for all routes; the password routes follow the context's `password_reset` and `password_update` features. |
+| Contexts: more than one part of the app to log in to, each with its own routes, guards and features | One context, `default` | `contexts`; see [Contexts](docs/contexts.md). Nova is a context of its own. |
 | Password login | On for a model that implements `PasswordAuthenticatable` | Override `canAuthenticateWithPassword()` to narrow it. A user without a password can't use it. |
 | Magic links: an emailed one-time code instead of a password | Off | `MagicLinkAuthenticatable` on the model. Override `canAuthenticateWithMagicLink()` to narrow it, e.g. to users without a password. |
-| Two-factor authentication (TOTP), asked again per device | Off | Fortify's `twoFactorAuthentication` feature and `TwoFactorAuthenticatable` on the model. |
-| Required two-factor authentication: users must set it up before they can use the app | On, once two-factor authentication is on | `features.two_factor.required`, or override `requiresTwoFactorAuthentication()` per user. |
+| Two-factor authentication (TOTP), asked again per device | Off | `TwoFactorAuthenticatable` on the model; the context's `two_factor` feature offers the setup routes. A user who set it up is always challenged. |
+| Required two-factor authentication: users must set it up before they can use the app | On, once two-factor authentication is on | `contexts.default.features.two_factor.required`, or override `requiresTwoFactorAuthentication()` per user. |
 | Trusted devices skip the challenge | For the session or access token; 30 days with "remember device" | `expiration.trusted_device` |
 | Identity confirmation for sensitive actions (`authentication.confirmed`), with the strongest factor the user has; a login counts as one | On | The package's `authentication.confirmed` middleware on the routes that need it; the window is `auth.password_timeout`. |
 | Devices and sessions: users list and revoke their trusted devices, cookie sessions and access tokens | On | Devices need two-factor authentication; cookie sessions are only listed with the `database` session driver. |
@@ -51,7 +52,7 @@ Then:
 - call `$middleware->statefulApi()` in `bootstrap/app.php`;
 - let the authenticatable model (usually `User`) implement `Igne\Auth\Authentication\Contracts\PasswordAuthenticatable` with the `AuthenticatesWithPassword` trait, and use Sanctum's `HasApiTokens`;
 - for magic links, let it also implement `Igne\Auth\MagicLinks\Contracts\MagicLinkAuthenticatable` with the `AuthenticatesWithMagicLink` trait;
-- for two-factor authentication, keep Fortify's `twoFactorAuthentication` feature enabled in `config/fortify.php`, publish Fortify's migrations for the two-factor columns on `users` (`php artisan vendor:publish --tag=fortify-migrations`, then `php artisan migrate`; the tag also publishes Fortify's `passkeys` table) unless the table has them, and let the model implement `Igne\Auth\TwoFactor\Contracts\TwoFactorAuthenticatable` with the package's `InteractsWithTwoFactorAuthentication` trait, which includes Fortify's `TwoFactorAuthenticatable` trait.
+- for two-factor authentication, publish Fortify's migrations for the two-factor columns on `users` (`php artisan vendor:publish --tag=fortify-migrations`, then `php artisan migrate`; the tag also publishes Fortify's `passkeys` table) unless the table has them, and let the model implement `Igne\Auth\TwoFactor\Contracts\TwoFactorAuthenticatable` with the package's `InteractsWithTwoFactorAuthentication` trait, which includes Fortify's `TwoFactorAuthenticatable` trait.
 
 Every login runs through the package's credential check on `Fortify::authenticateUsing`. Don't add login routes of your own next to it: they would skip the throttle, the two-factor challenge and the audit log.
 
@@ -60,6 +61,7 @@ Every login runs through the package's credential check on `Fortify::authenticat
 Setting up the package in an app:
 
 - [Configuration](docs/configuration.md): every key of `config/authentication.php`, the settings projects change most, and swapping the mails.
+- [Contexts](docs/contexts.md): more than one part of the app to log in to, each with its own routes, guards and features.
 - [Session and token clients](docs/clients.md): the backend setup for an SPA on a cookie session, the token flow for every other client, and Passport.
 - [Magic links](docs/magic-links.md): logging in and confirming identity with an emailed one-time code.
 - [Two-factor authentication](docs/two-factor-authentication.md): the per-device challenge, its enforcement on the app's routes, and resetting a user's two-factor authentication.
