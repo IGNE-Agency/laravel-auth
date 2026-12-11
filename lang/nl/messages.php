@@ -9,7 +9,7 @@ return [
     'magic_link_unavailable' => 'Je account bevestigt niet met een gemailde code.',
     'magic_link_mail' => [
         'subject' => 'Je inlogcode',
-        'introduction' => 'Gebruik deze code om in te loggen.',
+        'introduction' => 'Gebruik de knop hieronder of vul deze code in om in te loggen.',
     ],
     'confirmation_code_mail' => [
         'subject' => 'Je bevestigingscode',
@@ -20,6 +20,13 @@ return [
         'action' => 'Inloggen',
         'expiry' => 'De code verloopt over :minutes minuten en werkt één keer.',
         'ignore' => 'Heb je niet om deze code gevraagd? Dan kun je deze e-mail negeren.',
+    ],
+    'lockout_mail' => [
+        'subject' => 'Je account is een tijdje vergrendeld',
+        'locked' => [
+            'email_code' => 'Een code uit onze e-mails is te vaak verkeerd ingevuld, daarom werken codes voor je account niet tot :date. De link in een nieuwe e-mail werkt wel.',
+        ],
+        'unexpected' => 'Was jij dit niet? Dan kent iemand misschien je e-mailadres. Je hoeft niets te doen, maar neem contact met ons op als het blijft gebeuren.',
     ],
     'two_factor_setup_required' => 'Stel tweestapsverificatie in om verder te gaan.',
     'two_factor_required' => 'Bevestig met de code uit je authenticator-app dat jij het bent om verder te gaan.',

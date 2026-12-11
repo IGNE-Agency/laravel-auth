@@ -56,6 +56,13 @@ it('rejects a guard that is not defined', function (): void {
         ->toThrow(LogicException::class, 'The [admin] authentication context uses the [admin] guard, which is not defined.');
 });
 
+it('rejects a magic link URL that holds the typed code', function (): void {
+    config(['authentication.contexts.default.mail_links.magic_link.url' => 'https://app.example.com/login?code={code}']);
+
+    expect(fn () => app(Contexts::class)->validate())
+        ->toThrow(LogicException::class, 'The [mail_links.magic_link.url] setting of the [default] context holds [{code}]; link with [{token}] instead.');
+});
+
 it('rejects a password broker that is not defined', function (): void {
     config(['authentication.contexts.admin' => ['prefix' => 'admin', 'password_broker' => 'admins']]);
 

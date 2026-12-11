@@ -5,12 +5,12 @@ declare(strict_types=1);
 use Igne\Auth\Audit\AuditEntry;
 use Igne\Auth\Audit\AuditEvent;
 use Igne\Auth\Audit\Models\AuditLog;
+use Igne\Auth\EmailTokens\EmailTokenPurpose;
 use Igne\Auth\Events\AccessTokenRevoked;
 use Igne\Auth\Events\DeviceTrusted;
 use Igne\Auth\Events\DeviceTrustRevoked;
 use Igne\Auth\Events\MagicLinkRequested;
 use Igne\Auth\Events\SessionRevoked;
-use Igne\Auth\MagicLinks\MagicLinkPurpose;
 use Igne\Auth\Tests\Fixtures\RecordingAuditLogAction;
 use Igne\Auth\Tests\Fixtures\User;
 use Igne\Auth\TwoFactor\Actions\ResetTwoFactorAuthentication;
@@ -93,7 +93,7 @@ it('records the requested magic link and the login with it', function (): void {
     $requested = auditEntry(AuditEvent::MagicLinkRequested);
     expect($requested->actor)->toBeNull()
         ->and($requested->subject?->is($user))->toBeTrue()
-        ->and($requested->metadata)->toBe(['purpose' => 'login'])
+        ->and($requested->metadata)->toBe(['purpose' => 'magic_link'])
         ->and(auditEntry(AuditEvent::LoginSucceeded)->auth_methods)->toBe(['magic_link']);
 });
 
@@ -234,7 +234,7 @@ it('records what happened to an account without an actor outside a request', fun
         ->and($entry->metadata)->toBe($metadata === [] ? null : $metadata);
 })->with([
     'a requested reset link' => [fn (User $user): object => new PasswordResetLinkSent($user), AuditEvent::PasswordResetRequested, []],
-    'a requested magic link' => [fn (User $user): object => new MagicLinkRequested($user, MagicLinkPurpose::Login), AuditEvent::MagicLinkRequested, ['purpose' => 'login']],
+    'a requested magic link' => [fn (User $user): object => new MagicLinkRequested($user, EmailTokenPurpose::MagicLink), AuditEvent::MagicLinkRequested, ['purpose' => 'magic_link']],
     'a revoked device' => [fn (User $user): object => new DeviceTrustRevoked($user, 'device-id', 'password_reset'), AuditEvent::DeviceRevoked, ['device_id' => 'device-id', 'reason' => 'password_reset']],
     'a revoked access token' => [fn (User $user): object => new AccessTokenRevoked($user, '7', 'two_factor_reset'), AuditEvent::TokenRevoked, ['reason' => 'two_factor_reset']],
     'a revoked session' => [fn (User $user): object => new SessionRevoked($user, hash('sha256', 'session-id'), 'password_reset'), AuditEvent::SessionRevoked, ['reason' => 'password_reset']],

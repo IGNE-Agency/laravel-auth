@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Igne\Auth\MagicLinks\MagicLinkPurpose;
+use Igne\Auth\EmailTokens\EmailTokenPurpose;
 use Igne\Auth\MagicLinks\Notifications\MagicLinkNotification;
 use Igne\Auth\Tests\Fixtures\User;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -25,7 +25,7 @@ it('mails the magic link with its expiry and a link to log in', function (): voi
         ->and($mail->actionText)->toBe('Log in')
         ->and($mail->actionUrl)->toBe('https://app.example.com/login?code=123456')
         ->and(mailLines($mail))->toBe([
-            'Use this code to log in.',
+            'Use the button below or type this code to log in.',
             'Your code: 123456',
             'The code expires in 10 minutes and works once.',
             'Did you not request this code? Then you can ignore this email.',
@@ -42,7 +42,7 @@ it('mails only the code when there is no link', function (): void {
 });
 
 it('mails a confirmation code under its own subject', function (): void {
-    $notification = new MagicLinkNotification('123456', now()->addMinutes(10), purpose: MagicLinkPurpose::Confirm);
+    $notification = new MagicLinkNotification('123456', now()->addMinutes(10), purpose: EmailTokenPurpose::Confirmation);
 
     $mail = $notification->toMail(User::factory()->make());
 

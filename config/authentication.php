@@ -5,11 +5,11 @@ declare(strict_types=1);
 use Igne\Auth\Audit\Actions\RecordAuditLogAction;
 use Igne\Auth\Audit\Models\AuditLog;
 use Igne\Auth\Authentication\Notifications\ResetPasswordNotification;
+use Igne\Auth\EmailTokens\Models\EmailToken;
 use Igne\Auth\Http\Resources\AuthenticatableResource;
-use Igne\Auth\MagicLinks\Actions\ConsumeMagicLinkAction;
+use Igne\Auth\Lockout\Notifications\LockoutNotification;
 use Igne\Auth\MagicLinks\Actions\CreateMagicLinkAction;
 use Igne\Auth\MagicLinks\Generators\NumericMagicLinkCodeGenerator;
-use Igne\Auth\MagicLinks\Models\MagicLink;
 use Igne\Auth\MagicLinks\Notifications\MagicLinkNotification;
 use Igne\Auth\Tokens\SanctumAccessTokenIssuer;
 use Igne\Auth\TwoFactor\Models\TrustedDevice;
@@ -64,10 +64,12 @@ return [
     | default context's options and override what they list.
     |
     | "magic_link": users that implement MagicLinkAuthenticatable log in with an
-    | emailed one-time code instead of a password (POST /auth/magic-link sends
-    | it, the login route takes it in the "password" field), and users without
-    | a password confirm their identity with one. Only an HMAC of a code is
-    | stored; a code takes "code.max_attempts" wrong attempts.
+    | emailed one-time code or link instead of a password (POST
+    | /auth/magic-link sends both; the login route takes the code in the
+    | "password" field or the link's token as "token"), and users without a
+    | password confirm their identity with an emailed code. Only HMACs are
+    | stored; a code takes "code.max_attempts" wrong attempts, and wrong codes
+    | lock the account's codes (see "lockout").
     |
     | "two_factor": the routes that set up and manage TOTP two-factor
     | authentication for users that implement TwoFactorAuthenticatable. Users
@@ -90,10 +92,10 @@ return [
     | "mail_links" holds the frontend pages the mails link to, keyed by
     | feature. The package fills in the "{name}" placeholders that
     | "placeholders" lists; leave one out of the list to keep that value out
-    | of the URL. Without a "url", the magic link mail has no link and the
-    | reset mail links to Laravel's own "password.reset" route.
-    | "magic_link" offers "{email}" and "{code}"; "password_reset" offers
-    | "{token}" and "{email}".
+    | of the URL. Without a "url", the reset mail links to Laravel's own
+    | "password.reset" route. "magic_link" offers "{token}" and "{email}" and
+    | needs "{token}"; it may not hold the typed code, which the mail shows
+    | apart. "password_reset" offers "{token}" and "{email}".
     |
     */
 
@@ -113,11 +115,9 @@ return [
                         'max_attempts' => 5,
                     ],
                     'only_one_active_per_user' => true,
-                    'model' => MagicLink::class,
                     'notification' => MagicLinkNotification::class,
                     'actions' => [
                         'create_magic_link' => CreateMagicLinkAction::class,
-                        'consume_magic_link' => ConsumeMagicLinkAction::class,
                     ],
                 ],
                 'two_factor' => [
@@ -142,8 +142,8 @@ return [
             ],
             'mail_links' => [
                 'magic_link' => [
-                    'url' => env('AUTH_MAGIC_LINK_URL'),
-                    'placeholders' => ['email', 'code'],
+                    'url' => env('AUTH_MAGIC_LINK_URL', rtrim((string) env('APP_URL', 'http://localhost'), '/').'/login/{token}'),
+                    'placeholders' => ['token'],
                 ],
                 'password_reset' => [
                     'url' => env('AUTH_PASSWORD_RESET_URL'),
@@ -215,7 +215,6 @@ return [
         'magic_link' => [
             'requests_per_email' => ['max' => 3, 'per_seconds' => 60],
             'requests_per_ip' => ['max' => 10, 'per_seconds' => 60],
-            'failures_per_user' => ['max' => 20, 'per_seconds' => 3600],
         ],
         'confirmation_code' => [
             'requests_per_user' => ['max' => 3, 'per_seconds' => 60],
@@ -250,6 +249,8 @@ return [
     'expiration' => [
         'magic_link' => [
             'minutes' => 10,
+        ],
+        'email_token' => [
             'prune_after_days' => 1,
         ],
         'trusted_device' => [
@@ -303,6 +304,42 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Lockout
+    |--------------------------------------------------------------------------
+    |
+    | Typed emailed codes lock for an account after "max_failures" wrong ones
+    | in a row, across codes: the first lock lasts "minutes", each further
+    | one twice as long. A correct code starts over. The "notification" mail
+    | (null sends none) tells the user. The link in a mail keeps working.
+    |
+    | The counters live in "cache_store" (null is the default store), which
+    | must survive a deploy and be shared by every server: not "array".
+    |
+    */
+
+    'lockout' => [
+        'max_failures' => 10,
+        'minutes' => 15,
+        'cache_store' => null,
+        'notification' => LockoutNotification::class,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Emailed tokens
+    |--------------------------------------------------------------------------
+    |
+    | The model of the codes and links the package emails (magic links and
+    | confirmation codes). Extend it to customize it.
+    |
+    */
+
+    'email_tokens' => [
+        'model' => EmailToken::class,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Audit log
     |--------------------------------------------------------------------------
     |
@@ -343,7 +380,7 @@ return [
     |--------------------------------------------------------------------------
     |
     | When enabled, the package schedules "sanctum:prune-expired" and
-    | "model:prune" for its prunable models (the magic link, trusted device
+    | "model:prune" for its prunable models (the emailed token, trusted device
     | and audit log models) to run daily.
     |
     */

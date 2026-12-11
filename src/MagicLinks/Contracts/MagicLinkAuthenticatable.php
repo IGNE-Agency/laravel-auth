@@ -4,27 +4,17 @@ declare(strict_types=1);
 
 namespace Igne\Auth\MagicLinks\Contracts;
 
-use Igne\Auth\MagicLinks\Models\MagicLink;
-use Illuminate\Contracts\Auth\Authenticatable;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Igne\Auth\EmailTokens\Contracts\HasEmailTokens;
 
 /**
- * A user that can log in with an emailed code. The MagicLinkAuthenticatable
- * trait gives the default implementation. The model must be notifiable to
- * receive the codes.
+ * A user that can log in with a magic link: an emailed code or link. The
+ * AuthenticatesWithMagicLink trait gives the default implementation. The
+ * model must be notifiable to receive the mails.
  */
-interface MagicLinkAuthenticatable extends Authenticatable
+interface MagicLinkAuthenticatable extends HasEmailTokens
 {
     /**
      * Determine whether the user can log in with an emailed code right now.
      */
     public function canAuthenticateWithMagicLink(): bool;
-
-    /**
-     * Get the emailed codes of the user.
-     *
-     * @return MorphMany<MagicLink, covariant Model>
-     */
-    public function magicLinks(): MorphMany;
 }

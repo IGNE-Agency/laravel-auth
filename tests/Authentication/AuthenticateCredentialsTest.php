@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Igne\Auth\Authentication\AuthenticateCredentials;
 use Igne\Auth\Authentication\AuthenticationMethod;
-use Igne\Auth\MagicLinks\Models\MagicLink;
+use Igne\Auth\EmailTokens\Models\EmailToken;
 use Igne\Auth\Tests\Fixtures\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -59,7 +59,7 @@ it('rehashes a password hashed with outdated settings on login', function (): vo
 
 it('records the magic link as the proved factor', function (): void {
     $user = User::factory()->withoutPassword()->create();
-    MagicLink::factory()->for($user, 'authenticatable')->withCode('123456')->create();
+    EmailToken::factory()->for($user, 'authenticatable')->withCode('123456')->create();
     $request = Request::create('/api/auth/login', 'POST', ['email' => $user->email, 'password' => '123456']);
 
     $authenticated = app(AuthenticateCredentials::class)($request);
@@ -70,7 +70,7 @@ it('records the magic link as the proved factor', function (): void {
 
 it('consumes a magic link once when Fortify calls it twice for one login', function (): void {
     $user = User::factory()->withoutPassword()->create();
-    $magicLink = MagicLink::factory()->for($user, 'authenticatable')->withCode('123456')->create();
+    $magicLink = EmailToken::factory()->for($user, 'authenticatable')->withCode('123456')->create();
     $request = Request::create('/api/auth/login', 'POST', ['email' => $user->email, 'password' => '123456']);
     $authenticate = app(AuthenticateCredentials::class);
 
@@ -84,7 +84,7 @@ it('consumes a magic link once when Fortify calls it twice for one login', funct
 
 it('tries a magic link when the password does not match', function (): void {
     $user = User::factory()->create();
-    MagicLink::factory()->for($user, 'authenticatable')->withCode('123456')->create();
+    EmailToken::factory()->for($user, 'authenticatable')->withCode('123456')->create();
     $request = Request::create('/api/auth/login', 'POST', ['email' => $user->email, 'password' => '123456']);
 
     $authenticated = app(AuthenticateCredentials::class)($request);
