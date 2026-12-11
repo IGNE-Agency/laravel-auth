@@ -37,8 +37,8 @@ it('tells how the user confirms their identity', function (Closure $makeUser, ?s
 })->with([
     'a user with a password, who may also use codes' => [fn (): User => User::factory()->create(), 'password'],
     'a user without a password, with two-factor authentication' => [fn (): User => User::factory()->withoutPassword()->withTwoFactorAuthentication()->create(), 'totp'],
-    'a user without a password' => [fn (): User => User::factory()->withoutPassword()->create(), 'login_code'],
-    'a user with neither' => [fn (): User => User::factory()->withoutPassword()->withoutLoginCodes()->create(), null],
+    'a user without a password' => [fn (): User => User::factory()->withoutPassword()->create(), 'magic_link'],
+    'a user with neither' => [fn (): User => User::factory()->withoutPassword()->withoutMagicLinks()->create(), null],
 ]);
 
 it('answers a guest with a JSON 401, even without an Accept header', function (): void {

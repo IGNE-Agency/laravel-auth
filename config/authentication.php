@@ -6,11 +6,11 @@ use Igne\Auth\Audit\Actions\RecordAuditLogAction;
 use Igne\Auth\Audit\Models\AuditLog;
 use Igne\Auth\Authentication\Notifications\ResetPasswordNotification;
 use Igne\Auth\Http\Resources\AuthenticatableResource;
-use Igne\Auth\LoginCodes\Actions\ConsumeLoginCodeAction;
-use Igne\Auth\LoginCodes\Actions\CreateLoginCodeAction;
-use Igne\Auth\LoginCodes\Generators\NumericLoginCodeGenerator;
-use Igne\Auth\LoginCodes\Models\LoginCode;
-use Igne\Auth\LoginCodes\Notifications\LoginCodeNotification;
+use Igne\Auth\MagicLinks\Actions\ConsumeMagicLinkAction;
+use Igne\Auth\MagicLinks\Actions\CreateMagicLinkAction;
+use Igne\Auth\MagicLinks\Generators\NumericMagicLinkCodeGenerator;
+use Igne\Auth\MagicLinks\Models\MagicLink;
+use Igne\Auth\MagicLinks\Notifications\MagicLinkNotification;
 use Igne\Auth\Tokens\SanctumAccessTokenIssuer;
 use Igne\Auth\TwoFactor\Models\TrustedDevice;
 use Igne\Auth\TwoFactor\Notifications\TwoFactorAuthenticationResetNotification;
@@ -48,11 +48,11 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Login codes
+    | Magic links
     |--------------------------------------------------------------------------
     |
-    | Users that implement LoginCodeAuthenticatable can log in with an emailed
-    | one-time code instead of a password: POST /auth/login-code sends it, and
+    | Users that implement MagicLinkAuthenticatable can log in with an emailed
+    | one-time code instead of a password: POST /auth/magic-link sends it, and
     | the login route takes it in the "password" field. Users without a
     | password confirm their identity the same way, with a code from
     | POST /user/confirm-password/code.
@@ -69,10 +69,10 @@ return [
     |
     */
 
-    'login_codes' => [
+    'magic_link' => [
         'default_expires_in_minutes' => 10,
-        'only_one_active_login_code_per_user' => true,
-        'code_generator' => NumericLoginCodeGenerator::class,
+        'only_one_active_magic_link_per_user' => true,
+        'code_generator' => NumericMagicLinkCodeGenerator::class,
         'code_length' => 6,
         'max_attempts_per_code' => 5,
         'rate_limit_attempts' => [
@@ -84,12 +84,12 @@ return [
             'max_requests_per_ip' => 10,
             'time_window_in_seconds' => 60,
         ],
-        'link_url' => env('AUTH_LOGIN_CODE_URL'),
-        'model' => LoginCode::class,
-        'notification' => LoginCodeNotification::class,
+        'link_url' => env('AUTH_MAGIC_LINK_URL'),
+        'model' => MagicLink::class,
+        'notification' => MagicLinkNotification::class,
         'actions' => [
-            'create_login_code' => CreateLoginCodeAction::class,
-            'consume_login_code' => ConsumeLoginCodeAction::class,
+            'create_magic_link' => CreateMagicLinkAction::class,
+            'consume_magic_link' => ConsumeMagicLinkAction::class,
         ],
     ],
 
@@ -227,7 +227,7 @@ return [
     |--------------------------------------------------------------------------
     |
     | When enabled, the package schedules "sanctum:prune-expired --hours=24"
-    | and "model:prune" for its prunable models (the login code, trusted
+    | and "model:prune" for its prunable models (the magic link, trusted
     | device and audit log models) to run daily.
     |
     */

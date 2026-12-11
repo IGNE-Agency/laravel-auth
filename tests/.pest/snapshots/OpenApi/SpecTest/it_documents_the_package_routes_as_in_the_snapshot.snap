@@ -58,8 +58,8 @@
         "/auth/login": {
             "post": {
                 "operationId": "authentication.login",
-                "description": "\"password\" is the user's password, or a login code from POST /auth/login-code for users that log in with codes. Users with two-factor authentication get \"two_factor\": true and pass the challenge next, unless the device is remembered.\n\n**Session mode:** For an SPA whose requests run through Sanctum's stateful stack: logs in to the cookie session. A remembered device comes along as the two_factor_device cookie.\n\n**Token mode:** Answers with an access token. A remembered device sends its device token in the X-Two-Factor-Device header.",
-                "summary": "Log in with email and password or login code",
+                "description": "\"password\" is the user's password, or a magic link from POST /auth/magic-link for users that log in with codes. Users with two-factor authentication get \"two_factor\": true and pass the challenge next, unless the device is remembered.\n\n**Session mode:** For an SPA whose requests run through Sanctum's stateful stack: logs in to the cookie session. A remembered device comes along as the two_factor_device cookie.\n\n**Token mode:** Answers with an access token. A remembered device sends its device token in the X-Two-Factor-Device header.",
+                "summary": "Log in with email and password or magic link",
                 "tags": [
                     "Authentication"
                 ],
@@ -155,11 +155,38 @@
                 }
             }
         },
-        "/auth/login-code": {
+        "/auth/logout": {
             "post": {
-                "operationId": "authentication.login-code",
-                "description": "Emails a one-time login code when the account can log in with one. The answer is always 202 with the same body: for unknown accounts, for accounts that can't use codes and when rate-limited too, so it never reveals whether an account exists. Log in by sending the code as \"password\" to POST /auth/login.",
-                "summary": "Request a login code",
+                "operationId": "authentication.logout",
+                "description": "**Session mode:** Ends the session.\n\n**Token mode:** Revokes the access token the request was sent with.",
+                "summary": "Log out",
+                "tags": [
+                    "Authentication"
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Logged out"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    },
+                    {
+                        "session": [],
+                        "xsrf": []
+                    }
+                ]
+            }
+        },
+        "/auth/magic-link": {
+            "post": {
+                "operationId": "authentication.magic-link",
+                "description": "Emails a one-time magic link when the account can log in with one. The answer is always 202 with the same body: for unknown accounts, for accounts that can't use codes and when rate-limited too, so it never reveals whether an account exists. Log in by sending the code as \"password\" to POST /auth/login.",
+                "summary": "Request a magic link",
                 "tags": [
                     "Authentication"
                 ],
@@ -205,33 +232,6 @@
                         "$ref": "#/components/responses/ValidationError"
                     }
                 }
-            }
-        },
-        "/auth/logout": {
-            "post": {
-                "operationId": "authentication.logout",
-                "description": "**Session mode:** Ends the session.\n\n**Token mode:** Revokes the access token the request was sent with.",
-                "summary": "Log out",
-                "tags": [
-                    "Authentication"
-                ],
-                "responses": {
-                    "204": {
-                        "description": "Logged out"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/Unauthenticated"
-                    }
-                },
-                "security": [
-                    {
-                        "bearer": []
-                    },
-                    {
-                        "session": [],
-                        "xsrf": []
-                    }
-                ]
             }
         },
         "/auth/reset-password": {
@@ -477,7 +477,7 @@
         "/user/confirm-password/code": {
             "post": {
                 "operationId": "authentication.password.confirm.code",
-                "description": "Emails a one-time code to a user whose \"confirmation_method\" is \"login_code\". Confirm by sending it as \"password\" to POST /user/confirm-password.",
+                "description": "Emails a one-time code to a user whose \"confirmation_method\" is \"magic_link\". Confirm by sending it as \"password\" to POST /user/confirm-password.",
                 "summary": "Request a confirmation code",
                 "tags": [
                     "Authentication"
@@ -505,7 +505,7 @@
                         "$ref": "#/components/responses/Unauthenticated"
                     },
                     "403": {
-                        "description": "\"login_code_unavailable\": the user confirms their identity with another method.",
+                        "description": "\"magic_link_unavailable\": the user confirms their identity with another method.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -517,7 +517,7 @@
                                         "code": {
                                             "type": "string",
                                             "enum": [
-                                                "login_code_unavailable"
+                                                "magic_link_unavailable"
                                             ]
                                         }
                                     },
@@ -1619,7 +1619,7 @@
                         "enum": [
                             "password",
                             "totp",
-                            "login_code",
+                            "magic_link",
                             null
                         ]
                     },

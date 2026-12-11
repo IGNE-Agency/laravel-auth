@@ -4,7 +4,7 @@ The package sends three mails. Each is a Laravel notification named in `config/a
 
 | Mail | Default notification | Config key | Sent when | Queued |
 |---|---|---|---|---|
-| Login code and confirmation code | `Igne\Auth\LoginCodes\Notifications\LoginCodeNotification` | `login_codes.notification` | A user requests a code on `POST auth/login-code` (purpose `login`) or `POST user/confirm-password/code` (purpose `confirm`). | Yes |
+| Magic link and confirmation code | `Igne\Auth\MagicLinks\Notifications\MagicLinkNotification` | `magic_link.notification` | A user requests a code on `POST auth/magic-link` (purpose `login`) or `POST user/confirm-password/code` (purpose `confirm`). | Yes |
 | Password reset | `Igne\Auth\Authentication\Notifications\ResetPasswordNotification` | `passwords.reset_notification` | A user requests a reset link on Fortify's forgot-password route. | No (extends Laravel's `ResetPassword`) |
 | Two-factor authentication reset | `Igne\Auth\TwoFactor\Notifications\TwoFactorAuthenticationResetNotification` | `two_factor.reset_notification` | The two-factor authentication of a user is reset with `authentication:two-factor:reset` or the Nova action. | Yes |
 
@@ -12,19 +12,19 @@ The package never mails an address it doesn't know: a code request or reset requ
 
 ## The links in the mails
 
-The login code mail and the password reset mail link to a page of the frontend, not to a package route:
+The magic link mail and the password reset mail link to a page of the frontend, not to a package route:
 
-- `login_codes.link_url` (`AUTH_LOGIN_CODE_URL`), with the `{email}` and `{code}` placeholders filled in. Without it, the mail holds the code only. Confirmation codes never get a link. The page posts the code to the login route; following the link doesn't log in by itself.
+- `magic_link.link_url` (`AUTH_MAGIC_LINK_URL`), with the `{email}` and `{code}` placeholders filled in. Without it, the mail holds the code only. Confirmation codes never get a link. The page posts the code to the login route; following the link doesn't log in by itself.
 - `passwords.reset_url` (`AUTH_PASSWORD_RESET_URL`), with the `{token}` and `{email}` placeholders filled in. Without it, the mail falls back to Laravel's `password.reset` route. Callbacks registered with `ResetPassword::createUrlUsing()` or `ResetPassword::toMailUsing()` win over both, which keeps Nova's own reset mail working.
 
 ```dotenv
-AUTH_LOGIN_CODE_URL="https://app.example.com/login/code?email={email}&code={code}"
+AUTH_MAGIC_LINK_URL="https://app.example.com/login/code?email={email}&code={code}"
 AUTH_PASSWORD_RESET_URL="https://app.example.com/reset-password?token={token}&email={email}"
 ```
 
 ## Changing the text
 
-The login code and two-factor reset mails take their text from the `authentication::messages` translations (`login_code_mail`, `confirmation_code_mail`, `code_mail` and `two_factor_reset_mail`), in English and Dutch. Publish them and edit the copy in `lang/vendor/authentication/{locale}/messages.php`:
+The magic link and two-factor reset mails take their text from the `authentication::messages` translations (`magic_link_mail`, `confirmation_code_mail`, `code_mail` and `two_factor_reset_mail`), in English and Dutch. Publish them and edit the copy in `lang/vendor/authentication/{locale}/messages.php`:
 
 ```bash
 php artisan vendor:publish --tag=authentication-lang
@@ -40,7 +40,7 @@ Set the config key to a notification of your own. The package constructs it itse
 
 | Config key | Constructor |
 |---|---|
-| `login_codes.notification` | `(string $code, CarbonInterface $expiresAt, ?string $url, LoginCodePurpose $purpose)` |
+| `magic_link.notification` | `(string $code, CarbonInterface $expiresAt, ?string $url, MagicLinkPurpose $purpose)` |
 | `passwords.reset_notification` | `(string $token)` |
 | `two_factor.reset_notification` | `(?Authenticatable $resetBy, CarbonInterface $resetAt)` |
 
@@ -53,17 +53,17 @@ declare(strict_types=1);
 
 namespace App\Notifications;
 
-use Igne\Auth\LoginCodes\LoginCodePurpose;
-use Igne\Auth\LoginCodes\Notifications\LoginCodeNotification;
+use Igne\Auth\MagicLinks\MagicLinkPurpose;
+use Igne\Auth\MagicLinks\Notifications\MagicLinkNotification;
 use Illuminate\Notifications\Messages\MailMessage;
 
-final class LoginCodeMail extends LoginCodeNotification
+final class MagicLinkMail extends MagicLinkNotification
 {
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject(__($this->purpose === LoginCodePurpose::Confirm ? 'mail.confirmation_code.subject' : 'mail.login_code.subject'))
-            ->markdown('mail.login-code', [
+            ->subject(__($this->purpose === MagicLinkPurpose::Confirm ? 'mail.confirmation_code.subject' : 'mail.magic_link.subject'))
+            ->markdown('mail.magic-link', [
                 'code' => $this->code,
                 'url' => $this->url,
                 'minutes' => $this->minutesLeft(),
@@ -74,9 +74,9 @@ final class LoginCodeMail extends LoginCodeNotification
 
 ```php
 // config/authentication.php
-'login_codes' => [
+'magic_link' => [
     // ...
-    'notification' => App\Notifications\LoginCodeMail::class,
+    'notification' => App\Notifications\MagicLinkMail::class,
 ],
 ```
 
@@ -86,7 +86,7 @@ Keep your mails queued (`ShouldQueue`), and add it when you replace the password
 
 ## Turning a mail off
 
-Set `two_factor.reset_notification` to `null` to send no mail after a two-factor reset. The login code and password reset mails can't be turned off, since their flows don't work without them; switch the feature off instead (drop `LoginCodeAuthenticatable` from the model, or Fortify's `resetPasswords` feature).
+Set `two_factor.reset_notification` to `null` to send no mail after a two-factor reset. The magic link and password reset mails can't be turned off, since their flows don't work without them; switch the feature off instead (drop `MagicLinkAuthenticatable` from the model, or Fortify's `resetPasswords` feature).
 
 ## Adding mails of your own
 

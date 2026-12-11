@@ -10,7 +10,7 @@ namespace Igne\Auth\Http;
 enum ErrorCode: string
 {
     case PasswordUnavailable = 'password_unavailable';
-    case LoginCodeUnavailable = 'login_code_unavailable';
+    case MagicLinkUnavailable = 'magic_link_unavailable';
     case TwoFactorSetupRequired = 'two_factor_setup_required';
     case TwoFactorRequired = 'two_factor_required';
     case CurrentSession = 'current_session';
