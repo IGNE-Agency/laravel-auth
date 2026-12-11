@@ -16,4 +16,5 @@ enum Feature: string
     case Sessions = 'sessions';
     case Registration = 'registration';
     case EmailVerification = 'email_verification';
+    case EmailChange = 'email_change';
 }

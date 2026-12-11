@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 use Igne\Auth\Contexts\Context;
+use Igne\Auth\EmailChange\Http\Controllers\ConfirmEmailChangeController;
+use Igne\Auth\EmailChange\Http\Controllers\EmailController;
+use Igne\Auth\EmailChange\Http\Controllers\RevertEmailChangeController;
 use Igne\Auth\EmailVerification\Http\Controllers\ResendEmailVerificationController;
 use Igne\Auth\EmailVerification\Http\Controllers\VerifyEmailController;
 use Igne\Auth\Feature;
@@ -75,6 +78,16 @@ return static function (Context $context): void {
             ->name('verification.send');
     }
 
+    if ($context->hasFeature(Feature::EmailChange)) {
+        Route::post('auth/email-change/confirm', ConfirmEmailChangeController::class)
+            ->middleware('throttle:authentication-email-change-link')
+            ->name('email-change.confirm');
+
+        Route::post('auth/email-change/revert', RevertEmailChangeController::class)
+            ->middleware('throttle:authentication-email-change-link')
+            ->name('email-change.revert');
+    }
+
     Route::post('auth/two-factor-challenge', [TwoFactorAuthenticatedSessionController::class, 'store'])
         ->middleware([StartHeaderSession::class, PrepareTwoFactorStepUp::class, 'throttle:authentication-two-factor'])
         ->name('two-factor.challenge');
@@ -96,6 +109,12 @@ return static function (Context $context): void {
         Route::put('user/password', PasswordController::class)
             ->middleware(['auth:'.$context->apiGuard, 'throttle:authentication.password-update', EnsurePasswordAuthenticatable::class])
             ->name('user-password.update');
+    }
+
+    if ($context->hasFeature(Feature::EmailChange)) {
+        Route::patch('user/email', [EmailController::class, 'update'])
+            ->middleware([StartHeaderSession::class, 'auth:'.$context->apiGuard, 'authentication.confirmed', 'throttle:authentication-email-change'])
+            ->name('user-email.update');
     }
 
     Route::post('user/confirm-password', [ConfirmablePasswordController::class, 'store'])
