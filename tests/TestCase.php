@@ -70,7 +70,6 @@ abstract class TestCase extends Orchestra
                 'foreign_key_constraints' => true,
             ]);
             $config->set('fortify.views', false);
-            $config->set('fortify.limiters.login', null);
             $config->set('fortify.features', [
                 Features::resetPasswords(),
                 Features::updatePasswords(),
