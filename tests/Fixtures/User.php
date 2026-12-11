@@ -7,6 +7,8 @@ namespace Igne\Auth\Tests\Fixtures;
 use Carbon\CarbonInterface;
 use Igne\Auth\Authentication\AuthenticatesWithPassword;
 use Igne\Auth\Authentication\Contracts\PasswordAuthenticatable;
+use Igne\Auth\EmailVerification\Contracts\VerifiesEmail;
+use Igne\Auth\EmailVerification\InteractsWithEmailVerification;
 use Igne\Auth\MagicLinks\AuthenticatesWithMagicLink;
 use Igne\Auth\MagicLinks\Contracts\MagicLinkAuthenticatable;
 use Igne\Auth\TwoFactor\Contracts\TwoFactorAuthenticatable;
@@ -19,6 +21,7 @@ use Laravel\Sanctum\HasApiTokens;
 /**
  * @property int $id
  * @property string $email
+ * @property CarbonInterface|null $email_verified_at
  * @property string|null $password
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
@@ -26,10 +29,10 @@ use Laravel\Sanctum\HasApiTokens;
  * @property string|null $remember_token
  * @property bool $magic_links_enabled
  */
-final class User extends Authenticatable implements MagicLinkAuthenticatable, PasswordAuthenticatable, TwoFactorAuthenticatable
+final class User extends Authenticatable implements MagicLinkAuthenticatable, PasswordAuthenticatable, TwoFactorAuthenticatable, VerifiesEmail
 {
     /** @use HasFactory<UserFactory> */
-    use AuthenticatesWithMagicLink, AuthenticatesWithPassword, HasApiTokens, HasFactory, InteractsWithTwoFactorAuthentication, Notifiable;
+    use AuthenticatesWithMagicLink, AuthenticatesWithPassword, HasApiTokens, HasFactory, InteractsWithEmailVerification, InteractsWithTwoFactorAuthentication, Notifiable;
 
     protected $table = 'users';
 
@@ -40,6 +43,7 @@ final class User extends Authenticatable implements MagicLinkAuthenticatable, Pa
     protected $casts = [
         'magic_links_enabled' => 'boolean',
         'two_factor_confirmed_at' => 'datetime',
+        'email_verified_at' => 'datetime',
     ];
 
     /**

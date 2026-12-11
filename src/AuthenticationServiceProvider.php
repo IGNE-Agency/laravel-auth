@@ -18,6 +18,7 @@ use Igne\Auth\Contexts\ContextSwitch;
 use Igne\Auth\Contexts\Listeners\ResetContext;
 use Igne\Auth\Contexts\Listeners\SwitchContext;
 use Igne\Auth\EmailTokens\Models\EmailToken;
+use Igne\Auth\EmailVerification\Http\Responses\EmailVerificationSentResponse;
 use Igne\Auth\Events\AuthenticationMethodLockedOut;
 use Igne\Auth\Events\TwoFactorAuthenticationReset;
 use Igne\Auth\Http\Middleware\AcceptJson;
@@ -36,6 +37,7 @@ use Igne\Auth\Lockout\Listeners\SendLockoutNotification;
 use Igne\Auth\MagicLinks\Http\Responses\MagicLinkRequestedResponse;
 use Igne\Auth\Nova\NovaIntegration;
 use Igne\Auth\OpenApi\Scramble\ScrambleIntegration;
+use Igne\Auth\Registration\Http\Responses\RegistrationRequestedResponse;
 use Igne\Auth\Sessions\HeaderSessionFactory;
 use Igne\Auth\Sessions\Http\Middleware\StartHeaderSession;
 use Igne\Auth\Sessions\Listeners\RevokeOtherSessionsAfterPasswordUpdate;
@@ -387,6 +389,32 @@ final class AuthenticationServiceProvider extends ServiceProvider
             return [
                 self::limit('magic_link.requests_per_ip')->by(self::contextThrottleKey().'ip:'.$request->ip())->response($concealedResponse),
                 self::limit('magic_link.requests_per_email')
+                    ->by(self::contextThrottleKey().'email:'.(is_string($username) ? Str::lower(trim($username)) : ''))
+                    ->response($concealedResponse),
+            ];
+        });
+
+        // A throttled sign-up or verification resend gets the same answer as
+        // any other, so the limit doesn't reveal that the address was used.
+        RateLimiter::for('authentication-registration', static function (Request $request): array {
+            $username = $request->input(Fortify::username());
+            $concealedResponse = static fn (Request $request): Response => (new RegistrationRequestedResponse)->toResponse($request);
+
+            return [
+                self::limit('registration.per_ip')->by(self::contextThrottleKey().'ip:'.$request->ip())->response($concealedResponse),
+                self::limit('registration.per_email')
+                    ->by(self::contextThrottleKey().'email:'.(is_string($username) ? Str::lower(trim($username)) : ''))
+                    ->response($concealedResponse),
+            ];
+        });
+
+        RateLimiter::for('authentication-email-verification', static function (Request $request): array {
+            $username = $request->input(Fortify::username());
+            $concealedResponse = static fn (Request $request): Response => (new EmailVerificationSentResponse)->toResponse($request);
+
+            return [
+                self::limit('email_verification.resends_per_ip')->by(self::contextThrottleKey().'ip:'.$request->ip())->response($concealedResponse),
+                self::limit('email_verification.resends_per_email')
                     ->by(self::contextThrottleKey().'email:'.(is_string($username) ? Str::lower(trim($username)) : ''))
                     ->response($concealedResponse),
             ];
