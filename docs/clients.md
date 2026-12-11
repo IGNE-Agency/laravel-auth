@@ -22,7 +22,7 @@ Every other client is in token mode:
 2. After a challenge, `POST api/auth/two-factor-challenge` with the `X-Auth-Challenge` header set to the challenge, a `code` (or `recovery_code`) and optionally `remember_device` and `device_name`. It answers `{"token", "expires_at", "device_token"}`. A challenge works once and expires after `header_sessions.challenge_lifetime_minutes`.
 3. Send `Authorization: Bearer <token>` from then on. Keep the `device_token` (null unless trust outlasts the token), and send it as `X-Two-Factor-Device` with the next login to skip the challenge.
 4. On 403 `two_factor_required`, post a code to the challenge route with the bearer token. That step-up answers `{"device_token"}`.
-5. On 423, confirm with `POST api/user/confirm-password`. The header session is keyed by the token, so the client sends nothing extra.
+5. On 423 `identity_confirmation_required`, confirm with `POST api/user/confirm-password`. The header session is keyed by the token, so the client sends nothing extra.
 6. `POST api/auth/logout` revokes the current token.
 
 ## Passport
