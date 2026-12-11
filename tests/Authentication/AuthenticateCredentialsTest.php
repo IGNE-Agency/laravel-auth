@@ -21,7 +21,8 @@ it('checks the credentials once when Fortify calls it twice for one login', func
 
     expect($first)->toBe($second)
         ->and($first->is($user))->toBeTrue()
-        ->and(DB::getQueryLog())->toHaveCount(1);
+        // The user lookup and the suspension check, once.
+        ->and(DB::getQueryLog())->toHaveCount(2);
 });
 
 it('records the password as the proved factor', function (): void {
