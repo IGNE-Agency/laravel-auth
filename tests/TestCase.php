@@ -60,7 +60,7 @@ abstract class TestCase extends Orchestra
             $config->set('auth.providers.users.model', User::class);
             $config->set('auth.timebox_duration', 0);
             // Tests that enforce two-factor authentication switch it on.
-            $config->set('authentication.features.two_factor.required', false);
+            $config->set('authentication.contexts.default.features.two_factor.required', false);
             $config->set('cache.default', 'array');
             $config->set('database.default', 'testing');
             $config->set('database.connections.testing', [
@@ -70,6 +70,8 @@ abstract class TestCase extends Orchestra
                 'foreign_key_constraints' => true,
             ]);
             $config->set('fortify.views', false);
+            // The app's own Fortify features, which hold outside the package's
+            // routes; on them, the context sets Fortify's features.
             $config->set('fortify.features', [
                 Features::resetPasswords(),
                 Features::updatePasswords(),

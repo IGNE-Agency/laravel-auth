@@ -10,7 +10,7 @@ use Illuminate\Config\Repository;
 /**
  * How long a device stays trusted after the user verified two-factor
  * authentication on it, from "authentication.expiration.trusted_device" and
- * "authentication.features.two_factor.device_trust.extend_on_use".
+ * the context's "two_factor.device_trust.extend_on_use" option.
  *
  * Without "remember_device", trust lasts the session ("session") or a number
  * of days; with it, "remembered_days". No device stays trusted for more than
@@ -31,9 +31,11 @@ final readonly class DeviceTrustLifetime
     /**
      * Read and validate the lifetime from the config.
      *
+     * @param  bool  $extendOnUse  whether using a remembered device extends its expiry
+     *
      * @throws InvalidConfigurationException
      */
-    public static function fromConfig(Repository $config): self
+    public static function fromConfig(Repository $config, bool $extendOnUse = false): self
     {
         $maxDays = $config->integer('authentication.expiration.trusted_device.max_days', 365);
 
@@ -47,7 +49,7 @@ final readonly class DeviceTrustLifetime
             $expiresInDays === 'session' ? null : self::days('days', $expiresInDays, $maxDays, allowsSession: true),
             self::days('remembered_days', $config->get('authentication.expiration.trusted_device.remembered_days', 30), $maxDays, allowsSession: false),
             $maxDays,
-            $config->boolean('authentication.features.two_factor.device_trust.extend_on_use', false),
+            $extendOnUse,
         );
     }
 

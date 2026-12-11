@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Igne\Auth\Authentication;
 
 use Igne\Auth\Authentication\Contracts\PasswordAuthenticatable;
+use Igne\Auth\Contexts\Contexts;
+use Igne\Auth\Feature;
 use Igne\Auth\MagicLinks\Actions\ConsumeMagicLinkAction;
 use Igne\Auth\MagicLinks\ConsumeMagicLinkResult;
 use Igne\Auth\MagicLinks\Contracts\MagicLinkAuthenticatable;
@@ -26,7 +28,7 @@ use SensitiveParameter;
  * The "password" field holds the user's password or an emailed magic link.
  * The password is checked for users that can log in with one; when that does
  * not authenticate, a magic link is consumed for users that can log in with
- * one.
+ * one, when the current context offers magic links.
  *
  * Fortify calls the callback twice for one login, so the outcome is memoized
  * on the request, and a magic link is consumed only once.
@@ -49,6 +51,7 @@ final class AuthenticateCredentials
         private readonly Repository $config,
         private readonly Container $container,
         private readonly Timebox $timebox,
+        private readonly Contexts $contexts,
     ) {}
 
     public function __invoke(Request $request): ?Authenticatable
@@ -151,15 +154,18 @@ final class AuthenticateCredentials
     }
 
     /**
-     * Consume a magic link of a user that can log in with one.
+     * Consume a magic link of a user that can log in with one, in a context
+     * that offers magic links.
      */
     private function authenticateWithMagicLink(Authenticatable $user, #[SensitiveParameter] string $code): bool
     {
-        if (! $user instanceof MagicLinkAuthenticatable || ! $user->canAuthenticateWithMagicLink()) {
+        $context = $this->contexts->current();
+
+        if (! $context->hasFeature(Feature::MagicLink) || ! $user instanceof MagicLinkAuthenticatable || ! $user->canAuthenticateWithMagicLink()) {
             return false;
         }
 
-        $actionClass = $this->config->string('authentication.features.magic_link.actions.consume_magic_link');
+        $actionClass = $context->stringOption(Feature::MagicLink, 'actions.consume_magic_link', ConsumeMagicLinkAction::class);
         $action = $this->container->make($actionClass);
 
         if (! $action instanceof ConsumeMagicLinkAction) {

@@ -23,11 +23,9 @@ it('is registered with the app', function (): void {
 });
 
 it('merges its route defaults into the app config', function (): void {
-    expect(config('authentication.routes'))->toBe([
-        'enabled' => true,
-        'prefix' => 'api',
-        'middleware' => ['api'],
-    ]);
+    expect(config('authentication.routes'))->toBe(['enabled' => true])
+        ->and(config('authentication.contexts.default.prefix'))->toBe('api')
+        ->and(config('authentication.contexts.default.middleware'))->toBe(['api']);
 });
 
 it('publishes its config under the authentication-config tag', function (): void {

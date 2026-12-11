@@ -13,8 +13,11 @@ use Dedoc\Scramble\Support\Generator\Types\IntegerType;
 use Dedoc\Scramble\Support\Generator\Types\ObjectType;
 use Dedoc\Scramble\Support\Generator\Types\StringType;
 use Dedoc\Scramble\Support\Generator\Types\Type;
+use Igne\Auth\Contexts\Contexts;
+use Igne\Auth\Feature;
 use Igne\Auth\Http\Channel;
 use Igne\Auth\Http\ErrorCode;
+use Illuminate\Container\Container;
 use Laravel\Fortify\Fortify;
 
 /**
@@ -271,12 +274,12 @@ final class AuthenticationOperations
 
     private function deviceCookie(): string
     {
-        return config()->string('authentication.features.two_factor.device_trust.cookie', 'two_factor_device');
+        return Container::getInstance()->make(Contexts::class)->default()->stringOption(Feature::TwoFactor, 'device_trust.cookie', 'two_factor_device');
     }
 
     private function deviceHeader(): string
     {
-        return config()->string('authentication.features.two_factor.device_trust.header', 'X-Two-Factor-Device');
+        return Container::getInstance()->make(Contexts::class)->default()->stringOption(Feature::TwoFactor, 'device_trust.header', 'X-Two-Factor-Device');
     }
 
     private function login(): OperationSchema

@@ -4,9 +4,9 @@ The package sends three mails. Each is a Laravel notification named in `config/a
 
 | Mail | Default notification | Config key | Sent when | Queued |
 |---|---|---|---|---|
-| Magic link and confirmation code | `Igne\Auth\MagicLinks\Notifications\MagicLinkNotification` | `features.magic_link.notification` | A user requests a code on `POST auth/magic-link` (purpose `login`) or `POST user/confirm-password/code` (purpose `confirm`). | Yes |
-| Password reset | `Igne\Auth\Authentication\Notifications\ResetPasswordNotification` | `features.password_reset.notification` | A user requests a reset link on Fortify's forgot-password route. | No (extends Laravel's `ResetPassword`) |
-| Two-factor authentication reset | `Igne\Auth\TwoFactor\Notifications\TwoFactorAuthenticationResetNotification` | `features.two_factor.reset_notification` | The two-factor authentication of a user is reset with `authentication:two-factor:reset` or the Nova action. | Yes |
+| Magic link and confirmation code | `Igne\Auth\MagicLinks\Notifications\MagicLinkNotification` | `contexts.default.features.magic_link.notification` | A user requests a code on `POST auth/magic-link` (purpose `login`) or `POST user/confirm-password/code` (purpose `confirm`). | Yes |
+| Password reset | `Igne\Auth\Authentication\Notifications\ResetPasswordNotification` | `contexts.default.features.password_reset.notification` | A user requests a reset link on Fortify's forgot-password route. | No (extends Laravel's `ResetPassword`) |
+| Two-factor authentication reset | `Igne\Auth\TwoFactor\Notifications\TwoFactorAuthenticationResetNotification` | `contexts.default.features.two_factor.reset_notification` | The two-factor authentication of a user is reset with `authentication:two-factor:reset` or the Nova action. | Yes |
 
 The package never mails an address it doesn't know: a code request or reset request for an unknown address sends nothing and answers the same as a known one.
 
@@ -14,8 +14,8 @@ The package never mails an address it doesn't know: a code request or reset requ
 
 The magic link mail and the password reset mail link to a page of the frontend, not to a package route:
 
-- `mail_links.magic_link.url` (`AUTH_MAGIC_LINK_URL`), with the `{email}` and `{code}` placeholders filled in. Without it, the mail holds the code only. Confirmation codes never get a link. The page posts the code to the login route; following the link doesn't log in by itself.
-- `mail_links.password_reset.url` (`AUTH_PASSWORD_RESET_URL`), with the `{token}` and `{email}` placeholders filled in. Without it, the mail falls back to Laravel's `password.reset` route. Each entry's `placeholders` lists the placeholders that are filled in; leave one out to keep that value out of the URL. Callbacks registered with `ResetPassword::createUrlUsing()` or `ResetPassword::toMailUsing()` win over both, which keeps Nova's own reset mail working.
+- `contexts.default.mail_links.magic_link.url` (`AUTH_MAGIC_LINK_URL`), with the `{email}` and `{code}` placeholders filled in. Without it, the mail holds the code only. Confirmation codes never get a link. The page posts the code to the login route; following the link doesn't log in by itself.
+- `contexts.default.mail_links.password_reset.url` (`AUTH_PASSWORD_RESET_URL`), with the `{token}` and `{email}` placeholders filled in. Without it, the mail falls back to Laravel's `password.reset` route. Each entry's `placeholders` lists the placeholders that are filled in; leave one out to keep that value out of the URL. Callbacks registered with `ResetPassword::createUrlUsing()` or `ResetPassword::toMailUsing()` win over both, which keeps Nova's own reset mail working.
 
 ```dotenv
 AUTH_MAGIC_LINK_URL="https://app.example.com/login/code?email={email}&code={code}"
@@ -40,9 +40,9 @@ Set the config key to a notification of your own. The package constructs it itse
 
 | Config key | Constructor |
 |---|---|
-| `features.magic_link.notification` | `(string $code, CarbonInterface $expiresAt, ?string $url, MagicLinkPurpose $purpose)` |
-| `features.password_reset.notification` | `(string $token)` |
-| `features.two_factor.reset_notification` | `(?Authenticatable $resetBy, CarbonInterface $resetAt)` |
+| `contexts.default.features.magic_link.notification` | `(string $code, CarbonInterface $expiresAt, ?string $url, MagicLinkPurpose $purpose)` |
+| `contexts.default.features.password_reset.notification` | `(string $token)` |
+| `contexts.default.features.two_factor.reset_notification` | `(?Authenticatable $resetBy, CarbonInterface $resetAt)` |
 
 The defaults aren't final, so extending one and overriding `toMail()` (or `via()`, to send over another channel too) keeps the constructor right:
 
@@ -88,7 +88,7 @@ Keep your mails queued (`ShouldQueue`), and add it when you replace the password
 
 ## Turning a mail off
 
-Set `features.two_factor.reset_notification` to `null` to send no mail after a two-factor reset. The magic link and password reset mails can't be turned off, since their flows don't work without them; switch the feature off instead (drop `MagicLinkAuthenticatable` from the model, or Fortify's `resetPasswords` feature).
+Set `contexts.default.features.two_factor.reset_notification` to `null` to send no mail after a two-factor reset. The magic link and password reset mails can't be turned off, since their flows don't work without them; switch the feature off instead (drop `MagicLinkAuthenticatable` from the model, or Fortify's `resetPasswords` feature).
 
 ## Adding mails of your own
 

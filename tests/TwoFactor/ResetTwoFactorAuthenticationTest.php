@@ -72,7 +72,7 @@ it('announces who reset it, and sends the configured notification', function ():
 });
 
 it('sends no notification when none is configured', function (): void {
-    config(['authentication.features.two_factor.reset_notification' => null]);
+    config(['authentication.contexts.default.features.two_factor.reset_notification' => null]);
     Notification::fake();
     $user = User::factory()->withTwoFactorAuthentication()->create();
 
