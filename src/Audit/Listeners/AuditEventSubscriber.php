@@ -12,6 +12,7 @@ use Igne\Auth\Authentication\AuthenticateCredentials;
 use Igne\Auth\Authentication\AuthenticationMethod;
 use Igne\Auth\Events\AccessTokenIssued;
 use Igne\Auth\Events\AccessTokenRevoked;
+use Igne\Auth\Events\AccountDeleted;
 use Igne\Auth\Events\AccountSuspended;
 use Igne\Auth\Events\AccountSuspensionLifted;
 use Igne\Auth\Events\AuthenticationMethodLockedOut;
@@ -114,6 +115,7 @@ final class AuditEventSubscriber
             EmailChangeReverted::class => 'handleEmailChangeReverted',
             AccountSuspended::class => 'handleAccountSuspended',
             AccountSuspensionLifted::class => 'handleAccountSuspensionLifted',
+            AccountDeleted::class => 'handleAccountDeleted',
         ];
     }
 
@@ -352,6 +354,14 @@ final class AuditEventSubscriber
     public function handleAccountSuspensionLifted(AccountSuspensionLifted $event): void
     {
         $this->record(AuditEvent::AccountSuspensionLifted, subject: $event->user, actor: $event->liftedBy);
+    }
+
+    /**
+     * The entry keeps the deleted user's type and id, so it outlives them.
+     */
+    public function handleAccountDeleted(AccountDeleted $event): void
+    {
+        $this->record(AuditEvent::AccountDeleted, subject: $event->user, actor: $event->user);
     }
 
     /**

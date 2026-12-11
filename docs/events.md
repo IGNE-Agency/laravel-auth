@@ -21,6 +21,7 @@ All live in `Igne\Auth\Events`, are final and carry read-only public properties.
 | `EmailChangeReverted` | A "this wasn't me" link put the old address back. | `user`, `restoredEmail`, `revertedEmail` |
 | `AccountSuspended` | An account was suspended and logged out everywhere. | `user`, `suspension` (the `AccountSuspension`), `suspendedBy` (null from code without an admin) |
 | `AccountSuspensionLifted` | An admin lifted the suspension of an account. | `user`, `liftedBy` |
+| `AccountDeleted` | A user deleted their own account. The user may no longer exist. | `user` |
 | `TwoFactorAuthenticationReset` | The two-factor authentication of a user was reset from the console or the Nova action. | `user`, `resetBy` (null from the console), `resetAt` |
 
 The `reason` tells what caused a revocation:
@@ -35,6 +36,7 @@ The `reason` tells what caused a revocation:
 | `password_reset` | The user reset their password, which ends every token. | The same, for every cookie session. | The same, for every device. |
 | `suspended` | The account was suspended, which ends every token. | The same, for every cookie session. | The same, for every device. |
 | `admin_logout` | An admin logged the user out everywhere. | The same. | The same. |
+| `account_deleted` | The user deleted their account, which ends every token. | The same, for every cookie session. | The same, for every device. |
 | `email_change_reverted` | The user used a "this wasn't me" link, which ends every token. | The same, for every cookie session. | The same, for every device. |
 
 Trust that ends with its session or access token (when that is logged out, revoked or expires) fires no `DeviceTrustRevoked`; listen to the token or session event instead. Credentials never appear in an event: sessions are identified by a hash, and a magic link event doesn't hold the code.

@@ -232,6 +232,10 @@ Only when the backend turned email change on. See [Email change](email-change.md
 2. The mail to the new address links to your app, by default `APP_URL/email-change/confirm/{token}`. That page posts `POST /auth/email-change/confirm` with `{ "token": "<token>" }` when the user presses a button, and shows the message. A 422 on `errors.token` means the link was used, expired or replaced, or the address can't be used.
 3. The mail to the old address has a "this wasn't me" link, by default `APP_URL/email-change/revert/{token}`. That page posts `POST /auth/email-change/revert` with `{ "token": "<token>" }` and shows the message: the user is logged out everywhere and logs in again with the old address.
 
+### Delete the account
+
+Only when the backend turned account deletion on. `DELETE /user` answers 204; the user is logged out everywhere, this device too. A 423 means the user confirms their identity first (see [Confirm identity](#confirm-identity)), then retry. Ask "Are you sure?" before you send it: it can't be undone.
+
 ### Log out
 
 `POST /auth/logout` answers 204. Session mode ends the session; token mode revokes the token. Afterwards, call `GET /sanctum/csrf-cookie` again before the next login in session mode.

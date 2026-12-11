@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Igne\Auth\Tests;
 
 use Dedoc\Scramble\ScrambleServiceProvider;
+use Igne\Auth\AccountDeletion\Contracts\DeletesAccounts;
 use Igne\Auth\AuthenticationServiceProvider;
 use Igne\Auth\MagicLinks\Notifications\MagicLinkNotification;
 use Igne\Auth\Tests\Fixtures\CreateNewUser;
+use Igne\Auth\Tests\Fixtures\DeleteAccount;
 use Igne\Auth\Tests\Fixtures\User;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Http\Kernel;
@@ -66,6 +68,7 @@ abstract class TestCase extends Orchestra
             $config->set('authentication.contexts.default.features.registration', true);
             $config->set('authentication.contexts.default.features.email_verification', true);
             $config->set('authentication.contexts.default.features.email_change', true);
+            $config->set('authentication.contexts.default.features.account_deletion', true);
             $config->set('cache.default', 'array');
             $config->set('database.default', 'testing');
             $config->set('database.connections.testing', [
@@ -90,6 +93,7 @@ abstract class TestCase extends Orchestra
         });
 
         Fortify::createUsersUsing(CreateNewUser::class);
+        $app->bind(DeletesAccounts::class, DeleteAccount::class);
 
         $kernel = $app->make(Kernel::class);
 
