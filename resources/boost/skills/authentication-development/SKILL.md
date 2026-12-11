@@ -1,6 +1,6 @@
 ---
 name: authentication-development
-description: 'ACTIVATE when the user works on authentication through igne-agency/laravel-auth: login (password or emailed login codes), the two-factor challenge, trusted devices, two-factor enforcement and its 403 codes, password confirmation, password reset, access tokens and their lifetimes, header sessions (X-Auth-Challenge, X-Two-Factor-Device), the devices and sessions endpoints, the security audit log, or the auth OpenAPI schemas. Activate when the user mentions PasswordAuthenticatable, LoginCodeAuthenticatable, TwoFactorAuthenticatable, AuthenticateCredentials, ConfirmIdentity, EnsureTwoFactorAuthenticated, TwoFactorEnforcement, DeviceTrust, IssuesAccessTokens, AuditLog, config/authentication.php, or routes named authentication.*. Also activate when adding protected routes, choosing names for auth or authorization concepts (identity, provider, space, role, permission, scope), or sending auth mails. Do NOT activate for Socialite or non-auth Laravel features.'
+description: 'ACTIVATE when the user works on authentication through igne-agency/laravel-auth: login (password or emailed magic links), the two-factor challenge, trusted devices, two-factor enforcement and its 403 codes, password confirmation, password reset, access tokens and their lifetimes, header sessions (X-Auth-Challenge, X-Two-Factor-Device), the devices and sessions endpoints, the security audit log, or the auth OpenAPI schemas. Activate when the user mentions PasswordAuthenticatable, MagicLinkAuthenticatable, TwoFactorAuthenticatable, AuthenticateCredentials, ConfirmIdentity, EnsureTwoFactorAuthenticated, TwoFactorEnforcement, DeviceTrust, IssuesAccessTokens, AuditLog, config/authentication.php, or routes named authentication.*. Also activate when adding protected routes, choosing names for auth or authorization concepts (identity, provider, space, role, permission, scope), or sending auth mails. Do NOT activate for Socialite or non-auth Laravel features.'
 license: MIT
 metadata:
   author: igne-agency
@@ -17,7 +17,7 @@ The middleware stack decides the mode (`Igne\Auth\Http\Channel`), never a header
 
 ## Documentation
 
-- `vendor/igne-agency/laravel-auth/README.md` covers the features and install, and links the docs in `vendor/igne-agency/laravel-auth/docs`: configuration, SPA and token clients (with Passport), login codes, two-factor authentication, devices and sessions, the audit log, routes, Nova, OpenAPI and the AI guidelines.
+- `vendor/igne-agency/laravel-auth/README.md` covers the features and install, and links the docs in `vendor/igne-agency/laravel-auth/docs`: configuration, SPA and token clients (with Passport), magic links, two-factor authentication, devices and sessions, the audit log, routes, Nova, OpenAPI and the AI guidelines.
 - `vendor/igne-agency/laravel-auth/docs/concepts.md` explains the concepts, naming and authorization layers.
 - `vendor/igne-agency/laravel-auth/docs/frontend.md` is the guide for frontend developers: reading the OpenAPI document, session-mode and token clients, every flow and the error codes. Point frontend questions there, and keep it in step with the routes.
 - `config/authentication.php` documents every option. Fortify's own options stay in `config/fortify.php`.
@@ -26,13 +26,13 @@ The middleware stack decides the mode (`Igne\Auth\Http\Channel`), never a header
 ## Usage
 
 - **Routes:** run `php artisan route:list --name=authentication` to see the package routes.
-- **Authenticatable contracts:** `Igne\Auth\Authentication\Contracts\PasswordAuthenticatable`, `Igne\Auth\LoginCodes\Contracts\LoginCodeAuthenticatable`, `Igne\Auth\TwoFactor\Contracts\TwoFactorAuthenticatable`.
-- **Credential check:** `Igne\Auth\Authentication\AuthenticateCredentials`, registered with `Fortify::authenticateUsing`. It checks the password, else consumes a login code, and records the factors in the `authentication.methods` request attribute.
+- **Authenticatable contracts:** `Igne\Auth\Authentication\Contracts\PasswordAuthenticatable`, `Igne\Auth\MagicLinks\Contracts\MagicLinkAuthenticatable`, `Igne\Auth\TwoFactor\Contracts\TwoFactorAuthenticatable`.
+- **Credential check:** `Igne\Auth\Authentication\AuthenticateCredentials`, registered with `Fortify::authenticateUsing`. It checks the password, else consumes a magic link, and records the factors in the `authentication.methods` request attribute.
 - **Identity confirmation:** `Igne\Auth\Authentication\ConfirmIdentity`, registered with `Fortify::confirmPasswordsUsing`, takes the strongest factor the user has: password, else TOTP code, else an emailed code. Every explicit login (password, emailed code, the two-factor challenge or a step-up) also records a confirmation; the `authentication.confirmed` middleware (`EnsureIdentityConfirmed`) checks it against `auth.password_timeout`.
 - **Two-factor enforcement:** `Igne\Auth\TwoFactor\Http\Middleware\EnsureTwoFactorAuthenticated` is appended to the `web` and `api` groups. Exemptions and responders live on `Igne\Auth\TwoFactor\TwoFactorEnforcement`.
 - **Tokens:** `Igne\Auth\Tokens\Contracts\IssuesAccessTokens` (default `SanctumAccessTokenIssuer`), set in `tokens.issuer`.
 - **Audit:** `Igne\Auth\Audit\Listeners\AuditEventSubscriber` writes `Igne\Auth\Audit\AuditEvent` entries through `audit.actions.record_audit_log` to `Igne\Auth\Audit\Models\AuditLog`.
-- **Errors:** package errors are `{message, code}` with `Igne\Auth\Http\ErrorCode`: `password_unavailable`, `login_code_unavailable`, `two_factor_setup_required`, `two_factor_required`, `current_session`, and 423 `identity_confirmation_required`.
+- **Errors:** package errors are `{message, code}` with `Igne\Auth\Http\ErrorCode`: `password_unavailable`, `magic_link_unavailable`, `two_factor_setup_required`, `two_factor_required`, `current_session`, and 423 `identity_confirmation_required`.
 - **OpenAPI:** with Scramble installed, `Igne\Auth\OpenApi\Scramble\ScrambleIntegration` documents the package routes in the app's default API, from the explicit schemas in `Igne\Auth\OpenApi\Schemas\AuthenticationOperations` (keyed by route name).
 
 ## Workflows
@@ -41,8 +41,8 @@ The middleware stack decides the mode (`Igne\Auth\Http\Channel`), never a header
 
 ```
 - [ ] Implement PasswordAuthenticatable with the AuthenticatesWithPassword trait, and use Sanctum's HasApiTokens
-- [ ] For emailed codes, implement LoginCodeAuthenticatable with the AuthenticatesWithLoginCode trait (the model must be Notifiable)
-- [ ] Override canAuthenticateWithLoginCode() when only some users may use codes (e.g. `return $this->password === null;`)
+- [ ] For emailed codes, implement MagicLinkAuthenticatable with the AuthenticatesWithMagicLink trait (the model must be Notifiable)
+- [ ] Override canAuthenticateWithMagicLink() when only some users may use codes (e.g. `return $this->password === null;`)
 - [ ] For 2FA, enable Fortify's twoFactorAuthentication feature, implement TwoFactorAuthenticatable with the InteractsWithTwoFactorAuthentication trait, which includes Fortify's TwoFactorAuthenticatable
 - [ ] Override requiresTwoFactorAuthentication() when not every user must set 2FA up (default: two_factor.required)
 - [ ] Publish and run the package migrations (authentication-migrations) and Sanctum's
@@ -61,9 +61,9 @@ The middleware stack decides the mode (`Igne\Auth\Http\Channel`), never a header
 ### Change what users receive
 
 ```
-- [ ] Extend or replace the notification and set it in config/authentication.php: login_codes.notification, two_factor.reset_notification or passwords.reset_notification
+- [ ] Extend or replace the notification and set it in config/authentication.php: magic_link.notification, two_factor.reset_notification or passwords.reset_notification
 - [ ] Keep the constructor of the notification it replaces
-- [ ] Set login_codes.link_url ({email}, {code}) or passwords.reset_url ({token}, {email}) to link to frontend pages
+- [ ] Set magic_link.link_url ({email}, {code}) or passwords.reset_url ({token}, {email}) to link to frontend pages
 - [ ] Override strings in lang/vendor/authentication (tag authentication-lang) instead of hard-coding them
 ```
 
@@ -98,7 +98,7 @@ Package routes change in the package's own repository (`IGNE-Agency/laravel-auth
 
 ## Client flows
 
-**Session mode (SPA):** `GET /sanctum/csrf-cookie`, then `POST /api/auth/login` with `email` and `password` (the password or a login code). The answer is `{two_factor: false}`, or `{two_factor: true}` followed by `POST /api/auth/two-factor-challenge` with `code` or `recovery_code` and optionally `remember_device`. A remembered device gets the `two_factor_device` cookie.
+**Session mode (SPA):** `GET /sanctum/csrf-cookie`, then `POST /api/auth/login` with `email` and `password` (the password or the code from a magic link mail). The answer is `{two_factor: false}`, or `{two_factor: true}` followed by `POST /api/auth/two-factor-challenge` with `code` or `recovery_code` and optionally `remember_device`. A remembered device gets the `two_factor_device` cookie.
 
 **Token mode:** `POST /api/auth/login` (optionally `device_name`) answers `{two_factor: false, token, expires_at}`, or `{two_factor: true, challenge}`. Send the challenge back in `X-Auth-Challenge` to `POST /api/auth/two-factor-challenge`, which answers `{token, expires_at, device_token}`. Send `Authorization: Bearer <token>` afterwards, and the device token in `X-Two-Factor-Device` at the next login to skip the challenge.
 
@@ -127,7 +127,7 @@ Prefix `/api` by default (`routes.prefix`).
 |---|---|---|
 | Login | POST | `/auth/login` |
 | Logout | POST | `/auth/logout` |
-| Request login code | POST | `/auth/login-code` |
+| Request magic link | POST | `/auth/magic-link` |
 | 2FA challenge (and step-up) | POST | `/auth/two-factor-challenge` |
 | Password reset request | POST | `/auth/forgot-password` |
 | Password reset | POST | `/auth/reset-password` |

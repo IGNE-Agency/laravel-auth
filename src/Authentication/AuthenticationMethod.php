@@ -11,7 +11,7 @@ namespace Igne\Auth\Authentication;
 enum AuthenticationMethod: string
 {
     case Password = 'password';
-    case LoginCode = 'login_code';
+    case MagicLink = 'magic_link';
     case Totp = 'totp';
     case RecoveryCode = 'recovery_code';
 }

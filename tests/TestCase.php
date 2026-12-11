@@ -6,7 +6,7 @@ namespace Igne\Auth\Tests;
 
 use Dedoc\Scramble\ScrambleServiceProvider;
 use Igne\Auth\AuthenticationServiceProvider;
-use Igne\Auth\LoginCodes\Notifications\LoginCodeNotification;
+use Igne\Auth\MagicLinks\Notifications\MagicLinkNotification;
 use Igne\Auth\Tests\Fixtures\User;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Http\Kernel;
@@ -126,11 +126,11 @@ abstract class TestCase extends Orchestra
      * Get the notification with the last code that was sent to the user.
      * Needs Notification::fake().
      */
-    protected function lastLoginCodeNotification(User $user): LoginCodeNotification
+    protected function lastMagicLinkNotification(User $user): MagicLinkNotification
     {
-        $notification = Notification::sent($user, LoginCodeNotification::class)->last();
+        $notification = Notification::sent($user, MagicLinkNotification::class)->last();
 
-        Assert::assertInstanceOf(LoginCodeNotification::class, $notification, 'No login code was sent to the user.');
+        Assert::assertInstanceOf(MagicLinkNotification::class, $notification, 'No magic link was sent to the user.');
 
         return $notification;
     }

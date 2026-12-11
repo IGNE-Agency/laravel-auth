@@ -27,7 +27,7 @@ final class UserFactory extends Factory
         return [
             'email' => fake()->unique()->safeEmail(),
             'password' => Hash::make('password'),
-            'login_codes_enabled' => true,
+            'magic_links_enabled' => true,
         ];
     }
 
@@ -42,9 +42,9 @@ final class UserFactory extends Factory
     /**
      * A user that can't log in with an emailed code.
      */
-    public function withoutLoginCodes(): static
+    public function withoutMagicLinks(): static
     {
-        return $this->state(['login_codes_enabled' => false]);
+        return $this->state(['magic_links_enabled' => false]);
     }
 
     /**

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Igne\Auth\LoginCodes\Models\LoginCode;
+use Igne\Auth\MagicLinks\Models\MagicLink;
 use Igne\Auth\Tests\Fixtures\User;
 
 it('logs a user into Nova with email and password through the package credential check', function (): void {
@@ -14,9 +14,9 @@ it('logs a user into Nova with email and password through the package credential
     $this->assertAuthenticatedAs($user, 'web');
 });
 
-it('logs a user without a password into Nova with a login code, which only the package credential check accepts', function (): void {
+it('logs a user without a password into Nova with a magic link, which only the package credential check accepts', function (): void {
     $user = User::factory()->withoutPassword()->create();
-    LoginCode::factory()->for($user, 'authenticatable')->withCode('123456')->create();
+    MagicLink::factory()->for($user, 'authenticatable')->withCode('123456')->create();
 
     $response = $this->post(route('nova.login'), ['email' => $user->email, 'password' => '123456']);
 
