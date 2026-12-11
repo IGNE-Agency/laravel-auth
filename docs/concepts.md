@@ -74,7 +74,7 @@ Audit Log                   Record important access and security actions.
 
 In a project on this package:
 
-1. **Authentication:** `auth:sanctum` authenticates the cookie session or the access token. The package's `EnsureTwoFactorAuthenticated` runs right after it, in every route of the `web` and `api` groups.
+1. **Authentication:** `auth:sanctum` (on the package's routes, the context's `api_guard`) authenticates the cookie session or the access token. The package's `EnsureTwoFactorAuthenticated` runs right after it, in every route of the `web` and `api` groups.
 2. **Space** and **guard permission:** not built yet.
 3. **Route authorization:** the `can:` middleware or a Gate check.
 4. **Policy / handler:** a Laravel policy for the model.

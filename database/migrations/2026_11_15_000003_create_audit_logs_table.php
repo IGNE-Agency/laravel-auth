@@ -14,8 +14,17 @@ return new class extends Migration
             $table->ulid('id')->primary();
             $table->timestamp('occurred_at')->index();
             $table->string('event')->index();
-            $table->nullableMorphs('actor');
-            $table->nullableMorphs('subject');
+            // The key type of the models that log in: "int", "uuid" or "ulid".
+            match (config('authentication.morph_key_type', 'int')) {
+                'int' => $table->nullableMorphs('actor'),
+                'uuid' => $table->nullableUuidMorphs('actor'),
+                'ulid' => $table->nullableUlidMorphs('actor'),
+            };
+            match (config('authentication.morph_key_type', 'int')) {
+                'int' => $table->nullableMorphs('subject'),
+                'uuid' => $table->nullableUuidMorphs('subject'),
+                'ulid' => $table->nullableUlidMorphs('subject'),
+            };
             $table->string('guard')->nullable();
             $table->string('channel')->nullable();
             $table->json('auth_methods')->nullable();
