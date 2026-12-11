@@ -175,7 +175,7 @@ POST /auth/login
 | 200 `{"two_factor": false, "token": "…", "expires_at": "…"}` (token) | Logged in. | Store the token, `GET /user`. |
 | 200 `{"two_factor": true}` (session) or `{"two_factor": true, "challenge": "…"}` (token) | Password correct, the device must pass the two-factor challenge. | [Pass the two-factor challenge](#pass-the-two-factor-challenge). |
 | 422 `errors.email` | Wrong email or password. Show one generic message. | |
-| 429 | Too many attempts. | Wait `Retry-After` seconds. |
+| 429 | Too many attempts: five a minute per email address. | Wait `Retry-After` seconds. |
 
 `remember` keeps a session-mode user logged in after the browser closes.
 
@@ -249,7 +249,7 @@ Sensitive actions (two-factor settings, revoking devices and sessions) answer **
 | `totp` | A code from their authenticator app | `POST /user/confirm-password` with `{ "password": "<code>" }` |
 | `login_code` | An emailed code | First `POST /user/confirm-password/code` (202), then `POST /user/confirm-password` with `{ "password": "<code>" }` |
 
-A confirmation answers 201 and lasts for a while (three hours by default). `GET /user/confirmed-password-status` returns `{ "confirmed": true|false }` (pass `?seconds=` to ask about a shorter window), so you can ask up front instead of waiting for a 423.
+A wrong value answers 422 `errors.password`; more than five attempts a minute answer 429 with `Retry-After`. A confirmation answers 201 and lasts for a while (three hours by default). `GET /user/confirmed-password-status` returns `{ "confirmed": true|false }` (pass `?seconds=` to ask about a shorter window), so you can ask up front instead of waiting for a 423.
 
 ### Forgot and reset password
 
@@ -261,7 +261,7 @@ The reset does not log the user in.
 
 ### Change password
 
-`PUT /user/password` with `{ "current_password", "password", "password_confirmation" }` answers 200. A wrong current password answers 422 `errors.current_password`; a too-weak password 422 `errors.password`. A user without a password gets 403 `password_unavailable`: show the screen only when `confirmation_method` is `password` (users with a password always confirm with it).
+`PUT /user/password` with `{ "current_password", "password", "password_confirmation" }` answers 200. A wrong current password answers 422 `errors.current_password`; a too-weak password 422 `errors.password`. Five attempts a minute per user, then 429 with `Retry-After`. A user without a password gets 403 `password_unavailable`: show the screen only when `confirmation_method` is `password` (users with a password always confirm with it).
 
 ### Manage devices and sessions
 
