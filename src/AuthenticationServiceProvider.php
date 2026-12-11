@@ -17,6 +17,7 @@ use Igne\Auth\Contexts\Contexts;
 use Igne\Auth\Contexts\ContextSwitch;
 use Igne\Auth\Contexts\Listeners\ResetContext;
 use Igne\Auth\Contexts\Listeners\SwitchContext;
+use Igne\Auth\EmailChange\Listeners\FlagEmailChangeRevertTokens;
 use Igne\Auth\EmailTokens\Models\EmailToken;
 use Igne\Auth\EmailVerification\Http\Responses\EmailVerificationSentResponse;
 use Igne\Auth\Events\AuthenticationMethodLockedOut;
@@ -87,8 +88,10 @@ use Laravel\Fortify\Contracts\PasswordConfirmedResponse;
 use Laravel\Fortify\Contracts\TwoFactorLoginResponse as TwoFactorLoginResponseContract;
 use Laravel\Fortify\Events\PasswordUpdatedViaController;
 use Laravel\Fortify\Events\RecoveryCodeReplaced;
+use Laravel\Fortify\Events\RecoveryCodesGenerated;
 use Laravel\Fortify\Events\TwoFactorAuthenticationConfirmed;
 use Laravel\Fortify\Events\TwoFactorAuthenticationDisabled;
+use Laravel\Fortify\Events\TwoFactorAuthenticationEnabled;
 use Laravel\Fortify\Events\TwoFactorAuthenticationFailed;
 use Laravel\Fortify\Events\ValidTwoFactorAuthenticationCodeProvided;
 use Laravel\Fortify\Fortify;
@@ -144,6 +147,7 @@ final class AuthenticationServiceProvider extends ServiceProvider
         $this->configureTwoFactor();
         $this->configureLockout();
         $this->configureSessions();
+        $this->configureEmailChange();
         $this->configureAudit();
         $this->configureMiddleware();
         $this->configureRateLimiting();
@@ -311,6 +315,20 @@ final class AuthenticationServiceProvider extends ServiceProvider
     }
 
     /**
+     * Note a change of two-factor authentication on the user's open "this
+     * wasn't me" links, so using one resets it.
+     */
+    private function configureEmailChange(): void
+    {
+        $this->app->make(Dispatcher::class)->listen([
+            TwoFactorAuthenticationEnabled::class,
+            TwoFactorAuthenticationConfirmed::class,
+            TwoFactorAuthenticationDisabled::class,
+            RecoveryCodesGenerated::class,
+        ], FlagEmailChangeRevertTokens::class);
+    }
+
+    /**
      * Write the security events to the audit log. The subscriber listens
      * after the package's own listeners, so it sees the factors they record.
      */
@@ -419,6 +437,10 @@ final class AuthenticationServiceProvider extends ServiceProvider
                     ->response($concealedResponse),
             ];
         });
+
+        RateLimiter::for('authentication-email-change', static fn (Request $request): Limit => self::limit('email_change.requests_per_user')->by(self::userThrottleKey($request)));
+
+        RateLimiter::for('authentication-email-change-link', static fn (Request $request): Limit => self::limit('email_change.links_per_ip')->by(self::contextThrottleKey().'ip:'.$request->ip()));
 
         // Per pending challenge (the challenged user), or per IP address
         // without one.

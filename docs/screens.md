@@ -16,6 +16,7 @@ Only a few screens are always needed. The rest belong to a feature, and an app b
 | Required two-factor authentication | `contexts.default.features.two_factor.required`, on top of two-factor authentication. | On once two-factor authentication is on |
 | Sign-up | The context's `registration` feature, with the app's `CreatesNewUsers` action. See [Sign-up and email verification](registration-and-email-verification.md). | Off |
 | Email verification | The context's `email_verification` feature, and `VerifiesEmail` on the user model. | Off |
+| Email change | The context's `email_change` feature. See [Email change](email-change.md). | Off |
 | Password reset | The context's `password_reset` feature. | On in the default context |
 | Password change | The context's `password_update` feature. | On in the default context |
 
@@ -32,6 +33,9 @@ Only a few screens are always needed. The rest belong to a feature, and an app b
 | [Step-up challenge](#step-up-challenge) (dialog) | With two-factor authentication | `POST auth/two-factor-challenge` |
 | [Sign up](#sign-up) | With sign-up | `POST auth/register` |
 | [Verify the email address](#verify-the-email-address) | With email verification; where the verification mail's link lands | `POST auth/verify-email`, `POST auth/verify-email/resend` |
+| [Change email address](#change-email-address) | With email change | `PATCH user/email` |
+| [Confirm the new email address](#confirm-the-new-email-address) | With email change; where the mail to the new address lands | `POST auth/email-change/confirm` |
+| [This wasn't me](#this-wasnt-me) | With email change; where the mail to the old address lands | `POST auth/email-change/revert` |
 | [Forgot password](#forgot-password) | With password reset | `POST auth/forgot-password` |
 | [Reset password](#reset-password) | With password reset | `POST auth/reset-password` |
 
@@ -139,6 +143,27 @@ The page the verification mail's link lands on (`contexts.default.mail_links.ema
 
 - Show a button and post when it is pressed, not on page load: mail scanners open links in mails.
 - A 422 on `errors.token` means the link was used, expired or replaced. Offer "Send a new link", which posts the email address to `POST auth/verify-email/resend`.
+
+## Change email address
+
+Field: the new email address. Flow: [Change the email address](frontend.md#change-the-email-address).
+
+- A 423 opens [Confirm identity](#confirm-identity); retry after it.
+- The route answers 202 for every new address. Show "Check the inbox of the new address" and never say whether the address was known.
+
+## Confirm the new email address
+
+The page the mail to the new address lands on (`contexts.default.mail_links.email_change.url`, by default `/email-change/confirm/{token}`). It posts `{ "token": "<token>" }` to `POST auth/email-change/confirm` and shows the message; it doesn't log in.
+
+- Show a button and post when it is pressed, not on page load: mail scanners open links in mails.
+- A 422 on `errors.token` means the link was used, expired or replaced, or the address can't be used.
+
+## This wasn't me
+
+The page the mail to the old address lands on (`contexts.default.mail_links.email_change.revert_url`, by default `/email-change/revert/{token}`). It posts `{ "token": "<token>" }` to `POST auth/email-change/revert` and shows the message, then sends the user to the login.
+
+- Show a button and post when it is pressed, not on page load.
+- Say what happens: the change stops or is undone, the user is logged out everywhere, and a password user gets a reset link.
 
 ## Forgot password
 
