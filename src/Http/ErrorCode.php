@@ -16,4 +16,5 @@ enum ErrorCode: string
     case CurrentSession = 'current_session';
     case IdentityConfirmationRequired = 'identity_confirmation_required';
     case EmailUnverified = 'email_unverified';
+    case AccountSuspended = 'account_suspended';
 }

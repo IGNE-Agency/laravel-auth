@@ -15,6 +15,8 @@ use Igne\Auth\Events\EmailChangeRequested;
 use Igne\Auth\Events\EmailChangeReverted;
 use Igne\Auth\Events\MagicLinkRequested;
 use Igne\Auth\Events\SessionRevoked;
+use Igne\Auth\Suspension\Actions\LiftSuspension;
+use Igne\Auth\Suspension\Actions\SuspendAccount;
 use Igne\Auth\Tests\Fixtures\RecordingAuditLogAction;
 use Igne\Auth\Tests\Fixtures\User;
 use Igne\Auth\TwoFactor\Actions\ResetTwoFactorAuthentication;
@@ -230,6 +232,22 @@ it('records the user\'s own security changes with them as the actor', function (
     'a cancelled email change' => [fn (User $user): object => new EmailChangeCancelled($user), AuditEvent::EmailChangeCancelled],
     'a reverted email change' => [fn (User $user): object => new EmailChangeReverted($user, 'old@example.com', 'new@example.com'), AuditEvent::EmailChangeReverted],
 ]);
+
+it('records a suspension and its lifting with the admin, without the reason', function (): void {
+    $admin = User::factory()->create();
+    $user = User::factory()->create();
+    $endsAt = now()->addDay()->startOfSecond();
+
+    $suspension = app(SuspendAccount::class)->execute($user, $endsAt, 'Secret admin note', $admin);
+    app(LiftSuspension::class)->execute($user, $admin);
+
+    $suspended = auditEntry(AuditEvent::AccountSuspended);
+    $lifted = auditEntry(AuditEvent::AccountSuspensionLifted);
+    expect($suspended->subject?->is($user))->toBeTrue()
+        ->and($suspended->actor?->is($admin))->toBeTrue()
+        ->and($suspended->metadata)->toBe(['suspension_id' => $suspension->id, 'ends_at' => $endsAt->toIso8601String()])
+        ->and($lifted->actor?->is($admin))->toBeTrue();
+});
 
 it('records an email change an admin asked for with the admin as the actor, and no addresses', function (): void {
     $admin = User::factory()->create();

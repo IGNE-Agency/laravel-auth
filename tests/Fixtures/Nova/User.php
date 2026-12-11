@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Igne\Auth\Tests\Fixtures\Nova;
 
+use Igne\Auth\Nova\Actions\LiftSuspension;
+use Igne\Auth\Nova\Actions\LogOutEverywhere;
 use Igne\Auth\Nova\Actions\ResetTwoFactorAuthentication;
+use Igne\Auth\Nova\Actions\SuspendAccount;
 use Igne\Auth\Tests\Fixtures\User as UserModel;
 use Laravel\Nova\Actions\Action;
 use Laravel\Nova\Fields\Field;
@@ -14,7 +17,7 @@ use Laravel\Nova\Http\Requests\NovaRequest;
 use Laravel\Nova\Resource as NovaResource;
 
 /**
- * The Nova resource of the fixture user, with the package's reset action.
+ * The Nova resource of the fixture user, with the package's account actions.
  *
  * @extends NovaResource<UserModel>
  */
@@ -51,6 +54,6 @@ final class User extends NovaResource
      */
     public function actions(NovaRequest $request): array
     {
-        return [new ResetTwoFactorAuthentication];
+        return [new ResetTwoFactorAuthentication, new SuspendAccount, new LiftSuspension, new LogOutEverywhere];
     }
 }

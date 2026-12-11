@@ -14,6 +14,7 @@ use Igne\Auth\EmailVerification\Contracts\VerifiesEmail;
 use Igne\Auth\Feature;
 use Igne\Auth\Http\Exceptions\EmailUnverifiedException;
 use Igne\Auth\MagicLinks\Contracts\MagicLinkAuthenticatable;
+use Igne\Auth\Suspension\EnsureNotSuspended;
 use Illuminate\Config\Repository;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Container\Container;
@@ -58,6 +59,7 @@ final class AuthenticateCredentials
         private readonly Contexts $contexts,
         private readonly ConsumeEmailToken $consumeEmailToken,
         private readonly MarkEmailVerified $markEmailVerified,
+        private readonly EnsureNotSuspended $ensureNotSuspended,
     ) {}
 
     public function __invoke(Request $request): ?Authenticatable
@@ -71,6 +73,7 @@ final class AuthenticateCredentials
         $authenticated = $this->authenticate($request);
 
         if ($authenticated !== null) {
+            ($this->ensureNotSuspended)($authenticated[0]);
             $this->ensureEmailVerified(...$authenticated);
         }
 

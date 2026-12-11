@@ -36,4 +36,6 @@ enum AuditEvent: string
     case EmailChanged = 'email.changed';
     case EmailChangeCancelled = 'email.change_cancelled';
     case EmailChangeReverted = 'email.change_reverted';
+    case AccountSuspended = 'account.suspended';
+    case AccountSuspensionLifted = 'account.suspension_lifted';
 }

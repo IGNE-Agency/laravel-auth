@@ -13,7 +13,8 @@ Nova logs in through `Fortify::authenticateUsing`, so the credential check and t
 
 - enable the `updatePasswords` and `twoFactorAuthentication` features in `NovaServiceProvider::fortify()` that Nova users should have;
 - set Fortify's `limiters.two-factor` to `authentication-two-factor`, so Nova's challenge uses the package limiter;
-- add the action `Igne\Auth\Nova\Actions\ResetTwoFactorAuthentication` to the user resource, and define the `resetTwoFactorAuthentication` gate (the package's default denies everyone).
+- add the action `Igne\Auth\Nova\Actions\ResetTwoFactorAuthentication` to the user resource, and define the `resetTwoFactorAuthentication` gate (the package's default denies everyone);
+- for suspension, add `SuspendAccount`, `LiftSuspension` and `LogOutEverywhere` and define the `suspendAccount` and `logOutEverywhere` gates (see [Account suspension](account-suspension.md#nova)).
 
 Nova's challenge has no "remember" checkbox, so Nova logins trust a device for `expiration.trusted_device.days`.
 
