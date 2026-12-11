@@ -2,13 +2,14 @@
 
 declare(strict_types=1);
 
+use Igne\Auth\EmailTokens\EmailTokenPurpose;
+use Igne\Auth\EmailTokens\Models\EmailToken;
 use Igne\Auth\Events\MagicLinkRequested;
-use Igne\Auth\MagicLinks\MagicLinkPurpose;
-use Igne\Auth\MagicLinks\Models\MagicLink;
 use Igne\Auth\MagicLinks\Notifications\MagicLinkNotification;
 use Igne\Auth\Tests\Fixtures\User;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 
 describe('requesting a code', function (): void {
@@ -25,7 +26,7 @@ describe('requesting a code', function (): void {
         Notification::assertSentToTimes($codeUser, MagicLinkNotification::class, 1);
         Notification::assertNotSentTo($passwordUser, MagicLinkNotification::class);
         Event::assertDispatchedTimes(MagicLinkRequested::class, 1);
-        Event::assertDispatched(MagicLinkRequested::class, fn (MagicLinkRequested $event): bool => $event->user->is($codeUser) && $event->purpose === MagicLinkPurpose::Login);
+        Event::assertDispatched(MagicLinkRequested::class, fn (MagicLinkRequested $event): bool => $event->user->is($codeUser) && $event->purpose === EmailTokenPurpose::MagicLink);
     });
 
     it('answers 202 with the same body when the requests for an address are rate-limited', function (): void {
@@ -71,12 +72,12 @@ describe('logging in with a code', function (): void {
 
         $response->assertOk()->assertJson(['two_factor' => false])->assertJsonStructure(['token', 'expires_at'])->assertMatchesOpenApi('authentication.login');
         expect($user->tokens()->count())->toBe(1)
-            ->and($user->magicLinks()->sole()->consumed_at)->not->toBeNull();
+            ->and($user->emailTokens()->sole()->consumed_at)->not->toBeNull();
     });
 
     it('logs the SPA into the session with a code', function (): void {
         $user = User::factory()->withoutPassword()->create();
-        MagicLink::factory()->for($user, 'authenticatable')->withCode('123456')->create();
+        EmailToken::factory()->for($user, 'authenticatable')->withCode('123456')->create();
 
         $response = $this->fromSpa()->postJson('/api/auth/login', ['email' => $user->email, 'password' => '123456']);
 
@@ -86,7 +87,7 @@ describe('logging in with a code', function (): void {
 
     it('rejects a used code with 422', function (): void {
         $user = User::factory()->withoutPassword()->create();
-        MagicLink::factory()->for($user, 'authenticatable')->withCode('123456')->create();
+        EmailToken::factory()->for($user, 'authenticatable')->withCode('123456')->create();
         $this->loginForToken($user, '123456');
 
         $response = $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => '123456']);
@@ -97,17 +98,17 @@ describe('logging in with a code', function (): void {
 
     it('rejects a confirmation code with 422', function (): void {
         $user = User::factory()->withoutPassword()->create();
-        MagicLink::factory()->for($user, 'authenticatable')->forConfirmation()->withCode('123456')->create();
+        EmailToken::factory()->for($user, 'authenticatable')->confirmation()->withCode('123456')->create();
 
         $response = $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => '123456']);
 
         $response->assertUnprocessable()->assertJsonValidationErrorFor('email')->assertMatchesOpenApi('authentication.login');
-        expect($user->magicLinks()->sole()->consumed_at)->toBeNull();
+        expect($user->emailTokens()->sole()->consumed_at)->toBeNull();
     });
 
     it('rejects the code of a user that can\'t log in with codes with 422', function (): void {
         $user = User::factory()->withoutMagicLinks()->create();
-        MagicLink::factory()->for($user, 'authenticatable')->withCode('123456')->create();
+        EmailToken::factory()->for($user, 'authenticatable')->withCode('123456')->create();
 
         $response = $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => '123456']);
 
@@ -117,11 +118,97 @@ describe('logging in with a code', function (): void {
 
     it('logs in a user who may use both with their password or a code', function (): void {
         $user = User::factory()->create();
-        MagicLink::factory()->for($user, 'authenticatable')->withCode('123456')->create();
+        EmailToken::factory()->for($user, 'authenticatable')->withCode('123456')->create();
 
         $this->loginForToken($user, 'password');
         $this->loginForToken($user, '123456');
 
         expect($user->tokens()->count())->toBe(2);
+    });
+});
+
+describe('logging in with the link', function (): void {
+    it('gives a bearer client an access token for the token from the link, which uses up the code too', function (): void {
+        $user = User::factory()->withoutPassword()->create();
+        Notification::fake();
+        $this->postJson('/api/auth/magic-link', ['email' => $user->email])->assertAccepted()->assertMatchesOpenApi('authentication.magic-link');
+        $notification = $this->lastMagicLinkNotification($user);
+        $token = Str::afterLast((string) $notification->url, '/');
+
+        $response = $this->postJson('/api/auth/login', ['token' => $token]);
+        $withCode = $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => $notification->code]);
+
+        $response->assertOk()->assertJson(['two_factor' => false])->assertJsonStructure(['token', 'expires_at'])->assertMatchesOpenApi('authentication.login');
+        $withCode->assertUnprocessable()->assertMatchesOpenApi('authentication.login');
+        expect($user->tokens()->count())->toBe(1)
+            ->and($user->emailTokens()->sole()->consumed_at)->not->toBeNull();
+    });
+
+    it('logs the SPA into the session with the token', function (): void {
+        $user = User::factory()->withoutPassword()->create();
+        $token = Str::random(64);
+        EmailToken::factory()->for($user, 'authenticatable')->withToken($token)->create();
+
+        $response = $this->fromSpa()->postJson('/api/auth/login', ['token' => $token]);
+
+        $response->assertOk()->assertExactJson(['two_factor' => false])->assertMatchesOpenApi('authentication.login');
+        $this->assertAuthenticatedAs($user, 'web');
+    });
+
+    it('sends a user with two-factor authentication to the challenge', function (): void {
+        $user = User::factory()->withoutPassword()->withTwoFactorAuthentication()->create();
+        $token = Str::random(64);
+        EmailToken::factory()->for($user, 'authenticatable')->withToken($token)->create();
+
+        $response = $this->postJson('/api/auth/login', ['token' => $token]);
+
+        $response->assertOk()->assertJson(['two_factor' => true])->assertMatchesOpenApi('authentication.login');
+        expect($user->tokens()->count())->toBe(0);
+    });
+
+    it('logs in with the token while typed codes are locked', function (): void {
+        config(['authentication.lockout.max_failures' => 1]);
+        $user = User::factory()->withoutPassword()->create();
+        $token = Str::random(64);
+        EmailToken::factory()->for($user, 'authenticatable')->withCode('123456')->withToken($token)->create();
+        $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => '000000'])->assertUnprocessable();
+
+        $withCode = $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => '123456']);
+        $withToken = $this->postJson('/api/auth/login', ['token' => $token]);
+
+        $withCode->assertUnprocessable()->assertMatchesOpenApi('authentication.login');
+        $withToken->assertOk()->assertMatchesOpenApi('authentication.login');
+    });
+
+    it('rejects a used, unknown or confirmation token with 422', function (string $state): void {
+        $user = User::factory()->withoutPassword()->create();
+        $token = Str::random(64);
+        $emailTokens = EmailToken::factory()->for($user, 'authenticatable')->withToken($token);
+        match ($state) {
+            'used' => $emailTokens->consumed()->create(),
+            'confirmation' => $emailTokens->confirmation()->withToken($token)->create(),
+            'unknown' => $emailTokens->withToken(Str::random(64))->create(),
+        };
+
+        $response = $this->postJson('/api/auth/login', ['token' => $token]);
+
+        $response->assertUnprocessable()->assertJsonValidationErrors(['email' => 'These credentials do not match our records.'])->assertMatchesOpenApi('authentication.login');
+        expect($user->tokens()->count())->toBe(0);
+    })->with(['used', 'unknown', 'confirmation']);
+
+    it('rejects the token of a user that can\'t log in with magic links with 422', function (): void {
+        $user = User::factory()->withoutMagicLinks()->create();
+        $token = Str::random(64);
+        EmailToken::factory()->for($user, 'authenticatable')->withToken($token)->create();
+
+        $this->postJson('/api/auth/login', ['token' => $token])->assertUnprocessable()->assertMatchesOpenApi('authentication.login');
+
+        expect($user->tokens()->count())->toBe(0);
+    });
+
+    it('requires the email address and password without a token', function (): void {
+        $response = $this->postJson('/api/auth/login', []);
+
+        $response->assertUnprocessable()->assertJsonValidationErrors(['email', 'password'])->assertMatchesOpenApi('authentication.login');
     });
 });

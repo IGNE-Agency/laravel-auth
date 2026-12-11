@@ -6,12 +6,13 @@ namespace Igne\Auth\MagicLinks\Actions;
 
 use Carbon\CarbonInterface;
 use Igne\Auth\Contexts\Contexts;
+use Igne\Auth\EmailTokens\Actions\IssueEmailToken;
+use Igne\Auth\EmailTokens\EmailTokenPurpose;
+use Igne\Auth\EmailTokens\IssuedEmailToken;
 use Igne\Auth\Feature;
 use Igne\Auth\MagicLinks\Contracts\MagicLinkAuthenticatable;
 use Igne\Auth\MagicLinks\Generators\MagicLinkCodeGenerator;
 use Igne\Auth\MagicLinks\Generators\NumericMagicLinkCodeGenerator;
-use Igne\Auth\MagicLinks\MagicLinkPurpose;
-use Igne\Auth\MagicLinks\Models\MagicLink;
 use Igne\Auth\MagicLinks\Notifications\MagicLinkNotification;
 use Igne\Auth\MailLinks\MailLinkUrl;
 use Illuminate\Config\Repository;
@@ -20,14 +21,15 @@ use Illuminate\Contracts\Notifications\Dispatcher as NotificationDispatcher;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\Date;
-use Illuminate\Support\Str;
 use Laravel\Fortify\Fortify;
 use LogicException;
 use SensitiveParameter;
 
 /**
- * Creates an emailed code for a user and sends it. Only an HMAC of the code is
- * stored. Swap it in the context's "magic_link.actions.create_magic_link" option.
+ * Creates an emailed magic link or confirmation code for a user and sends it.
+ * A magic link mail holds a code to type and a link with a token; a
+ * confirmation mail holds a code only. Swap it in the context's
+ * "magic_link.actions.create_magic_link" option.
  */
 class CreateMagicLinkAction
 {
@@ -37,40 +39,44 @@ class CreateMagicLinkAction
         private readonly NotificationDispatcher $notifications,
         private readonly MailLinkUrl $urls,
         private readonly Contexts $contexts,
+        private readonly IssueEmailToken $issueEmailToken,
     ) {}
 
     /**
-     * Create a code for the purpose and send it to the user. When only one
-     * active code per user is allowed, the user's unused codes for the same
+     * Create a token for the purpose (EmailTokenPurpose::MagicLink or
+     * EmailTokenPurpose::Confirmation) and send it to the user. When only one
+     * active token per user is allowed, the user's unused tokens for the same
      * purpose stop working.
+     *
+     * @throws LogicException for another purpose
      */
-    public function execute(MagicLinkAuthenticatable $user, MagicLinkPurpose $purpose, ?Request $request = null): MagicLink
+    public function execute(MagicLinkAuthenticatable $user, EmailTokenPurpose $purpose, ?Request $request = null): IssuedEmailToken
     {
-        $code = $this->generator()->generate($this->contexts->current()->integerOption(Feature::MagicLink, 'code.length', 6));
-        $expiresAt = Date::now()->addMinutes($this->config->integer('authentication.expiration.magic_link.minutes', 10));
-
-        if ($this->contexts->current()->booleanOption(Feature::MagicLink, 'only_one_active_per_user', true)) {
-            $user->magicLinks()->where('purpose', $purpose)->whereNull('consumed_at')->delete();
+        if ($purpose !== EmailTokenPurpose::MagicLink && $purpose !== EmailTokenPurpose::Confirmation) {
+            throw new LogicException("A magic link can't be created for the [{$purpose->value}] purpose.");
         }
 
-        $relation = $user->magicLinks();
+        $context = $this->contexts->current();
+        $isMagicLink = $purpose === EmailTokenPurpose::MagicLink;
 
-        $magicLink = $relation->create([
-            'purpose' => $purpose,
-            'code_hash' => $relation->getRelated()::hashFor($code),
-            'expires_at' => $expiresAt,
-            'ip_address' => $request?->ip(),
-            'user_agent' => $this->userAgent($request),
-        ]);
+        $issued = $this->issueEmailToken->execute(
+            $user,
+            $purpose,
+            Date::now()->addMinutes($this->config->integer('authentication.expiration.magic_link.minutes', 10)),
+            $this->generator()->generate($context->integerOption(Feature::MagicLink, 'code.length', 6)),
+            $isMagicLink,
+            request: $request,
+            replaceActive: $context->booleanOption(Feature::MagicLink, 'only_one_active_per_user', true),
+        );
 
         $email = data_get($user, Fortify::username());
-        $url = $purpose === MagicLinkPurpose::Login
-            ? $this->urls->for(Feature::MagicLink, ['email' => is_scalar($email) ? (string) $email : '', 'code' => $code])
+        $url = $isMagicLink && $issued->token !== null
+            ? $this->urls->for(Feature::MagicLink, ['token' => $issued->token, 'email' => is_scalar($email) ? (string) $email : ''])
             : null;
 
-        $this->notifications->send($user, $this->notification($code, $expiresAt, $url, $purpose));
+        $this->notifications->send($user, $this->notification((string) $issued->code, $issued->emailToken->expires_at, $url, $purpose));
 
-        return $magicLink;
+        return $issued;
     }
 
     private function generator(): MagicLinkCodeGenerator
@@ -91,7 +97,7 @@ class CreateMagicLinkAction
      *
      * @throws LogicException
      */
-    private function notification(#[SensitiveParameter] string $code, CarbonInterface $expiresAt, ?string $url, MagicLinkPurpose $purpose): Notification
+    private function notification(#[SensitiveParameter] string $code, CarbonInterface $expiresAt, ?string $url, EmailTokenPurpose $purpose): Notification
     {
         $class = $this->contexts->current()->stringOption(Feature::MagicLink, 'notification', MagicLinkNotification::class);
         $notification = class_exists($class) ? new $class($code, $expiresAt, $url, $purpose) : null;
@@ -101,12 +107,5 @@ class CreateMagicLinkAction
         }
 
         return $notification;
-    }
-
-    private function userAgent(?Request $request): ?string
-    {
-        $userAgent = (string) $request?->userAgent();
-
-        return $userAgent === '' ? null : Str::limit($userAgent, 255, '');
     }
 }
