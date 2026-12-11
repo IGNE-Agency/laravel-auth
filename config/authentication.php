@@ -89,6 +89,19 @@ return [
     | reset a forgotten password, change the password, and list and end
     | sessions.
     |
+    | "registration" (off by default): POST /auth/register signs a user up
+    | with the app's CreatesNewUsers action (Fortify::createUsersUsing()). It
+    | always answers 202; an address that has an account gets the
+    | "account_exists_notification" mail (null sends none) instead, and never
+    | reaches the action. Pair it with "email_verification".
+    |
+    | "email_verification" (off by default): users that implement
+    | VerifiesEmail get a link instead of Laravel's signed URL (the
+    | "notification" mail); POST /auth/verify-email with its token verifies
+    | the address and logs them in. Until then their login answers 403
+    | "email_unverified" and sends a new link; a magic link verifies the
+    | address instead. POST /auth/verify-email/resend sends a new link.
+    |
     | "mail_links" holds the frontend pages the mails link to, keyed by
     | feature. The package fills in the "{name}" placeholders that
     | "placeholders" lists; leave one out of the list to keep that value out
@@ -96,6 +109,7 @@ return [
     | "password.reset" route. "magic_link" offers "{token}" and "{email}" and
     | needs "{token}"; it may not hold the typed code, which the mail shows
     | apart. "password_reset" offers "{token}" and "{email}".
+    | "email_verification" offers "{token}" and "{email}" and needs a "url".
     |
     */
 
@@ -139,10 +153,16 @@ return [
                 ],
                 'password_update' => true,
                 'sessions' => true,
+                'registration' => false,
+                'email_verification' => false,
             ],
             'mail_links' => [
                 'magic_link' => [
                     'url' => env('AUTH_MAGIC_LINK_URL', rtrim((string) env('APP_URL', 'http://localhost'), '/').'/login/{token}'),
+                    'placeholders' => ['token'],
+                ],
+                'email_verification' => [
+                    'url' => env('AUTH_EMAIL_VERIFICATION_URL', rtrim((string) env('APP_URL', 'http://localhost'), '/').'/verify-email/{token}'),
                     'placeholders' => ['token'],
                 ],
                 'password_reset' => [
@@ -216,6 +236,14 @@ return [
             'requests_per_email' => ['max' => 3, 'per_seconds' => 60],
             'requests_per_ip' => ['max' => 10, 'per_seconds' => 60],
         ],
+        'registration' => [
+            'per_ip' => ['max' => 5, 'per_seconds' => 60],
+            'per_email' => ['max' => 3, 'per_seconds' => 60],
+        ],
+        'email_verification' => [
+            'resends_per_ip' => ['max' => 10, 'per_seconds' => 60],
+            'resends_per_email' => ['max' => 3, 'per_seconds' => 60],
+        ],
         'confirmation_code' => [
             'requests_per_user' => ['max' => 3, 'per_seconds' => 60],
             'requests_per_ip' => ['max' => 10, 'per_seconds' => 60],
@@ -249,6 +277,9 @@ return [
     'expiration' => [
         'magic_link' => [
             'minutes' => 10,
+        ],
+        'email_verification' => [
+            'minutes' => 60 * 24,
         ],
         'email_token' => [
             'prune_after_days' => 1,

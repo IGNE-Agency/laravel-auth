@@ -26,8 +26,14 @@
 | `contexts.{name}.features.two_factor.except`, `.except_setup` | `[]` | Route names or URI patterns that skip every two-factor check, or only the setup check. |
 | `contexts.{name}.features.two_factor.reset_notification`, `.model` | the package's | The mail after a two-factor reset (`null` sends none) and the trusted device model. |
 | `contexts.{name}.features.password_reset.notification` | `ResetPasswordNotification` | The password reset mail. |
+| `contexts.{name}.features.registration` | off | Sign-up on `POST auth/register`; see [Sign-up and email verification](registration-and-email-verification.md). |
+| `contexts.{name}.features.registration.account_exists_notification` | `AccountExistsNotification` | The mail to an address that signs up but has an account; `null` sends none. |
+| `contexts.{name}.features.email_verification` | off | Email verification by link for `VerifiesEmail` users; unverified logins answer 403 `email_unverified`. |
+| `contexts.{name}.features.email_verification.notification` | `VerifyEmailNotification` | The verification mail, constructed as `(string $url, CarbonInterface $expiresAt)`. |
 | `contexts.{name}.mail_links.magic_link.url` | `AUTH_MAGIC_LINK_URL`, else `APP_URL/login/{token}` | The frontend page the magic link mail links to; without it the mail holds the code only. It can't hold `{code}`. |
 | `contexts.{name}.mail_links.magic_link.placeholders` | `['token']` | The placeholders filled in; the feature offers `{token}` and `{email}`. |
+| `contexts.{name}.mail_links.email_verification.url` | `AUTH_EMAIL_VERIFICATION_URL`, else `APP_URL/verify-email/{token}` | The frontend page the verification mail links to. Needed with `email_verification`. |
+| `contexts.{name}.mail_links.email_verification.placeholders` | `['token']` | The placeholders filled in; the feature offers `{token}` and `{email}`. |
 | `contexts.{name}.mail_links.password_reset.url` | `AUTH_PASSWORD_RESET_URL` | The frontend page the reset mail links to; without it, Laravel's `password.reset` route. |
 | `contexts.{name}.mail_links.password_reset.placeholders` | `['token', 'email']` | The placeholders filled in; the feature offers `{token}` and `{email}`. |
 | `morph_key_type` | `'int'` | The key type of the models that log in (`'int'`, `'uuid'` or `'ulid'`), for the morph columns of the package's migrations. Contexts of more than one model need `'uuid'` or `'ulid'`. |
@@ -37,9 +43,12 @@
 | `rate_limiting.password_update.per_user` | 5 per 60 s | Password changes per user. |
 | `rate_limiting.password_reset.per_ip`, `.per_email` | 5 and 3 per 60 s | Reset link requests per IP address and per email address. |
 | `rate_limiting.magic_link.requests_per_email`, `.requests_per_ip` | 3 and 10 per 60 s | Magic link requests per email address and per IP address. |
+| `rate_limiting.registration.per_ip`, `.per_email` | 5 and 3 per 60 s | Sign-ups per IP address and per email address. |
+| `rate_limiting.email_verification.resends_per_ip`, `.resends_per_email` | 10 and 3 per 60 s | Verification link requests per IP address and per email address. |
 | `rate_limiting.confirmation_code.requests_per_user`, `.requests_per_ip` | 3 and 10 per 60 s | Confirmation code requests per user and per IP address. |
 | `rate_limiting.two_factor.per_challenge` | 5 per 60 s | Two-factor codes per pending challenge. |
 | `expiration.magic_link.minutes` | `10` | How long a magic link or confirmation code works. |
+| `expiration.email_verification.minutes` | `1440` (a day) | How long a verification link works. |
 | `expiration.email_token.prune_after_days` | `1` | When `model:prune` deletes expired and used emailed tokens. |
 | `expiration.trusted_device.days` | `'session'` | How long a device stays trusted after the challenge: the cookie session or access token, or 1 to `max_days` days. |
 | `expiration.trusted_device.remembered_days` | `30` | The same, when the user ticks "remember device". |

@@ -15,4 +15,5 @@ enum ErrorCode: string
     case TwoFactorRequired = 'two_factor_required';
     case CurrentSession = 'current_session';
     case IdentityConfirmationRequired = 'identity_confirmation_required';
+    case EmailUnverified = 'email_unverified';
 }

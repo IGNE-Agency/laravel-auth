@@ -14,4 +14,5 @@ enum AuthenticationMethod: string
     case MagicLink = 'magic_link';
     case Totp = 'totp';
     case RecoveryCode = 'recovery_code';
+    case VerificationLink = 'verification_link';
 }

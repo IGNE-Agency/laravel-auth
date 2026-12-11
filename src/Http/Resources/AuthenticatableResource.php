@@ -7,6 +7,7 @@ namespace Igne\Auth\Http\Resources;
 use Igne\Auth\Authentication\ConfirmIdentity;
 use Igne\Auth\TwoFactor\Contracts\TwoFactorAuthenticatable;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Laravel\Fortify\Fortify;
@@ -31,9 +32,10 @@ class AuthenticatableResource extends JsonResource
      * with on the confirm-password route ("password", "totp" or "magic_link"),
      * or null when they can't. "two_factor_enabled" tells whether the user set
      * up two-factor authentication, and "two_factor_required" whether they
-     * must.
+     * must. "email_verified" is true unless the user verifies their email
+     * address and hasn't yet.
      *
-     * @return array{id: mixed, email: mixed, confirmation_method: string|null, two_factor_enabled: bool, two_factor_required: bool}
+     * @return array{id: mixed, email: mixed, confirmation_method: string|null, two_factor_enabled: bool, two_factor_required: bool, email_verified: bool}
      */
     public function toArray(Request $request): array
     {
@@ -45,6 +47,7 @@ class AuthenticatableResource extends JsonResource
             'confirmation_method' => app(ConfirmIdentity::class)->methodFor($user)?->value,
             'two_factor_enabled' => $user instanceof TwoFactorAuthenticatable && (bool) $user->hasEnabledTwoFactorAuthentication(),
             'two_factor_required' => $user instanceof TwoFactorAuthenticatable && $user->requiresTwoFactorAuthentication(),
+            'email_verified' => ! $user instanceof MustVerifyEmail || $user->hasVerifiedEmail(),
         ];
     }
 }
