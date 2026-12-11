@@ -178,6 +178,7 @@ POST /auth/login
 | 200 `{"two_factor": true}` (session) or `{"two_factor": true, "challenge": "…"}` (token) | Password correct, the device must pass the two-factor challenge. | [Pass the two-factor challenge](#pass-the-two-factor-challenge). |
 | 422 `errors.email` | Wrong email or password. Show one generic message. | |
 | 403 `email_unverified` | Right password, but the email address isn't verified yet. A new link was emailed. | Tell the user to open the link in the mail. |
+| 403 `account_suspended` | Right password, but an admin suspended the account; `ends_at` says until when (`null`: until lifted). | Show the message. |
 | 429 | Too many attempts: five a minute per email address. | Wait `Retry-After` seconds. |
 
 `remember` keeps a session-mode user logged in after the browser closes.
@@ -314,6 +315,7 @@ The `code` values of a 403:
 | `magic_link_unavailable` | The user can't confirm their identity with an emailed code. |
 | `current_session` | The current session or token can't be revoked; log out instead. |
 | `email_unverified` | The login was right, but the user must verify their email address first; a new link was emailed. |
+| `account_suspended` | The login was right, but the account is suspended; `ends_at` says until when, or `null` until an admin lifts it. |
 
 The `message` texts are translated into the app's language. Show them as they are, or map `code` and the field names to your own texts; never parse the texts.
 

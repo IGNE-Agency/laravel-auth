@@ -99,6 +99,7 @@ Fields: email, password, "remember me" (session mode only). Links: "Forgot passw
 - On 429, disable the button for the `Retry-After` seconds.
 - The password field also accepts the code from a magic link mail: the backend decides per user which works. A user without a password can type the code from their mail here.
 - Token mode: send the stored device token as `X-Two-Factor-Device`, and a recognisable `device_name`.
+- A 403 `account_suspended` means the account is suspended. Show the message, which says until when; there is nothing the user can do on this screen.
 - With email verification: a 403 `email_unverified` means the password was right but the address isn't verified. Say a new link is on its way, and offer "Send a new link".
 
 ## Request a magic link

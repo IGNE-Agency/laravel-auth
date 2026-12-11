@@ -56,6 +56,7 @@ final class AuthenticationOperations
                 ],
                 validatesInput: true,
                 throttled: true,
+                errorCodes: [ErrorCode::AccountSuspended],
             ),
             'authentication.verification.send' => new OperationSchema(
                 summary: 'Request a new verification link',
@@ -380,7 +381,7 @@ final class AuthenticationOperations
             ],
             validatesInput: true,
             throttled: true,
-            errorCodes: [ErrorCode::EmailUnverified],
+            errorCodes: [ErrorCode::EmailUnverified, ErrorCode::AccountSuspended],
             sessionDescription: 'For an SPA whose requests run through Sanctum\'s stateful stack: logs in to the cookie session. A remembered device comes along as the '.$this->deviceCookie().' cookie.',
             tokenDescription: 'Answers with an access token. A remembered device sends its device token in the '.$this->deviceHeader().' header.',
         );

@@ -12,6 +12,8 @@ use Igne\Auth\Authentication\AuthenticateCredentials;
 use Igne\Auth\Authentication\AuthenticationMethod;
 use Igne\Auth\Events\AccessTokenIssued;
 use Igne\Auth\Events\AccessTokenRevoked;
+use Igne\Auth\Events\AccountSuspended;
+use Igne\Auth\Events\AccountSuspensionLifted;
 use Igne\Auth\Events\AuthenticationMethodLockedOut;
 use Igne\Auth\Events\DeviceTrusted;
 use Igne\Auth\Events\DeviceTrustRevoked;
@@ -110,6 +112,8 @@ final class AuditEventSubscriber
             EmailChanged::class => 'handleEmailChanged',
             EmailChangeCancelled::class => 'handleEmailChangeCancelled',
             EmailChangeReverted::class => 'handleEmailChangeReverted',
+            AccountSuspended::class => 'handleAccountSuspended',
+            AccountSuspensionLifted::class => 'handleAccountSuspensionLifted',
         ];
     }
 
@@ -329,6 +333,25 @@ final class AuditEventSubscriber
     public function handleEmailChangeReverted(EmailChangeReverted $event): void
     {
         $this->record(AuditEvent::EmailChangeReverted, subject: $event->user, actor: $this->actorOr($event->user));
+    }
+
+    /**
+     * The suspension entries leave the reason out: it is an admin's note,
+     * which the suspension row keeps.
+     */
+    public function handleAccountSuspended(AccountSuspended $event): void
+    {
+        $this->record(
+            AuditEvent::AccountSuspended,
+            subject: $event->user,
+            actor: $event->suspendedBy,
+            metadata: ['suspension_id' => $event->suspension->getKey(), 'ends_at' => $event->suspension->ends_at?->toIso8601String()],
+        );
+    }
+
+    public function handleAccountSuspensionLifted(AccountSuspensionLifted $event): void
+    {
+        $this->record(AuditEvent::AccountSuspensionLifted, subject: $event->user, actor: $event->liftedBy);
     }
 
     /**
