@@ -4,6 +4,7 @@ With [Laravel Nova](https://nova.laravel.com) 5 installed, `Igne\Auth\Nova\NovaI
 
 - Nova's login, logout, challenge, password reset pages and assets skip the two-factor enforcement, and its User Security page skips the setup check;
 - a Nova user without two-factor authentication goes to User Security, and one on an untrusted device is logged out of the session (which stays) and sent to Nova's challenge;
+- for a user who requires two-factor authentication, confirming or disabling it on User Security reloads that page, so Nova renders what depends on the setup again, such as a main menu the app hides until it is done; the API keeps its own response;
 - a route named `password.confirm` redirects to Nova's password confirmation page, unless the app defines one.
 
 Nova logs in through `Fortify::authenticateUsing`, so the credential check and the per-device challenge apply to it. In the app:
