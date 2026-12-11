@@ -10,8 +10,8 @@ use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Contracts\Auth\CanResetPassword;
 
 /**
- * The default password reset mail. It links to the frontend page in
- * "authentication.mail_links.password_reset". Laravel's ResetPassword::createUrlUsing()
+ * The default password reset mail. It links to the frontend page in the
+ * current context's "mail_links.password_reset". Laravel's ResetPassword::createUrlUsing()
  * and ResetPassword::toMailUsing() callbacks still take precedence, so Nova's
  * own reset mail keeps working.
  */

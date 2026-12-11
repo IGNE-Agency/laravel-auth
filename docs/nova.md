@@ -7,9 +7,11 @@ With [Laravel Nova](https://nova.laravel.com) 5 installed, `Igne\Auth\Nova\NovaI
 - for a user who requires two-factor authentication, confirming or disabling it on User Security reloads that page, so Nova renders what depends on the setup again, such as a main menu the app hides until it is done; the API keeps its own response;
 - a route named `password.confirm` redirects to Nova's password confirmation page, unless the app defines one.
 
+Nova is a [context](contexts.md) of its own, named `nova`, on Nova's guard and password broker. It offers the features Nova's own Fortify setup (`Nova::fortify()`) turns on, and the package never changes Fortify's config on Nova's routes: Nova sets it up itself. The Nova context starts from the default context's feature options; `authentication.nova.features` overrides them (for example `two_factor.required` for Nova users only) and turns on `magic_link` or `sessions`, which Fortify doesn't have. A Nova user without a password logs in with a magic link only when `authentication.nova.features.magic_link` is set.
+
 Nova logs in through `Fortify::authenticateUsing`, so the credential check and the per-device challenge apply to it. In the app:
 
-- enable the same `updatePasswords` and `twoFactorAuthentication` features in `NovaServiceProvider::fortify()`;
+- enable the `updatePasswords` and `twoFactorAuthentication` features in `NovaServiceProvider::fortify()` that Nova users should have;
 - set Fortify's `limiters.two-factor` to `authentication-two-factor`, so Nova's challenge uses the package limiter;
 - add the action `Igne\Auth\Nova\Actions\ResetTwoFactorAuthentication` to the user resource, and define the `resetTwoFactorAuthentication` gate (the package's default denies everyone).
 

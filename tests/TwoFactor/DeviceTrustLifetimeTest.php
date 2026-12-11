@@ -9,10 +9,9 @@ use Igne\Auth\TwoFactor\Exceptions\InvalidConfigurationException;
 it('reads the lifetime of device trust from the config', function (): void {
     config([
         'authentication.expiration.trusted_device' => ['days' => '7', 'remembered_days' => 90, 'max_days' => 365],
-        'authentication.features.two_factor.device_trust.extend_on_use' => true,
     ]);
 
-    $lifetime = DeviceTrustLifetime::fromConfig(config());
+    $lifetime = DeviceTrustLifetime::fromConfig(config(), extendOnUse: true);
 
     expect($lifetime->daysFor(remember: false))->toBe(7)
         ->and($lifetime->daysFor(remember: true))->toBe(90)

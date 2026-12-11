@@ -25,8 +25,8 @@ use Symfony\Component\HttpFoundation\Response;
  *   device that did not verify it gets "two_factor_required".
  *
  * Routes listed in TwoFactorEnforcement skip the checks, and so do routes
- * that call ->withoutMiddleware() with this class. Without Fortify's
- * two-factor feature, nothing is checked.
+ * that call ->withoutMiddleware() with this class. A context without the
+ * two-factor feature still checks the users who set it up.
  *
  * The middleware answers with the exception's response instead of throwing
  * it, so the responder registered for the request answers even when another
@@ -44,7 +44,7 @@ final class EnsureTwoFactorAuthenticated
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if (! $this->enforcement->isActive() || $this->enforcement->isExempt($request)) {
+        if ($this->enforcement->isExempt($request)) {
             return $next($request);
         }
 

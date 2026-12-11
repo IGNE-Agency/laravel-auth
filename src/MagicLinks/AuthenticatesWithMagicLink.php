@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Igne\Auth\MagicLinks;
 
+use Igne\Auth\Contexts\Contexts;
+use Igne\Auth\Feature;
 use Igne\Auth\MagicLinks\Models\MagicLink;
+use Illuminate\Container\Container;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use LogicException;
 
@@ -24,14 +27,14 @@ trait AuthenticatesWithMagicLink
     }
 
     /**
-     * Get the emailed codes of the user, as the model configured in
-     * "authentication.features.magic_link.model".
+     * Get the emailed codes of the user, as the model in the current
+     * context's "magic_link.model" option.
      *
      * @return MorphMany<MagicLink, $this>
      */
     public function magicLinks(): MorphMany
     {
-        $model = config()->string('authentication.features.magic_link.model', MagicLink::class);
+        $model = Container::getInstance()->make(Contexts::class)->current()->stringOption(Feature::MagicLink, 'model', MagicLink::class);
 
         if (! is_a($model, MagicLink::class, true)) {
             throw new LogicException("The magic link model [{$model}] must extend [".MagicLink::class.'].');

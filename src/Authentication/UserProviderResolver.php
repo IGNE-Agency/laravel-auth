@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Igne\Auth\Authentication;
 
+use Igne\Auth\Contexts\Context;
 use Illuminate\Auth\AuthManager;
 use Illuminate\Config\Repository;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -12,7 +13,8 @@ use Laravel\Fortify\Fortify;
 use LogicException;
 
 /**
- * Finds users through the user provider of the guard Fortify logs in with.
+ * Finds users through the user provider of the guard Fortify logs in with,
+ * or of a given context's session guard.
  */
 final class UserProviderResolver
 {
@@ -22,11 +24,12 @@ final class UserProviderResolver
     ) {}
 
     /**
-     * Get the user provider of the guard Fortify logs in with.
+     * Get the user provider of the guard Fortify logs in with, or of the
+     * context's session guard.
      */
-    public function resolve(): UserProvider
+    public function resolve(?Context $context = null): UserProvider
     {
-        $guard = $this->config->string('fortify.guard', 'web');
+        $guard = $context->sessionGuard ?? $this->config->string('fortify.guard', 'web');
         $providerName = $this->config->get("auth.guards.{$guard}.provider");
         $provider = $this->auth->createUserProvider(is_string($providerName) ? $providerName : null);
 
@@ -40,8 +43,8 @@ final class UserProviderResolver
     /**
      * Find the user with the given username (Fortify's "username" field).
      */
-    public function findByUsername(string $username): ?Authenticatable
+    public function findByUsername(string $username, ?Context $context = null): ?Authenticatable
     {
-        return $this->resolve()->retrieveByCredentials([Fortify::username() => $username]);
+        return $this->resolve($context)->retrieveByCredentials([Fortify::username() => $username]);
     }
 }

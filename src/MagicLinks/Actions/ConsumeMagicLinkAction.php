@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Igne\Auth\MagicLinks\Actions;
 
+use Igne\Auth\Contexts\Contexts;
+use Igne\Auth\Feature;
 use Igne\Auth\MagicLinks\ConsumeMagicLinkResult;
 use Igne\Auth\MagicLinks\Contracts\MagicLinkAuthenticatable;
 use Igne\Auth\MagicLinks\MagicLinkPurpose;
@@ -16,7 +18,7 @@ use SensitiveParameter;
 
 /**
  * Checks an emailed code and uses it up. Swap it in
- * "authentication.features.magic_link.actions.consume_magic_link".
+ * the context's "magic_link.actions.consume_magic_link" option.
  *
  * Only the user's newest unused code for the purpose counts. A code takes a
  * limited number of wrong attempts; on top of that, the user's failed attempts
@@ -27,6 +29,7 @@ class ConsumeMagicLinkAction
     public function __construct(
         private readonly Repository $config,
         private readonly RateLimiter $limiter,
+        private readonly Contexts $contexts,
     ) {}
 
     public function execute(MagicLinkAuthenticatable $user, MagicLinkPurpose $purpose, #[SensitiveParameter] string $code): ConsumeMagicLinkResult
@@ -125,7 +128,7 @@ class ConsumeMagicLinkAction
 
     private function maxAttemptsPerCode(): int
     {
-        return $this->config->integer('authentication.features.magic_link.code.max_attempts', 5);
+        return $this->contexts->current()->integerOption(Feature::MagicLink, 'code.max_attempts', 5);
     }
 
     private function maxFailuresPerUser(): int

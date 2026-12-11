@@ -1,0 +1,176 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Igne\Auth\Contexts;
+
+use Closure;
+use Illuminate\Contracts\Config\Repository;
+use Illuminate\Routing\Route;
+use InvalidArgumentException;
+use LogicException;
+
+/**
+ * The contexts from "authentication.contexts", plus those an integration
+ * adds (Nova), and the context of the current request.
+ *
+ * Contexts are built from the config on every call, so a changed config
+ * applies at once. Outside a context's routes, such as on the app's own
+ * routes, in a queued job or in a command, the current context is the
+ * default one.
+ */
+final class Contexts
+{
+    /**
+     * The route action key that holds the name of a route's context.
+     */
+    public const string ROUTE_ACTION = 'authentication_context';
+
+    private ?string $current = null;
+
+    /**
+     * @var array<string, array{factory: Closure(): Context, matcher: Closure(Route): bool}>
+     */
+    private array $extensions = [];
+
+    public function __construct(private readonly Repository $config) {}
+
+    /**
+     * Add a context that an integration defines, with the routes it owns.
+     *
+     * @param  Closure(): Context  $factory
+     * @param  Closure(Route): bool  $matcher
+     */
+    public function extend(string $name, Closure $factory, Closure $matcher): void
+    {
+        $this->extensions[$name] = ['factory' => $factory, 'matcher' => $matcher];
+    }
+
+    /**
+     * Get the contexts whose routes the package registers.
+     *
+     * @return list<Context>
+     */
+    public function configured(): array
+    {
+        return array_map($this->get(...), array_map(strval(...), array_keys($this->settings())));
+    }
+
+    /**
+     * Get every context, the added ones included.
+     *
+     * @return list<Context>
+     */
+    public function all(): array
+    {
+        return [...$this->configured(), ...array_map($this->get(...), array_map(strval(...), array_keys($this->extensions)))];
+    }
+
+    /**
+     * @throws InvalidArgumentException when no context has the name
+     */
+    public function get(string $name): Context
+    {
+        if (isset($this->extensions[$name])) {
+            return ($this->extensions[$name]['factory'])();
+        }
+
+        $settings = $this->settings();
+
+        if (! isset($settings[$name]) || ! is_array($settings[$name])) {
+            throw new InvalidArgumentException("No authentication context is named [{$name}].");
+        }
+
+        return Context::fromConfig($name, $settings[$name], $name === Context::DEFAULT ? [] : $this->default()->featureOptions);
+    }
+
+    public function default(): Context
+    {
+        return $this->get(Context::DEFAULT);
+    }
+
+    /**
+     * Get the context of the current request, or the default context.
+     */
+    public function current(): Context
+    {
+        return $this->get($this->current ?? Context::DEFAULT);
+    }
+
+    /**
+     * Make the named context the current one; null goes back to the default.
+     */
+    public function use(?string $name): void
+    {
+        $this->current = $name;
+    }
+
+    /**
+     * Get the context that owns the route, or null for the app's own routes.
+     */
+    public function forRoute(Route $route): ?Context
+    {
+        $name = $route->getAction(self::ROUTE_ACTION);
+
+        if (is_string($name)) {
+            return $this->get($name);
+        }
+
+        foreach ($this->extensions as $extensionName => $extension) {
+            if (($extension['matcher'])($route)) {
+                return $this->get((string) $extensionName);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Check the contexts: a default one exists, names and prefixes are
+     * unique, and every guard and password broker they name exists.
+     *
+     * @throws LogicException
+     */
+    public function validate(): void
+    {
+        if (! array_key_exists(Context::DEFAULT, $this->settings())) {
+            throw new LogicException('The [authentication.contexts] setting needs a ['.Context::DEFAULT.'] context.');
+        }
+
+        $prefixes = [];
+
+        foreach ($this->configured() as $context) {
+            if (isset($this->extensions[$context->name])) {
+                throw new LogicException("The [{$context->name}] authentication context is defined by an integration; pick another name.");
+            }
+
+            $prefix = trim($context->prefix, '/');
+
+            if (isset($prefixes[$prefix])) {
+                throw new LogicException("The [{$prefixes[$prefix]}] and [{$context->name}] authentication contexts both use the [{$prefix}] prefix.");
+            }
+
+            $prefixes[$prefix] = $context->name;
+
+            foreach ([$context->sessionGuard, $context->apiGuard] as $guard) {
+                if (! is_array($this->config->get("auth.guards.{$guard}"))) {
+                    throw new LogicException("The [{$context->name}] authentication context uses the [{$guard}] guard, which is not defined.");
+                }
+            }
+
+            if ($context->passwordBroker !== null && ! is_array($this->config->get("auth.passwords.{$context->passwordBroker}"))) {
+                throw new LogicException("The [{$context->name}] authentication context uses the [{$context->passwordBroker}] password broker, which is not defined.");
+            }
+        }
+    }
+
+    /**
+     * @return array<array-key, mixed>
+     */
+    private function settings(): array
+    {
+        $settings = $this->config->get('authentication.contexts', []);
+
+        return is_array($settings) ? $settings : throw new LogicException('The [authentication.contexts] setting must be an array.');
+    }
+}
