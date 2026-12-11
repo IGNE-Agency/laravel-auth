@@ -58,12 +58,15 @@ Then:
 - for magic links, let it also implement `Igne\Auth\MagicLinks\Contracts\MagicLinkAuthenticatable` with the `AuthenticatesWithMagicLink` trait;
 - for two-factor authentication, publish Fortify's migrations for the two-factor columns on `users` (`php artisan vendor:publish --tag=fortify-migrations`, then `php artisan migrate`; the tag also publishes Fortify's `passkeys` table) unless the table has them, and let the model implement `Igne\Auth\TwoFactor\Contracts\TwoFactorAuthenticatable` with the package's `InteractsWithTwoFactorAuthentication` trait, which includes Fortify's `TwoFactorAuthenticatable` trait.
 
+Upgrading from 0.2? Follow [Upgrading](docs/upgrading.md).
+
 Every login runs through the package's credential check on `Fortify::authenticateUsing`. Don't add login routes of your own next to it: they would skip the throttle, the two-factor challenge and the audit log.
 
 ## Documentation
 
 Setting up the package in an app:
 
+- [Upgrading](docs/upgrading.md): from 0.2 to 0.3, with the config, migrations, renamed classes, error codes, frontend flows and Nova code to remove.
 - [Configuration](docs/configuration.md): every key of `config/authentication.php`, the settings projects change most, and swapping the mails.
 - [Contexts](docs/contexts.md): more than one part of the app to log in to, each with its own routes, guards and features.
 - [Session and token clients](docs/clients.md): the backend setup for an SPA on a cookie session, the token flow for every other client, and Passport.
@@ -75,7 +78,8 @@ Setting up the package in an app:
 - [Events](docs/events.md): the events the package, Laravel and Fortify fire, and hooking into them with listeners.
 - [Audit log](docs/audit-log.md): the security events the package records, how to read them, and sending them elsewhere.
 - [Routes](docs/routes.md): every package route, and keeping the app's own routes behind the two-factor enforcement.
-- [Nova](docs/nova.md): letting Nova's login, challenge and security screens handle authentication.
+- [Nova](docs/nova.md): letting Nova's login, challenge and security screens handle authentication, with only User Security shown until two-factor authentication is set up.
+- [Sign-up and email verification](docs/registration-and-email-verification.md), [Email change](docs/email-change.md), [Account suspension](docs/account-suspension.md) and [Account deletion](docs/account-deletion.md): the account lifecycle.
 - [OpenAPI](docs/openapi.md): the package's routes in the app's Scramble document.
 - [AI guidelines](docs/ai-guidelines.md): the Laravel Boost guideline and skill the package ships.
 
