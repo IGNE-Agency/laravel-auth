@@ -223,6 +223,14 @@ Only when the backend turned sign-up on. See [Sign-up and email verification](re
 2. The mail links to your app, by default `APP_URL/verify-email/{token}`. That page posts `POST /auth/verify-email` with `{ "token": "<token>" }` when the user presses a button. The answers are the same as a password login, including the two-factor challenge. A 422 on `errors.token` means the link was used, expired or replaced; offer a new one.
 3. "Send a new link" posts `POST /auth/verify-email/resend` with `{ "email": "…" }`, which always answers 202.
 
+### Change the email address
+
+Only when the backend turned email change on. See [Email change](email-change.md).
+
+1. `PATCH /user/email` with `{ "email": "…" }`. A 423 means the user confirms their identity first (see [Confirm identity](#confirm-identity)), then retry. It answers 202; show "Check the inbox of the new address". A 422 on `errors.email` is the current address or an invalid one.
+2. The mail to the new address links to your app, by default `APP_URL/email-change/confirm/{token}`. That page posts `POST /auth/email-change/confirm` with `{ "token": "<token>" }` when the user presses a button, and shows the message. A 422 on `errors.token` means the link was used, expired or replaced, or the address can't be used.
+3. The mail to the old address has a "this wasn't me" link, by default `APP_URL/email-change/revert/{token}`. That page posts `POST /auth/email-change/revert` with `{ "token": "<token>" }` and shows the message: the user is logged out everywhere and logs in again with the old address.
+
 ### Log out
 
 `POST /auth/logout` answers 204. Session mode ends the session; token mode revokes the token. Afterwards, call `GET /sanctum/csrf-cookie` again before the next login in session mode.

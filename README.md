@@ -20,6 +20,7 @@ Fortify and Sanctum give the building blocks, not a finished login API. Without 
 | Password login | On for a model that implements `PasswordAuthenticatable` | Override `canAuthenticateWithPassword()` to narrow it. A user without a password can't use it. |
 | Magic links: an emailed one-time code or link instead of a password | Off | `MagicLinkAuthenticatable` on the model. Override `canAuthenticateWithMagicLink()` to narrow it, e.g. to users without a password. |
 | Sign-up that never reveals whether an address has an account, and email verification by link | Off | The context's `registration` and `email_verification` features, the app's `CreatesNewUsers` action and `VerifiesEmail` on the model; see [Sign-up and email verification](docs/registration-and-email-verification.md). |
+| Email change with confirmation by the new address and a "this wasn't me" link to the old one | Off | The context's `email_change` feature; see [Email change](docs/email-change.md). |
 | Two-factor authentication (TOTP), asked again per device | Off | `TwoFactorAuthenticatable` on the model; the context's `two_factor` feature offers the setup routes. A user who set it up is always challenged. |
 | Required two-factor authentication: users must set it up before they can use the app | On, once two-factor authentication is on | `contexts.default.features.two_factor.required`, or override `requiresTwoFactorAuthentication()` per user. |
 | Trusted devices skip the challenge | For the session or access token; 30 days with "remember device" | `expiration.trusted_device` |

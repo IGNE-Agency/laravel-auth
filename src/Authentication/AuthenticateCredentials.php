@@ -14,7 +14,6 @@ use Igne\Auth\EmailVerification\Contracts\VerifiesEmail;
 use Igne\Auth\Feature;
 use Igne\Auth\Http\Exceptions\EmailUnverifiedException;
 use Igne\Auth\MagicLinks\Contracts\MagicLinkAuthenticatable;
-use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Config\Repository;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Container\Container;
@@ -226,14 +225,11 @@ final class AuthenticateCredentials
      */
     private function authenticateWithMagicLinkToken(#[SensitiveParameter] string $token): ?Authenticatable
     {
-        $provider = $this->users->resolve();
-
-        if (! $this->contexts->current()->hasFeature(Feature::MagicLink) || ! $provider instanceof EloquentUserProvider) {
+        if (! $this->contexts->current()->hasFeature(Feature::MagicLink)) {
             return null;
         }
 
-        $emailToken = $this->consumeEmailToken->consumeToken(EmailTokenPurpose::MagicLink, $token, $provider->createModel()->getMorphClass());
-        $user = $emailToken === null ? null : $provider->retrieveById($emailToken->authenticatable_id);
+        $user = $this->consumeEmailToken->consumeTokenOf($this->users->resolve(), EmailTokenPurpose::MagicLink, $token)?->user;
 
         return $user instanceof MagicLinkAuthenticatable && $user->canAuthenticateWithMagicLink() ? $user : null;
     }

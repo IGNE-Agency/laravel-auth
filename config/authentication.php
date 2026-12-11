@@ -102,6 +102,15 @@ return [
     | "email_unverified" and sends a new link; a magic link verifies the
     | address instead. POST /auth/verify-email/resend sends a new link.
     |
+    | "email_change" (off by default): PATCH /user/email, behind identity
+    | confirmation, mails a confirmation link to the new address and a "this
+    | wasn't me" link to the old one; the address changes once the new one
+    | confirms (POST /auth/email-change/confirm). The revert link
+    | (POST /auth/email-change/revert) stops or undoes the change, logs the
+    | user out everywhere, sends a password user a reset link, and resets
+    | two-factor authentication that changed since. "confirm_notification"
+    | and "requested_notification" swap the two mails.
+    |
     | "mail_links" holds the frontend pages the mails link to, keyed by
     | feature. The package fills in the "{name}" placeholders that
     | "placeholders" lists; leave one out of the list to keep that value out
@@ -110,6 +119,8 @@ return [
     | needs "{token}"; it may not hold the typed code, which the mail shows
     | apart. "password_reset" offers "{token}" and "{email}".
     | "email_verification" offers "{token}" and "{email}" and needs a "url".
+    | "email_change" offers "{token}" and needs a "url" (the confirmation)
+    | and a "revert_url".
     |
     */
 
@@ -155,6 +166,7 @@ return [
                 'sessions' => true,
                 'registration' => false,
                 'email_verification' => false,
+                'email_change' => false,
             ],
             'mail_links' => [
                 'magic_link' => [
@@ -163,6 +175,11 @@ return [
                 ],
                 'email_verification' => [
                     'url' => env('AUTH_EMAIL_VERIFICATION_URL', rtrim((string) env('APP_URL', 'http://localhost'), '/').'/verify-email/{token}'),
+                    'placeholders' => ['token'],
+                ],
+                'email_change' => [
+                    'url' => env('AUTH_EMAIL_CHANGE_URL', rtrim((string) env('APP_URL', 'http://localhost'), '/').'/email-change/confirm/{token}'),
+                    'revert_url' => env('AUTH_EMAIL_CHANGE_REVERT_URL', rtrim((string) env('APP_URL', 'http://localhost'), '/').'/email-change/revert/{token}'),
                     'placeholders' => ['token'],
                 ],
                 'password_reset' => [
@@ -244,6 +261,10 @@ return [
             'resends_per_ip' => ['max' => 10, 'per_seconds' => 60],
             'resends_per_email' => ['max' => 3, 'per_seconds' => 60],
         ],
+        'email_change' => [
+            'requests_per_user' => ['max' => 3, 'per_seconds' => 60],
+            'links_per_ip' => ['max' => 10, 'per_seconds' => 60],
+        ],
         'confirmation_code' => [
             'requests_per_user' => ['max' => 3, 'per_seconds' => 60],
             'requests_per_ip' => ['max' => 10, 'per_seconds' => 60],
@@ -280,6 +301,10 @@ return [
         ],
         'email_verification' => [
             'minutes' => 60 * 24,
+        ],
+        'email_change' => [
+            'minutes' => 60 * 24,
+            'revert_days' => 7,
         ],
         'email_token' => [
             'prune_after_days' => 1,

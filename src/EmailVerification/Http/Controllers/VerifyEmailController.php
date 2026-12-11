@@ -12,7 +12,6 @@ use Igne\Auth\EmailTokens\EmailTokenPurpose;
 use Igne\Auth\EmailVerification\Actions\MarkEmailVerified;
 use Igne\Auth\EmailVerification\Contracts\VerifiesEmail;
 use Igne\Auth\EmailVerification\Http\Requests\VerifyEmailRequest;
-use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Config\Repository;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Support\Responsable;
@@ -87,14 +86,7 @@ final class VerifyEmailController
      */
     private function consume(#[SensitiveParameter] string $token): ?VerifiesEmail
     {
-        $provider = $this->users->resolve();
-
-        if (! $provider instanceof EloquentUserProvider) {
-            return null;
-        }
-
-        $emailToken = $this->consumeEmailToken->consumeToken(EmailTokenPurpose::EmailVerification, $token, $provider->createModel()->getMorphClass());
-        $user = $emailToken === null ? null : $provider->retrieveById($emailToken->authenticatable_id);
+        $user = $this->consumeEmailToken->consumeTokenOf($this->users->resolve(), EmailTokenPurpose::EmailVerification, $token)?->user;
 
         return $user instanceof VerifiesEmail ? $user : null;
     }
