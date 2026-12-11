@@ -264,3 +264,16 @@ describe('the Nova context', function (): void {
         expect(config('fortify.features'))->toBe($appFeatures);
     });
 });
+
+it('locks Nova\'s two-factor challenge after wrong codes in a row', function (): void {
+    config(['authentication.lockout.max_failures' => 2]);
+    $this->admin->forceFill(User::factory()->withTwoFactorAuthentication()->raw())->save();
+    $this->postJson(route('nova.login'), ['email' => $this->admin->email, 'password' => 'password'])->assertOk()->assertExactJson(['two_factor' => true]);
+
+    $this->postJson($this->novaUrl('/user-security/two-factor-challenge'), ['code' => '000000'])->assertUnprocessable();
+    $this->postJson($this->novaUrl('/user-security/two-factor-challenge'), ['code' => '000000'])->assertUnprocessable();
+    $locked = $this->postJson($this->novaUrl('/user-security/two-factor-challenge'), ['code' => $this->twoFactorCode($this->admin->fresh())]);
+
+    $locked->assertTooManyRequests()->assertHeader('Retry-After');
+    $this->assertGuest('web');
+});
