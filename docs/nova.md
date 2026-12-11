@@ -16,6 +16,10 @@ Nova logs in through `Fortify::authenticateUsing`, so the credential check and t
 - add the action `Igne\Auth\Nova\Actions\ResetTwoFactorAuthentication` to the user resource, and define the `resetTwoFactorAuthentication` gate (the package's default denies everyone);
 - for suspension, add `SuspendAccount`, `LiftSuspension` and `LogOutEverywhere` and define the `suspendAccount` and `logOutEverywhere` gates (see [Account suspension](account-suspension.md#nova)).
 
+## During the two-factor setup
+
+While a Nova user still has to set up two-factor authentication, Nova shows only User Security: `HideChromeDuringTwoFactorSetup` hides the main menu, global search, notification center and the password panel, and a password change (`PUT user-security/password`) is sent to User Security like any other request that needs the setup first. Nova keeps these settings in static properties, which outlive a request on Octane and other long-lived workers, so the package saves them before it changes them and puts them back once the request is handled (on `RequestHandled`, and on Octane's `RequestTerminated`). Apps drop their own code for this; see [Upgrading](upgrading.md#6-nova).
+
 Nova's challenge has no "remember" checkbox, so Nova logins trust a device for `expiration.trusted_device.days`.
 
 Nova is paid, so the package only suggests it. The package's own CI covers the adapter in its `nova` job when the repository has the `COMPOSER_AUTH` secret: it installs Nova, runs Larastan with `phpstan-nova.neon.dist` (which includes `src/Nova`) and runs the tests in `tests/Nova` on a Testbench Nova setup (`tests/Fixtures/Nova`). Without the secret, such as on pull requests from forks, the job skips those steps. [Development](development.md#run-the-nova-checks-locally) shows how to run them locally.

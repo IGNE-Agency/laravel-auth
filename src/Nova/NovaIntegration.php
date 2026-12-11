@@ -9,16 +9,20 @@ use Igne\Auth\Contexts\Contexts;
 use Igne\Auth\Feature;
 use Igne\Auth\TwoFactor\TwoFactorEnforcement;
 use Illuminate\Contracts\Config\Repository;
+use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Foundation\CachesRoutes;
 use Illuminate\Contracts\Support\Responsable;
+use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
 use Laravel\Fortify\Contracts\TwoFactorConfirmedResponse;
 use Laravel\Fortify\Contracts\TwoFactorDisabledResponse;
 use Laravel\Fortify\Features;
+use Laravel\Nova\Events\ServingNova;
 use Laravel\Nova\Nova;
 use Laravel\Nova\Util;
+use Laravel\Octane\Events\RequestTerminated;
 
 /**
  * Lets Nova's own screens handle two-factor authentication: its login,
@@ -38,6 +42,8 @@ final class NovaIntegration
         private readonly NovaTwoFactorResponder $responder,
         private readonly Contexts $contexts,
         private readonly Repository $config,
+        private readonly HideChromeDuringTwoFactorSetup $hideChrome,
+        private readonly Dispatcher $events,
     ) {}
 
     public function boot(): void
@@ -47,6 +53,7 @@ final class NovaIntegration
         $this->enforcement->exceptSetup(...$this->setupExemptions());
         $this->enforcement->respondUsing($this->responder);
         $this->reloadUserSecurityAfterTwoFactorChange();
+        $this->hideChromeDuringTwoFactorSetup();
 
         // Nova registers its routes once the app booted.
         $this->app->booted(function (): void {
@@ -156,6 +163,27 @@ final class NovaIntegration
     {
         foreach ([TwoFactorConfirmedResponse::class, TwoFactorDisabledResponse::class] as $contract) {
             $this->app->extend($contract, static fn (Responsable $response): ReloadUserSecurityAfterTwoFactorChange => new ReloadUserSecurityAfterTwoFactorChange($response));
+        }
+    }
+
+    /**
+     * Show only User Security while the user must set up two-factor
+     * authentication, and put Nova's settings back after every request, on
+     * Octane too.
+     */
+    private function hideChromeDuringTwoFactorSetup(): void
+    {
+        // Nova syncs Fortify's config in its own serving listener, which the
+        // app's providers register while they boot; this one runs after it.
+        $this->app->booted(function (): void {
+            Nova::serving(fn (ServingNova $event) => $this->hideChrome->apply($event->request));
+        });
+
+        $restore = fn () => $this->hideChrome->restore();
+        $this->events->listen(RequestHandled::class, $restore);
+
+        if (class_exists(RequestTerminated::class)) {
+            $this->events->listen(RequestTerminated::class, $restore);
         }
     }
 
