@@ -10,9 +10,7 @@ use Igne\Auth\TwoFactor\Exceptions\TwoFactorRequiredException;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
 use Laravel\Nova\Util;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -25,8 +23,7 @@ use Symfony\Component\HttpFoundation\Response;
  *   challenge has no "remember" option, so it trusts the device for
  *   "expires_in_days".
  *
- * An Inertia visit gets Inertia's location response, an XHR call a 401 with
- * {redirect} (which Nova's HTTP client follows), and a page load a redirect.
+ * Both go with a full page load ({@see NovaRedirect}).
  */
 final class NovaTwoFactorResponder implements RespondsToMissingTwoFactor
 {
@@ -40,12 +37,12 @@ final class NovaTwoFactorResponder implements RespondsToMissingTwoFactor
     public function toResponse(Request $request, MissingTwoFactorAuthenticationException $exception): Response
     {
         if (! $exception instanceof TwoFactorRequiredException) {
-            return $this->redirect($request, route('nova.pages.user-security'));
+            return NovaRedirect::to($request, route('nova.pages.user-security'));
         }
 
         $this->restartLoginAtChallenge($request);
 
-        return $this->redirect($request, route('nova.two-factor.login'));
+        return NovaRedirect::to($request, route('nova.two-factor.login'));
     }
 
     /**
@@ -70,26 +67,8 @@ final class NovaTwoFactorResponder implements RespondsToMissingTwoFactor
             'login.remember' => false,
         ]);
 
-        if ($request->isMethod('GET') && ! $this->isXhrCall($request)) {
+        if ($request->isMethod('GET') && ! NovaRedirect::isClientCall($request)) {
             $request->session()->put('url.intended', $request->fullUrl());
         }
-    }
-
-    private function redirect(Request $request, string $url): Response
-    {
-        if ($this->isXhrCall($request)) {
-            return new JsonResponse(['redirect' => $url], Response::HTTP_UNAUTHORIZED);
-        }
-
-        return Inertia::location($url);
-    }
-
-    /**
-     * Determine whether the request is a call of Nova's HTTP client, not an
-     * Inertia visit or a page load.
-     */
-    private function isXhrCall(Request $request): bool
-    {
-        return $request->expectsJson() && ! $request->hasHeader('X-Inertia');
     }
 }
