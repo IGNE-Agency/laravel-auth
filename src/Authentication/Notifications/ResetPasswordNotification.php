@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Igne\Auth\Authentication\Notifications;
 
+use Igne\Auth\Feature;
+use Igne\Auth\MailLinks\MailLinkUrl;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Contracts\Auth\CanResetPassword;
 
 /**
  * The default password reset mail. It links to the frontend page in
- * "authentication.passwords.reset_url". Laravel's ResetPassword::createUrlUsing()
+ * "authentication.mail_links.password_reset". Laravel's ResetPassword::createUrlUsing()
  * and ResetPassword::toMailUsing() callbacks still take precedence, so Nova's
  * own reset mail keeps working.
  */
@@ -23,15 +25,10 @@ class ResetPasswordNotification extends ResetPassword
      */
     protected function resetUrl($notifiable)
     {
-        $url = config('authentication.passwords.reset_url');
+        $url = static::$createUrlCallback === null
+            ? app(MailLinkUrl::class)->for(Feature::PasswordReset, ['token' => $this->token, 'email' => $notifiable->getEmailForPasswordReset()])
+            : null;
 
-        if (static::$createUrlCallback || ! is_string($url) || $url === '') {
-            return parent::resetUrl($notifiable);
-        }
-
-        return strtr($url, [
-            '{token}' => rawurlencode($this->token),
-            '{email}' => rawurlencode($notifiable->getEmailForPasswordReset()),
-        ]);
+        return $url ?? parent::resetUrl($notifiable);
     }
 }

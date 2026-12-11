@@ -25,13 +25,13 @@ trait AuthenticatesWithMagicLink
 
     /**
      * Get the emailed codes of the user, as the model configured in
-     * "authentication.magic_link.model".
+     * "authentication.features.magic_link.model".
      *
      * @return MorphMany<MagicLink, $this>
      */
     public function magicLinks(): MorphMany
     {
-        $model = config()->string('authentication.magic_link.model', MagicLink::class);
+        $model = config()->string('authentication.features.magic_link.model', MagicLink::class);
 
         if (! is_a($model, MagicLink::class, true)) {
             throw new LogicException("The magic link model [{$model}] must extend [".MagicLink::class.'].');

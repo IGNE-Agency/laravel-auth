@@ -15,7 +15,7 @@ use Laravel\Nova\Nova;
 use Symfony\Component\HttpFoundation\Response;
 
 beforeEach(function (): void {
-    config(['authentication.two_factor.required' => true]);
+    config(['authentication.features.two_factor.required' => true]);
     $this->admin = User::factory()->create();
     Gate::define('viewNova', fn (User $user): bool => $user->is($this->admin));
 });
@@ -112,7 +112,7 @@ describe('the two-factor panel of User Security', function (): void {
     });
 
     it('keeps Fortify\'s response for a user who does not require two-factor authentication', function (): void {
-        config(['authentication.two_factor.required' => false]);
+        config(['authentication.features.two_factor.required' => false]);
 
         $response = $this->postJson($this->novaUrl('/user-security/confirmed-two-factor-authentication'), ['code' => $this->twoFactorCode($this->admin->fresh())]);
 

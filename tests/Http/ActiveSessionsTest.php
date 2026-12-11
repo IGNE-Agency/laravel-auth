@@ -86,7 +86,7 @@ it('lists only the access tokens with another session driver', function (): void
 });
 
 it('leaves out access tokens that expired or were idle too long', function (): void {
-    config(['authentication.tokens.idle_expires_in_minutes' => 60]);
+    config(['authentication.expiration.access_token.idle_minutes' => 60]);
     $this->user->createToken('Expired', expiresAt: Date::now()->subMinute());
     $idle = $this->user->createToken('Idle');
     $idle->accessToken->forceFill(['last_used_at' => Date::now()->subHours(2)])->save();

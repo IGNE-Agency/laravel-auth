@@ -6,7 +6,7 @@ use Igne\Auth\Tests\Fixtures\User;
 
 describe('absolute lifetime', function (): void {
     it('rejects a token older than expires_in_minutes with 401', function (): void {
-        config(['authentication.tokens.expires_in_minutes' => 60]);
+        config(['authentication.expiration.access_token.minutes' => 60]);
         $this->freezeTime();
         $token = $this->loginForToken(User::factory()->create());
 
@@ -17,7 +17,7 @@ describe('absolute lifetime', function (): void {
     });
 
     it('keeps a token without an expiry when expires_in_minutes is null', function (): void {
-        config(['authentication.tokens.expires_in_minutes' => null]);
+        config(['authentication.expiration.access_token.minutes' => null]);
         $this->freezeTime();
         $user = User::factory()->create();
 
@@ -33,12 +33,12 @@ describe('absolute lifetime', function (): void {
 
 describe('idle lifetime', function (): void {
     beforeEach(function (): void {
-        config(['authentication.tokens.expires_in_minutes' => null]);
+        config(['authentication.expiration.access_token.minutes' => null]);
         $this->freezeTime();
     });
 
     it('rejects a token unused for longer than idle_expires_in_minutes with 401', function (): void {
-        config(['authentication.tokens.idle_expires_in_minutes' => 120]);
+        config(['authentication.expiration.access_token.idle_minutes' => 120]);
         $token = $this->loginForToken(User::factory()->create());
 
         $this->travel(121)->minutes();
@@ -48,7 +48,7 @@ describe('idle lifetime', function (): void {
     });
 
     it('keeps a token that is used within idle_expires_in_minutes', function (): void {
-        config(['authentication.tokens.idle_expires_in_minutes' => 120]);
+        config(['authentication.expiration.access_token.idle_minutes' => 120]);
         $token = $this->loginForToken(User::factory()->create());
         $this->travel(100)->minutes();
         $this->withToken($token)->getJson('/api/user')->assertOk()->assertMatchesOpenApi('authentication.user');
@@ -61,7 +61,7 @@ describe('idle lifetime', function (): void {
     });
 
     it('has no idle limit when idle_expires_in_minutes is null', function (): void {
-        config(['authentication.tokens.idle_expires_in_minutes' => null]);
+        config(['authentication.expiration.access_token.idle_minutes' => null]);
         $token = $this->loginForToken(User::factory()->create());
 
         $this->travel(1)->years();

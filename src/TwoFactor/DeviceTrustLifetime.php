@@ -9,25 +9,22 @@ use Illuminate\Config\Repository;
 
 /**
  * How long a device stays trusted after the user verified two-factor
- * authentication on it, from "authentication.two_factor.device_trust".
+ * authentication on it, from "authentication.expiration.trusted_device" and
+ * "authentication.features.two_factor.device_trust.extend_on_use".
  *
  * Without "remember_device", trust lasts the session ("session") or a number
- * of days; with it, "remember_expires_in_days". No device stays trusted for
- * more than 365 days after its last verification.
+ * of days; with it, "remembered_days". No device stays trusted for more than
+ * "max_days" after its last verification.
  */
 final readonly class DeviceTrustLifetime
 {
-    /**
-     * The most days a device stays trusted after a verification.
-     */
-    public const int MAX_DAYS = 365;
-
     /**
      * @param  int|null  $expiresInDays  null when trust lasts the session
      */
     private function __construct(
         public ?int $expiresInDays,
         public int $rememberExpiresInDays,
+        public int $maxDays,
         public bool $extendOnUse,
     ) {}
 
@@ -38,12 +35,19 @@ final readonly class DeviceTrustLifetime
      */
     public static function fromConfig(Repository $config): self
     {
-        $expiresInDays = $config->get('authentication.two_factor.device_trust.expires_in_days', 'session');
+        $maxDays = $config->integer('authentication.expiration.trusted_device.max_days', 365);
+
+        if ($maxDays < 1) {
+            throw InvalidConfigurationException::invalidDays('max_days', $maxDays, PHP_INT_MAX, allowsSession: false);
+        }
+
+        $expiresInDays = $config->get('authentication.expiration.trusted_device.days', 'session');
 
         return new self(
-            $expiresInDays === 'session' ? null : self::days('expires_in_days', $expiresInDays, allowsSession: true),
-            self::days('remember_expires_in_days', $config->get('authentication.two_factor.device_trust.remember_expires_in_days', 30), allowsSession: false),
-            $config->boolean('authentication.two_factor.device_trust.extend_on_use', false),
+            $expiresInDays === 'session' ? null : self::days('days', $expiresInDays, $maxDays, allowsSession: true),
+            self::days('remembered_days', $config->get('authentication.expiration.trusted_device.remembered_days', 30), $maxDays, allowsSession: false),
+            $maxDays,
+            $config->boolean('authentication.features.two_factor.device_trust.extend_on_use', false),
         );
     }
 
@@ -59,7 +63,7 @@ final readonly class DeviceTrustLifetime
     /**
      * @throws InvalidConfigurationException
      */
-    private static function days(string $key, mixed $value, bool $allowsSession): int
+    private static function days(string $key, mixed $value, int $maxDays, bool $allowsSession): int
     {
         $days = match (true) {
             is_int($value) => $value,
@@ -67,8 +71,8 @@ final readonly class DeviceTrustLifetime
             default => null,
         };
 
-        if ($days === null || $days < 1 || $days > self::MAX_DAYS) {
-            throw InvalidConfigurationException::invalidDays($key, $value, self::MAX_DAYS, $allowsSession);
+        if ($days === null || $days < 1 || $days > $maxDays) {
+            throw InvalidConfigurationException::invalidDays($key, $value, $maxDays, $allowsSession);
         }
 
         return $days;

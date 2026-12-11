@@ -48,87 +48,172 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Magic links
+    | Features
     |--------------------------------------------------------------------------
     |
-    | Users that implement MagicLinkAuthenticatable can log in with an emailed
-    | one-time code instead of a password: POST /auth/magic-link sends it, and
-    | the login route takes it in the "password" field. Users without a
-    | password confirm their identity the same way, with a code from
-    | POST /user/confirm-password/code.
+    | How each feature behaves, keyed by feature.
     |
-    | Only an HMAC of a code is stored. A code takes "max_attempts_per_code"
-    | wrong attempts; "rate_limit_attempts" limits a user's wrong attempts
-    | across codes, and a new code does not reset it. "rate_limit_requests"
-    | limits how often codes are sent per email address (per user for
-    | confirmation codes) and per IP address.
+    | "magic_link": users that implement MagicLinkAuthenticatable log in with an
+    | emailed one-time code instead of a password (POST /auth/magic-link sends
+    | it, the login route takes it in the "password" field), and users without
+    | a password confirm their identity with one. Only an HMAC of a code is
+    | stored; a code takes "code.max_attempts" wrong attempts.
     |
-    | The mail links to "link_url" when it is set, with the "{email}" and
-    | "{code}" placeholders filled in. That frontend page posts the code to
-    | the login route.
-    |
-    */
-
-    'magic_link' => [
-        'default_expires_in_minutes' => 10,
-        'only_one_active_magic_link_per_user' => true,
-        'code_generator' => NumericMagicLinkCodeGenerator::class,
-        'code_length' => 6,
-        'max_attempts_per_code' => 5,
-        'rate_limit_attempts' => [
-            'max_attempts_per_user' => 20,
-            'time_window_in_seconds' => 3600,
-        ],
-        'rate_limit_requests' => [
-            'max_requests_per_email' => 3,
-            'max_requests_per_ip' => 10,
-            'time_window_in_seconds' => 60,
-        ],
-        'link_url' => env('AUTH_MAGIC_LINK_URL'),
-        'model' => MagicLink::class,
-        'notification' => MagicLinkNotification::class,
-        'actions' => [
-            'create_magic_link' => CreateMagicLinkAction::class,
-            'consume_magic_link' => ConsumeMagicLinkAction::class,
-        ],
-    ],
-
-    /*
-    |--------------------------------------------------------------------------
-    | Two-factor authentication
-    |--------------------------------------------------------------------------
-    |
-    | Users that implement TwoFactorAuthenticatable get Fortify's TOTP
-    | two-factor authentication, asked again per device. With "required", users
-    | must set it up before they can use the app ("two_factor_setup_required"),
-    | and a logged-in user on a device that did not pass the challenge gets
-    | "two_factor_required" on every route in the "web" and "api" groups.
-    |
-    | "device_trust" sets how long a device stays trusted after the challenge:
-    | without "remember_device", "session" (the cookie session or the access
-    | token) or a number of days (1-365); with it, "remember_expires_in_days".
-    | "extend_on_use" extends the expiry on every use, but never past 365 days
-    | after the last challenge. A trusted device sends its device token back
-    | as the "cookie" (session mode) or the "header" (token mode).
-    |
+    | "two_factor": users that implement TwoFactorAuthenticatable get Fortify's
+    | TOTP two-factor authentication, asked again per device. With "required",
+    | users must set it up before they can use the app
+    | ("two_factor_setup_required"), and a logged-in user on a device that did
+    | not pass the challenge gets "two_factor_required" on every route in the
+    | "web" and "api" groups. A trusted device sends its device token back as
+    | the "device_trust.cookie" (session mode) or "device_trust.header" (token
+    | mode); "device_trust.extend_on_use" extends its expiry on every use.
     | "except" lists route names or URI patterns that skip every check, and
     | "except_setup" those that only skip the setup check.
     |
     */
 
-    'two_factor' => [
-        'required' => true,
-        'device_trust' => [
-            'expires_in_days' => 'session',
-            'remember_expires_in_days' => 30,
-            'extend_on_use' => false,
-            'cookie' => 'two_factor_device',
-            'header' => 'X-Two-Factor-Device',
+    'features' => [
+        'magic_link' => [
+            'code' => [
+                'length' => 6,
+                'generator' => NumericMagicLinkCodeGenerator::class,
+                'max_attempts' => 5,
+            ],
+            'only_one_active_per_user' => true,
+            'model' => MagicLink::class,
+            'notification' => MagicLinkNotification::class,
+            'actions' => [
+                'create_magic_link' => CreateMagicLinkAction::class,
+                'consume_magic_link' => ConsumeMagicLinkAction::class,
+            ],
         ],
-        'except' => [],
-        'except_setup' => [],
-        'reset_notification' => TwoFactorAuthenticationResetNotification::class,
-        'model' => TrustedDevice::class,
+        'two_factor' => [
+            'required' => true,
+            'device_trust' => [
+                'extend_on_use' => false,
+                'cookie' => 'two_factor_device',
+                'header' => 'X-Two-Factor-Device',
+            ],
+            'except' => [],
+            'except_setup' => [],
+            'reset_notification' => TwoFactorAuthenticationResetNotification::class,
+            'model' => TrustedDevice::class,
+        ],
+        'password_reset' => [
+            'notification' => ResetPasswordNotification::class,
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Mail links
+    |--------------------------------------------------------------------------
+    |
+    | The frontend pages the mails link to, keyed by feature. The package
+    | fills in the "{name}" placeholders that "placeholders" lists; leave one
+    | out of the list to keep that value out of the URL. Without a "url", the
+    | magic link mail has no link and the reset mail links to Laravel's own
+    | "password.reset" route.
+    |
+    | "magic_link" offers "{email}" and "{code}"; "password_reset" offers
+    | "{token}" and "{email}".
+    |
+    */
+
+    'mail_links' => [
+        'magic_link' => [
+            'url' => env('AUTH_MAGIC_LINK_URL'),
+            'placeholders' => ['email', 'code'],
+        ],
+        'password_reset' => [
+            'url' => env('AUTH_PASSWORD_RESET_URL'),
+            'placeholders' => ['token', 'email'],
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Rate limiting
+    |--------------------------------------------------------------------------
+    |
+    | The package's limits, keyed by feature and then by what a limit counts
+    | per: at most "max" requests (or failures) per "per_seconds" seconds. A
+    | throttled request answers 429 with Retry-After, except a magic link
+    | request, which answers as any other so it never reveals an account.
+    |
+    */
+
+    'rate_limiting' => [
+        'login' => [
+            'per_email_and_ip' => ['max' => 5, 'per_seconds' => 60],
+        ],
+        'password_confirmation' => [
+            'per_user' => ['max' => 5, 'per_seconds' => 60],
+        ],
+        'password_update' => [
+            'per_user' => ['max' => 5, 'per_seconds' => 60],
+        ],
+        'password_reset' => [
+            'per_ip' => ['max' => 5, 'per_seconds' => 60],
+            'per_email' => ['max' => 3, 'per_seconds' => 60],
+        ],
+        'magic_link' => [
+            'requests_per_email' => ['max' => 3, 'per_seconds' => 60],
+            'requests_per_ip' => ['max' => 10, 'per_seconds' => 60],
+            'failures_per_user' => ['max' => 20, 'per_seconds' => 3600],
+        ],
+        'confirmation_code' => [
+            'requests_per_user' => ['max' => 3, 'per_seconds' => 60],
+            'requests_per_ip' => ['max' => 10, 'per_seconds' => 60],
+        ],
+        'two_factor' => [
+            'per_challenge' => ['max' => 5, 'per_seconds' => 60],
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Expiration
+    |--------------------------------------------------------------------------
+    |
+    | How long things last, keyed by feature; the key names the unit.
+    |
+    | "trusted_device": without "remember device", trust lasts the session
+    | ("session", the cookie session or the access token) or a number of days
+    | (1 up to "max_days"); with it, "remembered_days". No device stays
+    | trusted longer than "max_days" after its last challenge.
+    |
+    | "access_token": "minutes" is an absolute lifetime (null = no limit) and
+    | "idle_minutes" rejects a token that was not used for that long (null =
+    | no idle limit).
+    |
+    | The "prune_after_*" values tell "model:prune" and "sanctum:prune-expired"
+    | when to delete what is expired or used (null keeps audit entries).
+    |
+    */
+
+    'expiration' => [
+        'magic_link' => [
+            'minutes' => 10,
+            'prune_after_days' => 1,
+        ],
+        'trusted_device' => [
+            'days' => 'session',
+            'remembered_days' => 30,
+            'max_days' => 365,
+        ],
+        'access_token' => [
+            'minutes' => 60 * 24 * 30,
+            'idle_minutes' => null,
+            'prune_after_hours' => 24,
+        ],
+        'header_session' => [
+            'minutes' => (int) env('SESSION_LIFETIME', 120),
+            'challenge_minutes' => 10,
+        ],
+        'audit_log' => [
+            'prune_after_days' => 365,
+        ],
     ],
 
     /*
@@ -137,16 +222,11 @@ return [
     |--------------------------------------------------------------------------
     |
     | Bearer-token clients get an access token from the issuer after login.
-    | "expires_in_minutes" sets an absolute lifetime (null = no limit) and
-    | "idle_expires_in_minutes" rejects a token that was not used for that
-    | long (null = no idle limit).
     |
     */
 
     'tokens' => [
         'issuer' => SanctumAccessTokenIssuer::class,
-        'expires_in_minutes' => 60 * 24 * 30,
-        'idle_expires_in_minutes' => null,
     ],
 
     /*
@@ -164,23 +244,6 @@ return [
     'header_sessions' => [
         'challenge_header' => 'X-Auth-Challenge',
         'cache_store' => null,
-        'challenge_lifetime_minutes' => 10,
-        'lifetime_minutes' => (int) env('SESSION_LIFETIME', 120),
-    ],
-
-    /*
-    |--------------------------------------------------------------------------
-    | Passwords
-    |--------------------------------------------------------------------------
-    |
-    | The default reset notification links to "reset_url", in which the
-    | "{token}" and "{email}" placeholders are filled in.
-    |
-    */
-
-    'passwords' => [
-        'reset_url' => env('AUTH_PASSWORD_RESET_URL'),
-        'reset_notification' => ResetPasswordNotification::class,
     ],
 
     /*
@@ -190,17 +253,15 @@ return [
     |
     | The package writes security events (logins, two-factor authentication,
     | trusted devices, access tokens, sessions and passwords) to the
-    | append-only "audit_logs" table. Entries never hold credentials, and
-    | "model:prune" deletes them after "prune_after_days" (null keeps them).
-    | Extend the "record_audit_log" action to send entries elsewhere too, such
-    | as to a SIEM.
+    | append-only "audit_logs" table. Entries never hold credentials. Extend
+    | the "record_audit_log" action to send entries elsewhere too, such as to
+    | a SIEM.
     |
     */
 
     'audit' => [
         'enabled' => true,
         'model' => AuditLog::class,
-        'prune_after_days' => 365,
         'actions' => [
             'record_audit_log' => RecordAuditLogAction::class,
         ],
@@ -226,9 +287,9 @@ return [
     | Schedule
     |--------------------------------------------------------------------------
     |
-    | When enabled, the package schedules "sanctum:prune-expired --hours=24"
-    | and "model:prune" for its prunable models (the magic link, trusted
-    | device and audit log models) to run daily.
+    | When enabled, the package schedules "sanctum:prune-expired" and
+    | "model:prune" for its prunable models (the magic link, trusted device
+    | and audit log models) to run daily.
     |
     */
 

@@ -85,7 +85,7 @@ In a project on this package:
 
 - **Declare login methods with the contracts** on the authenticatable model. Narrow them by overriding `canAuthenticateWithPassword()`, `canAuthenticateWithMagicLink()` or `requiresTwoFactorAuthentication()`, not with a column or an enum: a login method is a capability, not data.
 - **One login path.** Every login runs through `Fortify::authenticateUsing`. A second path would skip the throttle, the two-factor challenge and the audit log.
-- **Protected routes live in the `web` or `api` group**, so the two-factor enforcement applies. A route skips it only deliberately: through `TwoFactorEnforcement`, the `two_factor.except` and `two_factor.except_setup` config, or `->withoutMiddleware()`.
+- **Protected routes live in the `web` or `api` group**, so the two-factor enforcement applies. A route skips it only deliberately: through `TwoFactorEnforcement`, the `features.two_factor.except` and `features.two_factor.except_setup` config, or `->withoutMiddleware()`.
 - **Everything sent to users goes through notifications** that the config names, so every project can override them.
 - **Security-relevant actions are recorded** through the package's events and the audit log.
 - **Headless.** The package ships no views. Screens belong to the frontends; admin panels such as Nova are adapters.
