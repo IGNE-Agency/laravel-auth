@@ -40,7 +40,7 @@ final class HeaderSessionFactory
         $bearerToken = $request->bearerToken();
 
         if (is_string($bearerToken) && $bearerToken !== '') {
-            return $this->make($this->idForToken($bearerToken), $this->minutes('lifetime_minutes'));
+            return $this->forToken($bearerToken);
         }
 
         $challengeId = $request->header($this->challengeHeader());
@@ -49,6 +49,16 @@ final class HeaderSessionFactory
             is_string($challengeId) ? $challengeId : null,
             $this->minutes('challenge_lifetime_minutes'),
         );
+    }
+
+    /**
+     * Build the header session of an access token, for a request that
+     * doesn't send it yet: the login that issued it. The session is not
+     * started.
+     */
+    public function forToken(string $bearerToken): Store
+    {
+        return $this->make($this->idForToken($bearerToken), $this->minutes('lifetime_minutes'));
     }
 
     /**

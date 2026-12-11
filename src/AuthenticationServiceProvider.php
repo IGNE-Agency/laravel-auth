@@ -14,6 +14,7 @@ use Igne\Auth\Authentication\ConfirmIdentity;
 use Igne\Auth\Events\TwoFactorAuthenticationReset;
 use Igne\Auth\Http\Middleware\AcceptJson;
 use Igne\Auth\Http\Middleware\ConcealPasswordResetOutcome;
+use Igne\Auth\Http\Middleware\EnsureIdentityConfirmed;
 use Igne\Auth\Http\Middleware\EnsurePasswordAuthenticatable;
 use Igne\Auth\Http\Responses\LoginResponse;
 use Igne\Auth\Http\Responses\LogoutResponse;
@@ -270,11 +271,13 @@ final class AuthenticationServiceProvider extends ServiceProvider
         $router->aliasMiddleware('authentication.password-authenticatable', EnsurePasswordAuthenticatable::class);
         $router->aliasMiddleware('authentication.conceal-password-reset', ConcealPasswordResetOutcome::class);
         $router->aliasMiddleware('authentication.two-factor', EnsureTwoFactorAuthenticated::class);
+        $router->aliasMiddleware('authentication.confirmed', EnsureIdentityConfirmed::class);
 
         $kernel = $this->app->make(HttpKernel::class);
         $kernel->addToMiddlewarePriorityAfter(StartSession::class, StartHeaderSession::class);
         $kernel->addToMiddlewarePriorityAfter(StartHeaderSession::class, PrepareTwoFactorStepUp::class);
         $kernel->addToMiddlewarePriorityAfter(AuthenticatesRequests::class, EnsureTwoFactorAuthenticated::class);
+        $kernel->addToMiddlewarePriorityAfter(EnsureTwoFactorAuthenticated::class, EnsureIdentityConfirmed::class);
 
         foreach (['web', 'api'] as $group) {
             if (array_key_exists($group, $kernel->getMiddlewareGroups())) {

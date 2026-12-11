@@ -136,6 +136,15 @@ abstract class TestCase extends Orchestra
     }
 
     /**
+     * Let the identity confirmation of the logins so far lapse, by moving past
+     * the "auth.password_timeout" window.
+     */
+    protected function letIdentityConfirmationLapse(): void
+    {
+        $this->travel(config()->integer('auth.password_timeout', 10800) + 1)->seconds();
+    }
+
+    /**
      * Forget the users the guards resolved, as the next request in a fresh
      * process would.
      */

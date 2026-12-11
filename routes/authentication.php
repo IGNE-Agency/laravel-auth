@@ -90,7 +90,7 @@ if (Features::enabled(Features::twoFactorAuthentication())) {
     Route::middleware(array_filter([
         StartHeaderSession::class,
         'auth:sanctum',
-        Features::optionEnabled(Features::twoFactorAuthentication(), 'confirmPassword') ? 'password.confirm' : null,
+        Features::optionEnabled(Features::twoFactorAuthentication(), 'confirmPassword') ? 'authentication.confirmed' : null,
     ]))->group(static function (): void {
         Route::post('user/two-factor-authentication', [TwoFactorAuthenticationController::class, 'store'])
             ->name('authentication.two-factor.enable');
@@ -119,7 +119,7 @@ if (Features::enabled(Features::twoFactorAuthentication())) {
         ->name('authentication.devices.index');
 
     Route::delete('user/devices/{trustedDevice}', [TrustedDeviceController::class, 'destroy'])
-        ->middleware([StartHeaderSession::class, 'auth:sanctum', 'password.confirm'])
+        ->middleware([StartHeaderSession::class, 'auth:sanctum', 'authentication.confirmed'])
         ->name('authentication.devices.destroy');
 }
 
@@ -127,7 +127,7 @@ Route::get('user/sessions', [ActiveSessionController::class, 'index'])
     ->middleware('auth:sanctum')
     ->name('authentication.sessions.index');
 
-Route::middleware([StartHeaderSession::class, 'auth:sanctum', 'password.confirm'])->group(static function (): void {
+Route::middleware([StartHeaderSession::class, 'auth:sanctum', 'authentication.confirmed'])->group(static function (): void {
     Route::delete('user/sessions/{session}', [ActiveSessionController::class, 'destroy'])
         ->name('authentication.sessions.destroy');
 
