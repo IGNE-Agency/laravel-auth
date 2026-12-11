@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 use Igne\Auth\Tests\Fixtures\User;
 use Igne\Auth\TwoFactor\Notifications\TwoFactorAuthenticationResetNotification;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
+use Laravel\Fortify\Contracts\TwoFactorConfirmedResponse;
+use Laravel\Fortify\Contracts\TwoFactorDisabledResponse;
 use Laravel\Nova\Nova;
+use Symfony\Component\HttpFoundation\Response;
 
 beforeEach(function (): void {
     config(['authentication.two_factor.required' => true]);
@@ -30,7 +34,10 @@ it('walks an admin through setting up two-factor authentication, the challenge a
     $this->postJson(route('nova.password.confirm'), ['password' => 'password'])->assertSuccessful();
     $this->postJson($this->novaUrl('/user-security/two-factor-authentication'))->assertOk();
     $this->getJson($this->novaUrl('/user-security/two-factor-qr-code'))->assertOk()->assertJsonStructure(['svg', 'url']);
-    $this->postJson($this->novaUrl('/user-security/confirmed-two-factor-authentication'), ['code' => $this->twoFactorCode($this->admin->fresh())])->assertOk();
+    // Confirming it reloads User Security, so Nova renders the page without the setup.
+    $this->postJson($this->novaUrl('/user-security/confirmed-two-factor-authentication'), ['code' => $this->twoFactorCode($this->admin->fresh())])
+        ->assertUnauthorized()
+        ->assertExactJson(['redirect' => route('nova.pages.user-security')]);
     $this->get($usersPage)->assertOk();
 
     // After logging out, the login asks for the challenge.
@@ -78,6 +85,59 @@ it('answers a Nova API call on an untrusted session with 401 and the challenge',
     $response->assertUnauthorized()->assertExactJson(['redirect' => route('nova.two-factor.login')]);
     $this->assertGuest('web');
     $this->get(route('nova.two-factor.login'))->assertOk();
+});
+
+describe('the two-factor panel of User Security', function (): void {
+    beforeEach(function (): void {
+        $this->admin->forceFill(User::factory()->withTwoFactorAuthentication()->make()->only(['two_factor_secret', 'two_factor_recovery_codes']))->save();
+        $this->actingAs($this->admin);
+        $this->postJson(route('nova.password.confirm'), ['password' => 'password'])->assertSuccessful();
+    });
+
+    it('reloads User Security after confirming two-factor authentication for a user who requires it', function (): void {
+        $response = $this->postJson($this->novaUrl('/user-security/confirmed-two-factor-authentication'), ['code' => $this->twoFactorCode($this->admin->fresh())]);
+
+        $response->assertUnauthorized()->assertExactJson(['redirect' => route('nova.pages.user-security')]);
+        expect($this->admin->fresh()->hasEnabledTwoFactorAuthentication())->toBeTrue();
+    });
+
+    it('reloads User Security after disabling two-factor authentication for a user who requires it', function (): void {
+        $this->admin->forceFill(['two_factor_confirmed_at' => now()])->save();
+        $this->trustTwoFactorSession($this->admin);
+
+        $response = $this->deleteJson($this->novaUrl('/user-security/two-factor-authentication'));
+
+        $response->assertUnauthorized()->assertExactJson(['redirect' => route('nova.pages.user-security')]);
+        expect($this->admin->fresh()->hasEnabledTwoFactorAuthentication())->toBeFalse();
+    });
+
+    it('keeps Fortify\'s response for a user who does not require two-factor authentication', function (): void {
+        config(['authentication.two_factor.required' => false]);
+
+        $response = $this->postJson($this->novaUrl('/user-security/confirmed-two-factor-authentication'), ['code' => $this->twoFactorCode($this->admin->fresh())]);
+
+        $response->assertOk();
+    });
+
+    it('keeps the app\'s own response outside Nova', function (string $contract): void {
+        app()->singleton($contract, fn (): object => new class implements TwoFactorConfirmedResponse, TwoFactorDisabledResponse
+        {
+            public function toResponse($request): Response
+            {
+                return response()->json(['source' => 'app']);
+            }
+        });
+        $request = Request::create('/api/user/confirmed-two-factor-authentication', 'POST', server: ['HTTP_ACCEPT' => 'application/json']);
+        $request->setUserResolver(fn (): User => $this->admin);
+
+        $response = app($contract)->toResponse($request);
+
+        expect($response->getStatusCode())->toBe(Response::HTTP_OK)
+            ->and(json_decode((string) $response->getContent(), true))->toBe(['source' => 'app']);
+    })->with([
+        'confirming' => [TwoFactorConfirmedResponse::class],
+        'disabling' => [TwoFactorDisabledResponse::class],
+    ]);
 });
 
 it('keeps the screens and assets an admin needs before two-factor authentication reachable', function (): void {
