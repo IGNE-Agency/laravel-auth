@@ -25,6 +25,7 @@ return [
         'subject' => 'Je account is een tijdje vergrendeld',
         'locked' => [
             'email_code' => 'Een code uit onze e-mails is te vaak verkeerd ingevuld, daarom werken codes voor je account niet tot :date. De link in een nieuwe e-mail werkt wel.',
+            'two_factor' => 'De code voor tweestapsverificatie is te vaak verkeerd ingevuld, daarom kan hij voor je account pas weer na :date worden ingevuld.',
         ],
         'unexpected' => 'Was jij dit niet? Dan kent iemand misschien je e-mailadres. Je hoeft niets te doen, maar neem contact met ons op als het blijft gebeuren.',
     ],

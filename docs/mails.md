@@ -7,7 +7,7 @@ The package sends four mails. Each is a Laravel notification named in `config/au
 | Magic link and confirmation code | `Igne\Auth\MagicLinks\Notifications\MagicLinkNotification` | `contexts.default.features.magic_link.notification` | A user requests a magic link on `POST auth/magic-link` (purpose `magic_link`) or a code on `POST user/confirm-password/code` (purpose `confirmation`). | Yes |
 | Password reset | `Igne\Auth\Authentication\Notifications\ResetPasswordNotification` | `contexts.default.features.password_reset.notification` | A user requests a reset link on Fortify's forgot-password route. | No (extends Laravel's `ResetPassword`) |
 | Two-factor authentication reset | `Igne\Auth\TwoFactor\Notifications\TwoFactorAuthenticationResetNotification` | `contexts.default.features.two_factor.reset_notification` | The two-factor authentication of a user is reset with `authentication:two-factor:reset` or the Nova action. | Yes |
-| Lockout | `Igne\Auth\Lockout\Notifications\LockoutNotification` | `lockout.notification` | Emailed codes lock for an account after too many wrong ones in a row (see [Magic links](magic-links.md#lockout)). | Yes |
+| Lockout | `Igne\Auth\Lockout\Notifications\LockoutNotification` | `lockout.notification` | Emailed codes or two-factor codes lock for an account after too many wrong ones in a row (see [Magic links](magic-links.md#lockout) and [Two-factor authentication](two-factor-authentication.md#lockout)). | Yes |
 
 The package never mails an address it doesn't know: a code request or reset request for an unknown address sends nothing and answers the same as a known one.
 

@@ -237,7 +237,7 @@ final class AuthenticationOperations
 
         return new OperationSchema(
             summary: 'Pass the two-factor challenge',
-            description: 'Send a code from the authenticator app ("code") or a recovery code ("recovery_code"). A challenge works once. A recovery code never trusts the device for longer ("remember_device").',
+            description: 'Send a code from the authenticator app ("code") or a recovery code ("recovery_code"). A challenge works once. A recovery code never trusts the device for longer ("remember_device"). After too many wrong codes in a row (codes and recovery codes together), the challenge answers 429 with Retry-After for every code until the lock ends.',
             requestBody: $this->object([
                 'code' => new StringType,
                 'recovery_code' => new StringType,

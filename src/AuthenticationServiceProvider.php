@@ -25,10 +25,13 @@ use Igne\Auth\Http\Middleware\ConcealPasswordResetOutcome;
 use Igne\Auth\Http\Middleware\EnsureIdentityConfirmed;
 use Igne\Auth\Http\Middleware\EnsurePasswordAuthenticatable;
 use Igne\Auth\Http\Requests\LoginRequest;
+use Igne\Auth\Http\Requests\TwoFactorLoginRequest;
 use Igne\Auth\Http\Responses\LoginResponse;
 use Igne\Auth\Http\Responses\LogoutResponse;
 use Igne\Auth\Http\Responses\RecordIdentityConfirmation;
 use Igne\Auth\Http\Responses\TwoFactorLoginResponse;
+use Igne\Auth\Lockout\Listeners\RecordTwoFactorFailure;
+use Igne\Auth\Lockout\Listeners\ResetTwoFactorLockout;
 use Igne\Auth\Lockout\Listeners\SendLockoutNotification;
 use Igne\Auth\MagicLinks\Http\Responses\MagicLinkRequestedResponse;
 use Igne\Auth\Nova\NovaIntegration;
@@ -84,9 +87,11 @@ use Laravel\Fortify\Events\PasswordUpdatedViaController;
 use Laravel\Fortify\Events\RecoveryCodeReplaced;
 use Laravel\Fortify\Events\TwoFactorAuthenticationConfirmed;
 use Laravel\Fortify\Events\TwoFactorAuthenticationDisabled;
+use Laravel\Fortify\Events\TwoFactorAuthenticationFailed;
 use Laravel\Fortify\Events\ValidTwoFactorAuthenticationCodeProvided;
 use Laravel\Fortify\Fortify;
 use Laravel\Fortify\Http\Requests\LoginRequest as FortifyLoginRequest;
+use Laravel\Fortify\Http\Requests\TwoFactorLoginRequest as FortifyTwoFactorLoginRequest;
 use Laravel\Nova\NovaCoreServiceProvider;
 use Laravel\Sanctum\PersonalAccessToken;
 use Laravel\Sanctum\Sanctum;
@@ -202,6 +207,7 @@ final class AuthenticationServiceProvider extends ServiceProvider
         Fortify::redirectUserForTwoFactorAuthenticationUsing(RedirectIfTwoFactorAuthenticatable::class);
 
         $this->app->bind(FortifyLoginRequest::class, LoginRequest::class);
+        $this->app->bind(FortifyTwoFactorLoginRequest::class, TwoFactorLoginRequest::class);
         $this->app->scoped(LoginResponseContract::class, LoginResponse::class);
         $this->app->scoped(LogoutResponseContract::class, LogoutResponse::class);
         $this->app->scoped(TwoFactorLoginResponseContract::class, TwoFactorLoginResponse::class);
@@ -229,11 +235,15 @@ final class AuthenticationServiceProvider extends ServiceProvider
     }
 
     /**
-     * Tell users when a method locks for their account.
+     * Count wrong two-factor codes towards the lockout and tell users when a
+     * method locks for their account.
      */
     private function configureLockout(): void
     {
-        $this->app->make(Dispatcher::class)->listen(AuthenticationMethodLockedOut::class, SendLockoutNotification::class);
+        $events = $this->app->make(Dispatcher::class);
+        $events->listen(AuthenticationMethodLockedOut::class, SendLockoutNotification::class);
+        $events->listen(TwoFactorAuthenticationFailed::class, RecordTwoFactorFailure::class);
+        $events->listen(ValidTwoFactorAuthenticationCodeProvided::class, ResetTwoFactorLockout::class);
     }
 
     /**
