@@ -28,7 +28,8 @@ describe('session mode', function (): void {
         $this->assertGuest('web');
     });
 
-    it('locks the login out with 429 after five failed attempts', function (): void {
+    it('locks the login out with 429 after five failed attempts', function (?string $fortifyLoginLimiter): void {
+        config()->set('fortify.limiters.login', $fortifyLoginLimiter);
         Event::fake([Lockout::class]);
         $user = User::factory()->create();
 
@@ -37,9 +38,24 @@ describe('session mode', function (): void {
         }
         $response = $this->fromSpa()->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'password']);
 
-        $response->assertTooManyRequests()->assertMatchesOpenApi('authentication.login');
+        $response->assertTooManyRequests()->assertHeader('Retry-After')->assertMatchesOpenApi('authentication.login');
         Event::assertDispatchedTimes(Lockout::class, 1);
         $this->assertGuest('web');
+    })->with([
+        'Fortify\'s published config' => 'login',
+        'no Fortify login limiter' => null,
+    ]);
+
+    it('limits the login per email address, not per IP address alone', function (): void {
+        $user = User::factory()->create();
+        $otherUser = User::factory()->create();
+
+        foreach (range(1, 5) as $attempt) {
+            $this->fromSpa()->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'wrong'])->assertUnprocessable();
+        }
+        $response = $this->fromSpa()->postJson('/api/auth/login', ['email' => $otherUser->email, 'password' => 'password']);
+
+        $response->assertOk()->assertMatchesOpenApi('authentication.login');
     });
 
     it('invalidates the session on logout', function (): void {
