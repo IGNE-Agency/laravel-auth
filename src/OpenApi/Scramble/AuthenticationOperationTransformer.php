@@ -149,7 +149,7 @@ final class AuthenticationOperationTransformer implements OperationTransformer
             $has('auth:*') ? $schemas->unauthenticated() : null,
             $forbiddenCodes === [] ? null : $schemas->forbidden($forbiddenCodes),
             $definition->validatesInput ? $schemas->validationError() : null,
-            $has('password.confirm*') ? $schemas->passwordConfirmationRequired() : null,
+            $has('authentication.confirmed*') ? $schemas->identityConfirmationRequired() : null,
             ($definition->throttled ?? $has('throttle:*')) ? $schemas->tooManyRequests() : null,
         ]));
     }

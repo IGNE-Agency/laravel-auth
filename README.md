@@ -21,7 +21,7 @@ Fortify and Sanctum give the building blocks, not a finished login API. Without 
 | Two-factor authentication (TOTP), asked again per device | Off | Fortify's `twoFactorAuthentication` feature and `TwoFactorAuthenticatable` on the model. |
 | Required two-factor authentication: users must set it up before they can use the app | On, once two-factor authentication is on | `two_factor.required`, or override `requiresTwoFactorAuthentication()` per user. |
 | Trusted devices skip the challenge | For the session or access token; 30 days with "remember device" | `two_factor.device_trust` |
-| Identity confirmation for sensitive actions (`password.confirm`), with the strongest factor the user has | On | Fortify's `password.confirm` middleware on the routes that need it. |
+| Identity confirmation for sensitive actions (`authentication.confirmed`), with the strongest factor the user has; a login counts as one | On | The package's `authentication.confirmed` middleware on the routes that need it; the window is `auth.password_timeout`. |
 | Devices and sessions: users list and revoke their trusted devices, cookie sessions and access tokens | On | Devices need two-factor authentication; cookie sessions are only listed with the `database` session driver. |
 | Audit log of security events | On | `audit.enabled` |
 | Daily pruning of expired tokens, login codes, trusted devices and old audit entries | On | `schedule` |
