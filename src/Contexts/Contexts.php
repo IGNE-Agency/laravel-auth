@@ -6,6 +6,7 @@ namespace Igne\Auth\Contexts;
 
 use Closure;
 use Illuminate\Contracts\Config\Repository;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Routing\Route;
 use InvalidArgumentException;
 use LogicException;
@@ -127,7 +128,10 @@ final class Contexts
 
     /**
      * Check the contexts: a default one exists, names and prefixes are
-     * unique, and every guard and password broker they name exists.
+     * unique, every guard and password broker they name exists, a context's
+     * guards share one model, more than one model only comes with UUID or
+     * ULID keys, and contexts of different models don't share password reset
+     * tokens.
      *
      * @throws LogicException
      */
@@ -162,6 +166,91 @@ final class Contexts
                 throw new LogicException("The [{$context->name}] authentication context uses the [{$context->passwordBroker}] password broker, which is not defined.");
             }
         }
+
+        $this->validateModels();
+    }
+
+    /**
+     * @throws LogicException
+     */
+    private function validateModels(): void
+    {
+        $models = [];
+        $brokerTables = [];
+        $apiGuardsWithoutModel = [];
+
+        foreach ($this->all() as $context) {
+            $model = $this->modelOf($context->sessionGuard);
+            $apiModel = $this->modelOf($context->apiGuard);
+
+            if ($apiModel === null) {
+                $apiGuardsWithoutModel[] = $context->apiGuard;
+            } elseif ($apiModel !== $model) {
+                throw new LogicException("The [{$context->name}] authentication context's guards [{$context->sessionGuard}] and [{$context->apiGuard}] use different models.");
+            }
+
+            if ($model === null) {
+                continue;
+            }
+
+            $models[$model] = true;
+
+            if (! $context->configuresFortify) {
+                continue;
+            }
+
+            $broker = $context->passwordBroker ?? $this->config->get('fortify.passwords') ?? $this->config->get('auth.defaults.passwords');
+            $table = is_string($broker) ? $this->config->get("auth.passwords.{$broker}.table") : null;
+
+            if (! is_string($table)) {
+                continue;
+            }
+
+            $owner = $brokerTables[$table] ?? null;
+
+            if ($owner !== null && $owner['model'] !== $model) {
+                throw new LogicException("The [{$owner['context']}] and [{$context->name}] authentication contexts log in different models, so their password brokers can't share the [{$table}] table.");
+            }
+
+            $brokerTables[$table] = ['context' => $context->name, 'model' => $model];
+        }
+
+        if (count($models) < 2) {
+            return;
+        }
+
+        // Sanctum accepts the token of any model on a guard without a
+        // provider.
+        if ($apiGuardsWithoutModel !== []) {
+            throw new LogicException(sprintf(
+                'The authentication contexts log in more than one model, so every API guard needs a user provider, but [%s] has none.',
+                implode(', ', array_unique($apiGuardsWithoutModel)),
+            ));
+        }
+
+        foreach (array_keys($models) as $model) {
+            if ((new $model)->getKeyType() === 'int') {
+                throw new LogicException(sprintf(
+                    'The authentication contexts log in more than one model [%s], so every model needs UUID or ULID keys, but [%s] has integer keys.',
+                    implode(', ', array_keys($models)),
+                    $model,
+                ));
+            }
+        }
+    }
+
+    /**
+     * Get the Eloquent model a guard's user provider returns, or null for a
+     * provider without one.
+     *
+     * @return class-string<Model>|null
+     */
+    private function modelOf(string $guard): ?string
+    {
+        $provider = $this->config->get("auth.guards.{$guard}.provider");
+        $model = is_string($provider) ? $this->config->get("auth.providers.{$provider}.model") : null;
+
+        return is_string($model) && is_a($model, Model::class, true) ? $model : null;
     }
 
     /**
