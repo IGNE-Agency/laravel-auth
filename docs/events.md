@@ -40,6 +40,8 @@ The package's routes run Laravel's and Fortify's own code, so their events fire 
 | `Illuminate\Auth\Events\Failed` | A login attempt failed. |
 | `Illuminate\Auth\Events\Lockout` | Login was throttled. |
 | `Illuminate\Auth\Events\Logout` | A user logged out. For a token client it carries no user; listen to `AccessTokenRevoked` with reason `logout` for those. |
+| `Illuminate\Auth\Events\Registered` | A user signed up on `POST auth/register`. |
+| `Illuminate\Auth\Events\Verified` | A user verified their email address, with the link or by logging in with a magic link. |
 | `Illuminate\Auth\Events\PasswordResetLinkSent` | A password reset mail was sent. |
 | `Illuminate\Auth\Events\PasswordReset` | A user reset their password. |
 | `Laravel\Fortify\Events\PasswordUpdatedViaController` | A logged-in user changed their password. |

@@ -16,6 +16,7 @@ it('returns the authenticated user without a wrapper', function (): void {
         'confirmation_method' => 'password',
         'two_factor_enabled' => false,
         'two_factor_required' => false,
+        'email_verified' => true,
     ])->assertMatchesOpenApi('authentication.user');
 });
 
