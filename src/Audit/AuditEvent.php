@@ -32,4 +32,8 @@ enum AuditEvent: string
     case PasswordChanged = 'password.changed';
     case PasswordReset = 'password.reset';
     case PasswordResetRequested = 'password.reset_requested';
+    case EmailChangeRequested = 'email.change_requested';
+    case EmailChanged = 'email.changed';
+    case EmailChangeCancelled = 'email.change_cancelled';
+    case EmailChangeReverted = 'email.change_reverted';
 }

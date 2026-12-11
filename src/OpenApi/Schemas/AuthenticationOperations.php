@@ -65,6 +65,22 @@ final class AuthenticationOperations
                 validatesInput: true,
                 throttled: false,
             ),
+            'authentication.email-change.confirm' => new OperationSchema(
+                summary: 'Confirm a new email address',
+                description: '"token" is the token from the link in the mail to the new address. Changes the address and marks it verified; it logs no one in. A used, expired or replaced link answers 422 on "token", and so does an address another account took since the request.',
+                requestBody: $this->object(['token' => new StringType], required: ['token']),
+                responses: [$this->schemas->message(200, 'The email address was changed')],
+                validatesInput: true,
+                throttled: true,
+            ),
+            'authentication.email-change.revert' => new OperationSchema(
+                summary: 'Stop or undo an email change',
+                description: '"token" is the token from the "this wasn\'t me" link in the mail to the old address; it works for 7 days. Stops a change that waits for confirmation, or puts the old address back. Either way it logs the user out everywhere, emails a password user a reset link, and resets two-factor authentication that changed since the request. It logs no one in. A used or expired link answers 422 on "token", and so does an old address another account took since.',
+                requestBody: $this->object(['token' => new StringType], required: ['token']),
+                responses: [$this->schemas->message(200, 'The change was stopped or undone')],
+                validatesInput: true,
+                throttled: true,
+            ),
             'authentication.logout' => new OperationSchema(
                 summary: 'Log out',
                 responses: [$this->schemas->empty(204, 'Logged out')],
@@ -117,6 +133,14 @@ final class AuthenticationOperations
                 responses: [$this->schemas->empty(200, 'The password was changed')],
                 validatesInput: true,
                 errorCodes: [ErrorCode::PasswordUnavailable],
+            ),
+            'authentication.user-email.update' => new OperationSchema(
+                summary: 'Change the email address',
+                description: 'Needs a recent identity confirmation. Emails a confirmation link to the new address (POST /auth/email-change/confirm) and a "this wasn\'t me" link to the old one (POST /auth/email-change/revert); the address changes once the new one confirms. The answer is always 202 with the same body, also when another account uses the new address (which then gets no mail), so it never reveals whether an account exists. The current address answers 422.',
+                requestBody: $this->object(['email' => $this->email()]),
+                responses: [$this->schemas->message(202, 'The change was requested')],
+                validatesInput: true,
+                throttled: true,
             ),
             'authentication.password.confirm.store' => new OperationSchema(
                 summary: 'Confirm the password',

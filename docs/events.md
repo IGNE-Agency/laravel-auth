@@ -15,6 +15,10 @@ All live in `Igne\Auth\Events`, are final and carry read-only public properties.
 | `SessionRevoked` | A cookie session of a user was revoked (only with the `database` session driver). | `user`, `sessionHash` (SHA-256 of the session id), `reason` |
 | `DeviceTrusted` | A user passed the two-factor challenge or confirmed their setup, so their device is trusted. | `user`, `deviceId` (null when only the cookie session is trusted), `remembered`, `expiresAt` |
 | `DeviceTrustRevoked` | A trusted device was revoked. | `user`, `deviceId`, `reason` |
+| `EmailChangeRequested` | A change of a user's email address was requested. | `user`, `newEmail`, `requestedBy` (the admin, or null when the user asked) |
+| `EmailChanged` | The new address confirmed the change. | `user`, `oldEmail`, `newEmail` |
+| `EmailChangeCancelled` | A "this wasn't me" link stopped a change before the new address confirmed it. | `user` |
+| `EmailChangeReverted` | A "this wasn't me" link put the old address back. | `user`, `restoredEmail`, `revertedEmail` |
 | `TwoFactorAuthenticationReset` | The two-factor authentication of a user was reset from the console or the Nova action. | `user`, `resetBy` (null from the console), `resetAt` |
 
 The `reason` tells what caused a revocation:
@@ -27,6 +31,7 @@ The `reason` tells what caused a revocation:
 | `two_factor_disabled` | | | The user disabled two-factor authentication. |
 | `password_updated` | The user changed their password; every token but the one they changed it with ends. | The same, for every cookie session but the current one. | The same, for every device but the current one. |
 | `password_reset` | The user reset their password, which ends every token. | The same, for every cookie session. | The same, for every device. |
+| `email_change_reverted` | The user used a "this wasn't me" link, which ends every token. | The same, for every cookie session. | The same, for every device. |
 
 Trust that ends with its session or access token (when that is logged out, revoked or expires) fires no `DeviceTrustRevoked`; listen to the token or session event instead. Credentials never appear in an event: sessions are identified by a hash, and a magic link event doesn't hold the code.
 

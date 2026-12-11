@@ -65,6 +65,7 @@ abstract class TestCase extends Orchestra
             // Every feature is on, so the OpenAPI document covers every route.
             $config->set('authentication.contexts.default.features.registration', true);
             $config->set('authentication.contexts.default.features.email_verification', true);
+            $config->set('authentication.contexts.default.features.email_change', true);
             $config->set('cache.default', 'array');
             $config->set('database.default', 'testing');
             $config->set('database.connections.testing', [
