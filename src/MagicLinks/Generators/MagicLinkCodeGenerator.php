@@ -6,7 +6,7 @@ namespace Igne\Auth\MagicLinks\Generators;
 
 /**
  * Generates the plain text of emailed codes. Swap it in
- * "authentication.features.magic_link.code.generator".
+ * a context's "magic_link.code.generator" option.
  */
 interface MagicLinkCodeGenerator
 {

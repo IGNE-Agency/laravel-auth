@@ -24,7 +24,7 @@ With the default prefix `api`:
 | GET | `user/sessions` | `authentication.sessions.index` |
 | DELETE | `user/sessions/{session}`, `user/sessions` | `authentication.sessions.destroy`, `.destroy-others` |
 
-The password routes follow Fortify's `resetPasswords` and `updatePasswords` features, and the two-factor and device routes its `twoFactorAuthentication` feature. The password reset and change routes run thin subclasses of Fortify's controllers that validate the input with `ResetPasswordRequest` and `UpdatePasswordRequest` first; the strength of a new password comes from the app's `Password::defaults()`.
+The routes above are the default context's. Every other [context](contexts.md) gets the same routes under its own prefix, named `authentication.{context}.*`. A route exists only when its context offers its feature: the magic link and confirmation code routes `magic_link`, the password routes `password_reset` and `password_update`, the two-factor setup and device routes `two_factor`, and the session routes `sessions`. The two-factor challenge is always there, since a user who set two-factor authentication up is challenged in every context. The password reset and change routes run thin subclasses of Fortify's controllers that validate the input with `ResetPasswordRequest` and `UpdatePasswordRequest` first; the strength of a new password comes from the app's `Password::defaults()`.
 
 The package throttles its own routes with its own named limiters, whatever Fortify's `limiters` config says:
 
@@ -40,4 +40,4 @@ The package throttles its own routes with its own named limiters, whatever Forti
 
 A throttled request answers 429 with a `Retry-After` header. An app redefines a limiter with `RateLimiter::for()` in its own provider, which boots after the package's.
 
-Protected routes of the app belong in the `web` or `api` middleware group, so the two-factor enforcement applies to them. Exempt a route only deliberately, through `features.two_factor.except` or `features.two_factor.except_setup`, `TwoFactorEnforcement::except()` or `exceptSetup()`, or `->withoutMiddleware(EnsureTwoFactorAuthenticated::class)`.
+Protected routes of the app belong in the `web` or `api` middleware group, so the two-factor enforcement applies to them. Exempt a route only deliberately, through `contexts.default.features.two_factor.except` or `contexts.default.features.two_factor.except_setup`, `TwoFactorEnforcement::except()` or `exceptSetup()`, or `->withoutMiddleware(EnsureTwoFactorAuthenticated::class)`.

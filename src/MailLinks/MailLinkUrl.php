@@ -4,24 +4,24 @@ declare(strict_types=1);
 
 namespace Igne\Auth\MailLinks;
 
+use Igne\Auth\Contexts\Contexts;
 use Igne\Auth\Feature;
-use Illuminate\Contracts\Config\Repository;
 use LogicException;
 use SensitiveParameter;
 
 /**
- * Builds the link a mail of a feature offers, from
- * "authentication.mail_links.{feature}.url". The frontend page it opens
+ * Builds the link a mail of a feature offers, from the current context's
+ * "mail_links.{feature}.url". The frontend page it opens
  * finishes the flow with a POST; following the link never changes anything
  * by itself.
  */
 final class MailLinkUrl
 {
-    public function __construct(private readonly Repository $config) {}
+    public function __construct(private readonly Contexts $contexts) {}
 
     /**
-     * Get the link with the placeholders that
-     * "authentication.mail_links.{feature}.placeholders" lists filled in, or
+     * Get the link with the placeholders that the context's
+     * "mail_links.{feature}.placeholders" lists filled in, or
      * null when the feature has no link URL.
      *
      * @param  array<string, string>  $values  the values the feature offers, by placeholder name
@@ -30,20 +30,22 @@ final class MailLinkUrl
      */
     public function for(Feature $feature, #[SensitiveParameter] array $values): ?string
     {
-        $url = $this->config->get("authentication.mail_links.{$feature->value}.url");
+        $context = $this->contexts->current();
+        $url = $context->mailLink($feature, 'url');
 
         if (! is_string($url) || $url === '') {
             return null;
         }
 
-        $placeholders = $this->config->get("authentication.mail_links.{$feature->value}.placeholders", array_keys($values));
+        $placeholders = $context->mailLink($feature, 'placeholders', array_keys($values));
         $replacements = [];
 
         foreach (is_array($placeholders) ? $placeholders : [] as $placeholder) {
             if (! is_string($placeholder) || ! array_key_exists($placeholder, $values)) {
                 throw new LogicException(sprintf(
-                    'The [authentication.mail_links.%s.placeholders] setting lists [%s], but the feature only offers [%s].',
+                    'The [mail_links.%s.placeholders] setting of the [%s] context lists [%s], but the feature only offers [%s].',
                     $feature->value,
+                    $context->name,
                     is_scalar($placeholder) ? (string) $placeholder : get_debug_type($placeholder),
                     implode(', ', array_keys($values)),
                 ));

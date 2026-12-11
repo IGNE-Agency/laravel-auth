@@ -183,7 +183,7 @@ describe('trusted devices', function (): void {
 
     it('extends the expiry on use with "extend_on_use", up to 365 days after the verification', function (int $verifiedDaysAgo, int $expectedDaysLeft): void {
         $this->freezeSecond();
-        config(['authentication.features.two_factor.device_trust.extend_on_use' => true]);
+        config(['authentication.contexts.default.features.two_factor.device_trust.extend_on_use' => true]);
         $user = User::factory()->withTwoFactorAuthentication()->create();
         $device = TrustedDevice::factory()->for($user, 'authenticatable')->withSecret('device-secret')->create([
             'verified_at' => now()->subDays($verifiedDaysAgo),

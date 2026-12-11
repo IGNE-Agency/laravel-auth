@@ -11,11 +11,11 @@ Only a few screens are always needed. The rest belong to a feature, and an app b
 | Feature | Turned on by | Default |
 |---|---|---|
 | Magic links | `MagicLinkAuthenticatable` (with the `AuthenticatesWithMagicLink` trait) on the user model. See [Magic links](magic-links.md). | Off |
-| The link in the magic link mail | `mail_links.magic_link.url` (`AUTH_MAGIC_LINK_URL`), on top of magic links. | Off |
-| Two-factor authentication | Fortify's `twoFactorAuthentication` feature in `config/fortify.php`, and `TwoFactorAuthenticatable` on the user model. See [Two-factor authentication](two-factor-authentication.md). | Off until the model implements the contract; Fortify's published config has the feature on |
-| Required two-factor authentication | `features.two_factor.required`, on top of two-factor authentication. | On once two-factor authentication is on |
-| Password reset | Fortify's `resetPasswords` feature in `config/fortify.php`. | On in Fortify's published config |
-| Password change | Fortify's `updatePasswords` feature in `config/fortify.php`. | On in Fortify's published config |
+| The link in the magic link mail | `contexts.default.mail_links.magic_link.url` (`AUTH_MAGIC_LINK_URL`), on top of magic links. | Off |
+| Two-factor authentication | `TwoFactorAuthenticatable` on the user model, and the context's `two_factor` feature for the setup screens. See [Two-factor authentication](two-factor-authentication.md). | Off until the model implements the contract; the default context offers the feature |
+| Required two-factor authentication | `contexts.default.features.two_factor.required`, on top of two-factor authentication. | On once two-factor authentication is on |
+| Password reset | The context's `password_reset` feature. | On in the default context |
+| Password change | The context's `password_update` feature. | On in the default context |
 
 | Screen | Needed | Endpoints |
 |---|---|---|
@@ -23,7 +23,7 @@ Only a few screens are always needed. The rest belong to a feature, and an app b
 | [Confirm identity](#confirm-identity) (dialog) | Always | `POST user/confirm-password`, `POST user/confirm-password/code` |
 | [Security settings](#security-settings) | Always, with sections per feature | `user/sessions`, plus the endpoints of its feature sections |
 | [Request a magic link](#request-a-magic-link) | With magic links | `POST auth/magic-link` |
-| [Enter the emailed code](#enter-the-emailed-code) | With magic links; it is also where the mail's link lands when `mail_links.magic_link.url` is set | `POST auth/login` |
+| [Enter the emailed code](#enter-the-emailed-code) | With magic links; it is also where the mail's link lands when `contexts.default.mail_links.magic_link.url` is set | `POST auth/login` |
 | [Two-factor challenge](#two-factor-challenge) | With two-factor authentication | `POST auth/two-factor-challenge` |
 | [Two-factor setup](#two-factor-setup) | With two-factor authentication; right after login only when it is required | `user/two-factor-*`, `user/confirmed-two-factor-authentication` |
 | [Step-up challenge](#step-up-challenge) (dialog) | With two-factor authentication | `POST auth/two-factor-challenge` |
@@ -98,7 +98,7 @@ Field: email. Flow: [Log in with an emailed code](frontend.md#log-in-with-an-ema
 Fields: email (prefilled from the previous screen), code. It posts the code as the `password` of `POST auth/login`, so its answers are the login's, including the two-factor challenge.
 
 - Offer "Send a new code", back to the request screen.
-- When the backend sets `mail_links.magic_link.url`, this screen is also where the mail's link lands, with `email` and `code` in the URL. Prefill both and let the user press the button; don't post on page load. Mail scanners open links in mails, and an automatic post would use up the code's attempts before the user does.
+- When the backend sets `contexts.default.mail_links.magic_link.url`, this screen is also where the mail's link lands, with `email` and `code` in the URL. Prefill both and let the user press the button; don't post on page load. Mail scanners open links in mails, and an automatic post would use up the code's attempts before the user does.
 
 ## Two-factor challenge
 
@@ -117,7 +117,7 @@ Field: email. Flow: [Forgot and reset password](frontend.md#forgot-and-reset-pas
 
 ## Reset password
 
-Opened from the reset mail's link, at the URL the backend sets in `mail_links.password_reset.url` (`AUTH_PASSWORD_RESET_URL`), with `token` and `email` in the query string. Fields: new password, confirmation; the token and email come from the URL.
+Opened from the reset mail's link, at the URL the backend sets in `contexts.default.mail_links.password_reset.url` (`AUTH_PASSWORD_RESET_URL`), with `token` and `email` in the query string. Fields: new password, confirmation; the token and email come from the URL.
 
 - 422 `errors.email` means the link is invalid or expired: offer "Request a new link".
 - 422 `errors.password` lists the password rules that failed; show them next to the field.

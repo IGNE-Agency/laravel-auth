@@ -27,7 +27,7 @@ Ask the backend team for:
 | Which mode your client uses | Session mode (cookies) for a browser SPA on the same site, token mode for everything else. See [Choose a mode](#choose-a-mode). |
 | For session mode: your SPA's host and port registered as a stateful domain | Without it, the API treats your SPA as a token client. |
 | The frontend URLs the mails link to | The password reset mail and the magic link mail link to pages in your app (see [Forgot and reset password](#forgot-and-reset-password) and [Log in with an emailed code](#log-in-with-an-emailed-code)). |
-| Access to the API docs, and whether two-factor authentication is required | See [See the endpoints and schemas](#see-the-endpoints-and-schemas). With `features.two_factor.required`, every user must set up 2FA before they can use the app. |
+| Access to the API docs, and whether two-factor authentication is required | See [See the endpoints and schemas](#see-the-endpoints-and-schemas). With `contexts.default.features.two_factor.required`, every user must set up 2FA before they can use the app. |
 
 ## See the endpoints and schemas
 
@@ -207,7 +207,7 @@ Some users have no password and log in with a one-time code from their email:
 1. `POST /auth/magic-link` with `{ "email": "…" }`. It always answers 202 with the same message, also for unknown addresses and when rate-limited, so your screen must not say whether the account exists. Show something like "If the address is known, we sent a code".
 2. The user types the code. Post it as the password: `POST /auth/login` with `{ "email": "…", "password": "<code>" }`. The answers are the same as a password login, including the two-factor challenge.
 
-A code expires (ten minutes by default), works once and allows a few wrong attempts. When the backend sets `mail_links.magic_link.url`, the mail also links to a page in your app with the email and the code in the URL (e.g. `https://app.example.com/login/code?email={email}&code={code}`); that page posts them to `POST /auth/login`.
+A code expires (ten minutes by default), works once and allows a few wrong attempts. When the backend sets `contexts.default.mail_links.magic_link.url`, the mail also links to a page in your app with the email and the code in the URL (e.g. `https://app.example.com/login/code?email={email}&code={code}`); that page posts them to `POST /auth/login`.
 
 Whether a user logs in with a password or a code is decided by the backend. A screen that asks for a password can also accept a code; offer "Email me a code" as the alternative.
 

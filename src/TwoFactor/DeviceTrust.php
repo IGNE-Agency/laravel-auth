@@ -6,8 +6,10 @@ namespace Igne\Auth\TwoFactor;
 
 use Carbon\CarbonInterface;
 use DateTimeInterface;
+use Igne\Auth\Contexts\Contexts;
 use Igne\Auth\Events\DeviceTrusted;
 use Igne\Auth\Events\DeviceTrustRevoked;
+use Igne\Auth\Feature;
 use Igne\Auth\Http\DeviceName;
 use Igne\Auth\Tokens\Contracts\IssuesAccessTokens;
 use Igne\Auth\TwoFactor\Contracts\TwoFactorAuthenticatable;
@@ -60,6 +62,7 @@ final class DeviceTrust
         private readonly CookieJar $cookies,
         private readonly IssuesAccessTokens $tokens,
         private readonly Dispatcher $events,
+        private readonly Contexts $contexts,
     ) {}
 
     /**
@@ -242,7 +245,10 @@ final class DeviceTrust
      */
     public function lifetime(): DeviceTrustLifetime
     {
-        return DeviceTrustLifetime::fromConfig($this->config);
+        return DeviceTrustLifetime::fromConfig(
+            $this->config,
+            $this->contexts->current()->booleanOption(Feature::TwoFactor, 'device_trust.extend_on_use', false),
+        );
     }
 
     /**
@@ -403,7 +409,7 @@ final class DeviceTrust
      */
     private function model(): string
     {
-        $model = $this->config->string('authentication.features.two_factor.model', TrustedDevice::class);
+        $model = $this->contexts->current()->stringOption(Feature::TwoFactor, 'model', TrustedDevice::class);
 
         if (! is_a($model, TrustedDevice::class, true)) {
             throw new LogicException("The trusted device model [{$model}] must extend [".TrustedDevice::class.'].');
@@ -414,11 +420,11 @@ final class DeviceTrust
 
     private function cookieName(): string
     {
-        return $this->config->string('authentication.features.two_factor.device_trust.cookie', 'two_factor_device');
+        return $this->contexts->current()->stringOption(Feature::TwoFactor, 'device_trust.cookie', 'two_factor_device');
     }
 
     private function headerName(): string
     {
-        return $this->config->string('authentication.features.two_factor.device_trust.header', 'X-Two-Factor-Device');
+        return $this->contexts->current()->stringOption(Feature::TwoFactor, 'device_trust.header', 'X-Two-Factor-Device');
     }
 }

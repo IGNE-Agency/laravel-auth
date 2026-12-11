@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace Igne\Auth\Authentication;
 
 use Igne\Auth\Authentication\Contracts\PasswordAuthenticatable;
+use Igne\Auth\Contexts\Contexts;
+use Igne\Auth\Feature;
 use Igne\Auth\MagicLinks\Actions\ConsumeMagicLinkAction;
 use Igne\Auth\MagicLinks\ConsumeMagicLinkResult;
 use Igne\Auth\MagicLinks\Contracts\MagicLinkAuthenticatable;
 use Igne\Auth\MagicLinks\MagicLinkPurpose;
 use Igne\Auth\TwoFactor\Contracts\TwoFactorAuthenticatable;
-use Illuminate\Config\Repository;
 use Illuminate\Contracts\Container\Container;
 use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
 use Laravel\Fortify\Fortify;
@@ -24,15 +25,16 @@ use SensitiveParameter;
  *
  * The user confirms with the strongest factor they have, sent in the
  * "password" field: their password, else a code from their authenticator app
- * when they have two-factor authentication, else an emailed confirmation code.
+ * when they have two-factor authentication, else an emailed confirmation code
+ * when the current context offers magic links.
  */
 final class ConfirmIdentity
 {
     public function __construct(
         private readonly UserProviderResolver $users,
-        private readonly Repository $config,
         private readonly Container $container,
         private readonly TwoFactorAuthenticationProvider $twoFactor,
+        private readonly Contexts $contexts,
     ) {}
 
     public function __invoke(mixed $user, #[SensitiveParameter] ?string $password = null): bool
@@ -63,7 +65,7 @@ final class ConfirmIdentity
             return AuthenticationMethod::Totp;
         }
 
-        if ($user instanceof MagicLinkAuthenticatable && $user->canAuthenticateWithMagicLink()) {
+        if ($user instanceof MagicLinkAuthenticatable && $user->canAuthenticateWithMagicLink() && $this->contexts->current()->hasFeature(Feature::MagicLink)) {
             return AuthenticationMethod::MagicLink;
         }
 
@@ -89,7 +91,7 @@ final class ConfirmIdentity
 
     private function consumeConfirmationCode(MagicLinkAuthenticatable $user, #[SensitiveParameter] string $code): bool
     {
-        $actionClass = $this->config->string('authentication.features.magic_link.actions.consume_magic_link');
+        $actionClass = $this->contexts->current()->stringOption(Feature::MagicLink, 'actions.consume_magic_link', ConsumeMagicLinkAction::class);
         $action = $this->container->make($actionClass);
 
         if (! $action instanceof ConsumeMagicLinkAction) {

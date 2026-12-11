@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Igne\Auth;
 
+use Closure;
 use Dedoc\Scramble\Scramble;
 use Igne\Auth\Audit\Listeners\AuditEventSubscriber;
 use Igne\Auth\Audit\Models\AuditLog;
@@ -11,6 +12,11 @@ use Igne\Auth\Authentication\Actions\ResetPassword;
 use Igne\Auth\Authentication\Actions\UpdatePassword;
 use Igne\Auth\Authentication\AuthenticateCredentials;
 use Igne\Auth\Authentication\ConfirmIdentity;
+use Igne\Auth\Contexts\Context;
+use Igne\Auth\Contexts\Contexts;
+use Igne\Auth\Contexts\ContextSwitch;
+use Igne\Auth\Contexts\Listeners\ResetContext;
+use Igne\Auth\Contexts\Listeners\SwitchContext;
 use Igne\Auth\Events\TwoFactorAuthenticationReset;
 use Igne\Auth\Http\Middleware\AcceptJson;
 use Igne\Auth\Http\Middleware\ConcealPasswordResetOutcome;
@@ -53,8 +59,10 @@ use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Foundation\CachesRoutes;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Foundation\Application as FoundationApplication;
+use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Events\RouteMatched;
 use Illuminate\Routing\Router;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Date;
@@ -104,6 +112,8 @@ final class AuthenticationServiceProvider extends ServiceProvider
             return $tokenIssuer;
         });
 
+        $this->app->singleton(Contexts::class);
+        $this->app->singleton(ContextSwitch::class);
         $this->app->scoped(HeaderSessionFactory::class);
         $this->app->scoped(DeviceTrust::class);
         $this->app->singleton(TwoFactorEnforcement::class);
@@ -114,6 +124,7 @@ final class AuthenticationServiceProvider extends ServiceProvider
         $this->configurePublishing();
         $this->loadTranslationsFrom(self::path('lang'), 'authentication');
 
+        $this->configureContexts();
         $this->configureFortify();
         $this->configureTokens();
         $this->configureTwoFactor();
@@ -145,6 +156,22 @@ final class AuthenticationServiceProvider extends ServiceProvider
         $this->publishesMigrations([
             self::path('database/migrations') => $this->app->databasePath('migrations'),
         ], 'authentication-migrations');
+    }
+
+    /**
+     * Switch Fortify, Sanctum and the session to the context of every matched
+     * route, put the config back after the request, and check the contexts
+     * once every provider (Nova's integration included) booted.
+     */
+    private function configureContexts(): void
+    {
+        $events = $this->app->make(Dispatcher::class);
+        $events->listen(RouteMatched::class, SwitchContext::class);
+        $events->listen(RequestHandled::class, ResetContext::class);
+
+        $this->app->booted(static function (Application $app): void {
+            $app->make(Contexts::class)->validate();
+        });
     }
 
     /**
@@ -225,16 +252,19 @@ final class AuthenticationServiceProvider extends ServiceProvider
         }
 
         $enforcement = $this->app->make(TwoFactorEnforcement::class);
-        $enforcement->except(
-            'authentication.login',
-            'authentication.logout',
-            'authentication.magic-link',
-            'authentication.two-factor.challenge',
-            'authentication.user',
-            'authentication.password.confirm.*',
-            'authentication.password.confirmation',
-        );
-        $enforcement->exceptSetup('authentication.two-factor.*');
+
+        foreach ($this->app->make(Contexts::class)->configured() as $context) {
+            $enforcement->except(...array_map($context->routeName(...), [
+                'login',
+                'logout',
+                'magic-link',
+                'two-factor.challenge',
+                'user',
+                'password.confirm.*',
+                'password.confirmation',
+            ]));
+            $enforcement->exceptSetup($context->routeName('two-factor.*'));
+        }
     }
 
     /**
@@ -297,7 +327,7 @@ final class AuthenticationServiceProvider extends ServiceProvider
             $username = $request->input(Fortify::username());
 
             return self::limit('login.per_email_and_ip')
-                ->by(hash('sha256', is_string($username) ? Str::lower(trim($username)) : '').'|'.$request->ip())
+                ->by(self::contextThrottleKey().hash('sha256', is_string($username) ? Str::lower(trim($username)) : '').'|'.$request->ip())
                 ->response(static function (Request $request, array $headers): never {
                     event(new Lockout($request));
 
@@ -313,8 +343,8 @@ final class AuthenticationServiceProvider extends ServiceProvider
             $email = $request->input(Fortify::email());
 
             return [
-                self::limit('password_reset.per_ip')->by('ip:'.$request->ip()),
-                self::limit('password_reset.per_email')->by('email:'.(is_string($email) ? Str::lower($email) : '')),
+                self::limit('password_reset.per_ip')->by(self::contextThrottleKey().'ip:'.$request->ip()),
+                self::limit('password_reset.per_email')->by(self::contextThrottleKey().'email:'.(is_string($email) ? Str::lower($email) : '')),
             ];
         });
 
@@ -325,9 +355,9 @@ final class AuthenticationServiceProvider extends ServiceProvider
             $concealedResponse = static fn (Request $request): Response => (new MagicLinkRequestedResponse)->toResponse($request);
 
             return [
-                self::limit('magic_link.requests_per_ip')->by('ip:'.$request->ip())->response($concealedResponse),
+                self::limit('magic_link.requests_per_ip')->by(self::contextThrottleKey().'ip:'.$request->ip())->response($concealedResponse),
                 self::limit('magic_link.requests_per_email')
-                    ->by('email:'.(is_string($username) ? Str::lower(trim($username)) : ''))
+                    ->by(self::contextThrottleKey().'email:'.(is_string($username) ? Str::lower(trim($username)) : ''))
                     ->response($concealedResponse),
             ];
         });
@@ -337,7 +367,7 @@ final class AuthenticationServiceProvider extends ServiceProvider
         RateLimiter::for('authentication-two-factor', static function (Request $request): Limit {
             $challengedUserId = $request->hasSession() ? $request->session()->get('login.id') : null;
 
-            return self::limit('two_factor.per_challenge')->by(is_scalar($challengedUserId) ? 'user:'.$challengedUserId : 'ip:'.$request->ip());
+            return self::limit('two_factor.per_challenge')->by(self::contextThrottleKey().(is_scalar($challengedUserId) ? 'user:'.$challengedUserId : 'ip:'.$request->ip()));
         });
 
         RateLimiter::for('authentication-confirmation-code', static function (Request $request): array {
@@ -345,8 +375,8 @@ final class AuthenticationServiceProvider extends ServiceProvider
             $userId = $user instanceof Authenticatable ? $user->getAuthIdentifier() : null;
 
             return [
-                self::limit('confirmation_code.requests_per_ip')->by('ip:'.$request->ip()),
-                self::limit('confirmation_code.requests_per_user')->by('user:'.(is_scalar($userId) ? (string) $userId : '')),
+                self::limit('confirmation_code.requests_per_ip')->by(self::contextThrottleKey().'ip:'.$request->ip()),
+                self::limit('confirmation_code.requests_per_user')->by(self::contextThrottleKey().'user:'.(is_scalar($userId) ? (string) $userId : '')),
             ];
         });
     }
@@ -358,7 +388,16 @@ final class AuthenticationServiceProvider extends ServiceProvider
     {
         $userId = $request->user()?->getAuthIdentifier();
 
-        return is_scalar($userId) ? 'user:'.$userId : 'ip:'.$request->ip();
+        return self::contextThrottleKey().(is_scalar($userId) ? 'user:'.$userId : 'ip:'.$request->ip());
+    }
+
+    /**
+     * Start a limit's key with the current context, so the contexts count
+     * apart.
+     */
+    private static function contextThrottleKey(): string
+    {
+        return Container::getInstance()->make(Contexts::class)->current()->name.'|';
     }
 
     /**
@@ -378,11 +417,17 @@ final class AuthenticationServiceProvider extends ServiceProvider
             return;
         }
 
-        $middleware = config()->array('authentication.routes.middleware', []);
+        /** @var Closure(Context): void $routes */
+        $routes = require self::path('routes/authentication.php');
 
-        Route::prefix(config()->string('authentication.routes.prefix'))
-            ->middleware([AcceptJson::class, ...$middleware])
-            ->group(self::path('routes/authentication.php'));
+        foreach ($this->app->make(Contexts::class)->configured() as $context) {
+            Route::group([
+                'prefix' => $context->prefix,
+                'middleware' => [AcceptJson::class, ...$context->middleware],
+                'as' => $context->routeNamePrefix(),
+                Contexts::ROUTE_ACTION => $context->name,
+            ], static fn () => $routes($context));
+        }
     }
 
     private function configureCommands(): void
@@ -400,11 +445,13 @@ final class AuthenticationServiceProvider extends ServiceProvider
             }
 
             $schedule->command('sanctum:prune-expired', ['--hours' => config()->integer('authentication.expiration.access_token.prune_after_hours', 24)])->daily();
-            $schedule->command('model:prune', ['--model' => [
-                config()->string('authentication.features.magic_link.model', MagicLink::class),
-                config()->string('authentication.features.two_factor.model', TrustedDevice::class),
+            $contexts = Container::getInstance()->make(Contexts::class)->all();
+
+            $schedule->command('model:prune', ['--model' => array_values(array_unique([
+                ...array_map(static fn (Context $context): string => $context->stringOption(Feature::MagicLink, 'model', MagicLink::class), $contexts),
+                ...array_map(static fn (Context $context): string => $context->stringOption(Feature::TwoFactor, 'model', TrustedDevice::class), $contexts),
                 config()->string('authentication.audit.model', AuditLog::class),
-            ]])->daily();
+            ]))])->daily();
         });
     }
 

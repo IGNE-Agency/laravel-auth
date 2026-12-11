@@ -22,16 +22,14 @@ return [
     | Routes
     |--------------------------------------------------------------------------
     |
-    | The package registers its own JSON routes and points them at Fortify's
-    | controllers. Every route also gets the AcceptJson middleware, so Fortify
-    | always answers with its JSON responses.
+    | The package registers its own JSON routes for every context and points
+    | them at Fortify's controllers. Every route also gets the AcceptJson
+    | middleware, so Fortify always answers with its JSON responses.
     |
     */
 
     'routes' => [
         'enabled' => true,
-        'prefix' => 'api',
-        'middleware' => ['api'],
     ],
 
     /*
@@ -48,10 +46,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Features
+    | Contexts
     |--------------------------------------------------------------------------
     |
-    | How each feature behaves, keyed by feature.
+    | The parts of the app users log in to, keyed by name. Each context gets
+    | its own routes under "prefix", with "middleware": the "default" context
+    | keeps the "authentication.*" route names, others get
+    | "authentication.{context}.*". On a context's routes Fortify logs in on
+    | "session_guard" and resets passwords with "password_broker" (null keeps
+    | Fortify's "passwords"), Sanctum checks the session of "session_guard",
+    | and "session_cookie" (null keeps "session.cookie") names the cookie.
+    | Nova is a context of its own, which the package adds when Nova is
+    | installed (see "nova" below).
+    |
+    | "features" lists the features a context offers, with their options; a
+    | feature that is false or left out is off. Other contexts start from the
+    | default context's options and override what they list.
     |
     | "magic_link": users that implement MagicLinkAuthenticatable log in with an
     | emailed one-time code instead of a password (POST /auth/magic-link sends
@@ -59,76 +69,106 @@ return [
     | a password confirm their identity with one. Only an HMAC of a code is
     | stored; a code takes "code.max_attempts" wrong attempts.
     |
-    | "two_factor": users that implement TwoFactorAuthenticatable get Fortify's
-    | TOTP two-factor authentication, asked again per device. With "required",
-    | users must set it up before they can use the app
-    | ("two_factor_setup_required"), and a logged-in user on a device that did
-    | not pass the challenge gets "two_factor_required" on every route in the
-    | "web" and "api" groups. A trusted device sends its device token back as
-    | the "device_trust.cookie" (session mode) or "device_trust.header" (token
+    | "two_factor": the routes that set up and manage TOTP two-factor
+    | authentication for users that implement TwoFactorAuthenticatable. Users
+    | who set it up always pass the challenge when they log in, also in a
+    | context without the feature. With "required", users must set it up
+    | before they can use the app ("two_factor_setup_required"), and a
+    | logged-in user on a device that did not pass the challenge gets
+    | "two_factor_required" on every route in the "web" and "api" groups.
+    | "confirm" and "confirm_password" are Fortify's options of the same
+    | name. A trusted device sends its device token back as the
+    | "device_trust.cookie" (session mode) or "device_trust.header" (token
     | mode); "device_trust.extend_on_use" extends its expiry on every use.
     | "except" lists route names or URI patterns that skip every check, and
     | "except_setup" those that only skip the setup check.
     |
-    */
-
-    'features' => [
-        'magic_link' => [
-            'code' => [
-                'length' => 6,
-                'generator' => NumericMagicLinkCodeGenerator::class,
-                'max_attempts' => 5,
-            ],
-            'only_one_active_per_user' => true,
-            'model' => MagicLink::class,
-            'notification' => MagicLinkNotification::class,
-            'actions' => [
-                'create_magic_link' => CreateMagicLinkAction::class,
-                'consume_magic_link' => ConsumeMagicLinkAction::class,
-            ],
-        ],
-        'two_factor' => [
-            'required' => true,
-            'device_trust' => [
-                'extend_on_use' => false,
-                'cookie' => 'two_factor_device',
-                'header' => 'X-Two-Factor-Device',
-            ],
-            'except' => [],
-            'except_setup' => [],
-            'reset_notification' => TwoFactorAuthenticationResetNotification::class,
-            'model' => TrustedDevice::class,
-        ],
-        'password_reset' => [
-            'notification' => ResetPasswordNotification::class,
-        ],
-    ],
-
-    /*
-    |--------------------------------------------------------------------------
-    | Mail links
-    |--------------------------------------------------------------------------
+    | "password_reset", "password_update" and "sessions": the routes that
+    | reset a forgotten password, change the password, and list and end
+    | sessions.
     |
-    | The frontend pages the mails link to, keyed by feature. The package
-    | fills in the "{name}" placeholders that "placeholders" lists; leave one
-    | out of the list to keep that value out of the URL. Without a "url", the
-    | magic link mail has no link and the reset mail links to Laravel's own
-    | "password.reset" route.
-    |
+    | "mail_links" holds the frontend pages the mails link to, keyed by
+    | feature. The package fills in the "{name}" placeholders that
+    | "placeholders" lists; leave one out of the list to keep that value out
+    | of the URL. Without a "url", the magic link mail has no link and the
+    | reset mail links to Laravel's own "password.reset" route.
     | "magic_link" offers "{email}" and "{code}"; "password_reset" offers
     | "{token}" and "{email}".
     |
     */
 
-    'mail_links' => [
-        'magic_link' => [
-            'url' => env('AUTH_MAGIC_LINK_URL'),
-            'placeholders' => ['email', 'code'],
+    'contexts' => [
+        'default' => [
+            'prefix' => 'api',
+            'middleware' => ['api'],
+            'session_guard' => 'web',
+            'api_guard' => 'sanctum',
+            'password_broker' => null,
+            'session_cookie' => null,
+            'features' => [
+                'magic_link' => [
+                    'code' => [
+                        'length' => 6,
+                        'generator' => NumericMagicLinkCodeGenerator::class,
+                        'max_attempts' => 5,
+                    ],
+                    'only_one_active_per_user' => true,
+                    'model' => MagicLink::class,
+                    'notification' => MagicLinkNotification::class,
+                    'actions' => [
+                        'create_magic_link' => CreateMagicLinkAction::class,
+                        'consume_magic_link' => ConsumeMagicLinkAction::class,
+                    ],
+                ],
+                'two_factor' => [
+                    'required' => true,
+                    'confirm' => true,
+                    'confirm_password' => true,
+                    'device_trust' => [
+                        'extend_on_use' => false,
+                        'cookie' => 'two_factor_device',
+                        'header' => 'X-Two-Factor-Device',
+                    ],
+                    'except' => [],
+                    'except_setup' => [],
+                    'reset_notification' => TwoFactorAuthenticationResetNotification::class,
+                    'model' => TrustedDevice::class,
+                ],
+                'password_reset' => [
+                    'notification' => ResetPasswordNotification::class,
+                ],
+                'password_update' => true,
+                'sessions' => true,
+            ],
+            'mail_links' => [
+                'magic_link' => [
+                    'url' => env('AUTH_MAGIC_LINK_URL'),
+                    'placeholders' => ['email', 'code'],
+                ],
+                'password_reset' => [
+                    'url' => env('AUTH_PASSWORD_RESET_URL'),
+                    'placeholders' => ['token', 'email'],
+                ],
+            ],
         ],
-        'password_reset' => [
-            'url' => env('AUTH_PASSWORD_RESET_URL'),
-            'placeholders' => ['token', 'email'],
-        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Nova
+    |--------------------------------------------------------------------------
+    |
+    | The Nova context, when Nova is installed. It offers the features Nova's
+    | own Fortify setup (Nova::fortify()) turns on, with the default
+    | context's options; "features" overrides those options and turns on
+    | "magic_link" or "sessions", which Fortify doesn't have. "mail_links"
+    | sets its mail links.
+    |
+    */
+
+    'nova' => [
+        'features' => [],
+        'mail_links' => [],
     ],
 
     /*

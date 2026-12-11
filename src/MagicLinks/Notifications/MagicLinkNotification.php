@@ -15,7 +15,7 @@ use SensitiveParameter;
 
 /**
  * The default mail with an emailed code. Apps send their own by setting
- * "authentication.features.magic_link.notification" to a notification with the same
+ * a context's "magic_link.notification" to a notification with the same
  * constructor.
  */
 class MagicLinkNotification extends Notification implements ShouldQueue

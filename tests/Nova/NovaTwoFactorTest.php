@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Igne\Auth\Contexts\Contexts;
+use Igne\Auth\Feature;
 use Igne\Auth\Tests\Fixtures\User;
 use Igne\Auth\TwoFactor\Notifications\TwoFactorAuthenticationResetNotification;
 use Illuminate\Http\Request;
@@ -15,7 +17,7 @@ use Laravel\Nova\Nova;
 use Symfony\Component\HttpFoundation\Response;
 
 beforeEach(function (): void {
-    config(['authentication.features.two_factor.required' => true]);
+    config(['authentication.contexts.default.features.two_factor.required' => true]);
     $this->admin = User::factory()->create();
     Gate::define('viewNova', fn (User $user): bool => $user->is($this->admin));
 });
@@ -112,7 +114,7 @@ describe('the two-factor panel of User Security', function (): void {
     });
 
     it('keeps Fortify\'s response for a user who does not require two-factor authentication', function (): void {
-        config(['authentication.features.two_factor.required' => false]);
+        config(['authentication.contexts.default.features.two_factor.required' => false]);
 
         $response = $this->postJson($this->novaUrl('/user-security/confirmed-two-factor-authentication'), ['code' => $this->twoFactorCode($this->admin->fresh())]);
 
@@ -231,4 +233,34 @@ describe('the reset action', function (): void {
         'a wrong password' => [['password' => 'wrong-password']],
         'no password' => [[]],
     ]);
+});
+
+describe('the Nova context', function (): void {
+    it('offers the features of Nova\'s own Fortify setup', function (): void {
+        $context = app(Contexts::class)->get('nova');
+
+        // Nova turns password resets on with its reset routes.
+        expect($context->hasFeature(Feature::TwoFactor))->toBeTrue()
+            ->and($context->hasFeature(Feature::PasswordUpdate))->toBeTrue()
+            ->and($context->hasFeature(Feature::PasswordReset))->toBeTrue()
+            ->and($context->hasFeature(Feature::Sessions))->toBeFalse()
+            ->and($context->hasFeature(Feature::MagicLink))->toBeFalse()
+            ->and($context->configuresFortify)->toBeFalse();
+    });
+
+    it('follows its own two-factor options on Nova\'s pages', function (): void {
+        config(['authentication.nova.features.two_factor.required' => false]);
+
+        $this->actingAs($this->admin)
+            ->get(route('nova.pages.index', ['resource' => 'users']))
+            ->assertOk();
+    });
+
+    it('leaves Fortify\'s config to Nova on Nova\'s routes', function (): void {
+        $appFeatures = config('fortify.features');
+
+        $this->postJson(route('nova.login'), ['email' => $this->admin->email, 'password' => 'password'])->assertOk();
+
+        expect(config('fortify.features'))->toBe($appFeatures);
+    });
 });
