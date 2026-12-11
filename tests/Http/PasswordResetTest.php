@@ -3,10 +3,17 @@
 declare(strict_types=1);
 
 use Igne\Auth\Authentication\Notifications\ResetPasswordNotification;
+use Igne\Auth\Events\AccessTokenRevoked;
+use Igne\Auth\Events\DeviceTrustRevoked;
+use Igne\Auth\Events\SessionRevoked;
 use Igne\Auth\Tests\Fixtures\User;
+use Igne\Auth\TwoFactor\Models\TrustedDevice;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 
 describe('forgot password', function (): void {
@@ -69,6 +76,31 @@ describe('reset password', function (): void {
 
         $response->assertOk()->assertExactJson(['message' => 'Your password has been reset.'])->assertMatchesOpenApi('authentication.password.update');
         expect(Hash::check('new-password', $user->fresh()->password))->toBeTrue();
+    });
+
+    it('logs the user out everywhere', function (): void {
+        Event::fake([AccessTokenRevoked::class, SessionRevoked::class, DeviceTrustRevoked::class]);
+        config(['session.driver' => 'database']);
+        $user = User::factory()->withTwoFactorAuthentication()->create(['remember_token' => 'old-remember-token']);
+        $token = $user->createToken('phone')->plainTextToken;
+        DB::table('sessions')->insert(['id' => Str::random(40), 'user_id' => $user->id, 'payload' => '', 'last_activity' => now()->getTimestamp()]);
+        TrustedDevice::factory()->for($user, 'authenticatable')->create();
+
+        $this->postJson('/api/auth/reset-password', [
+            'token' => Password::broker()->createToken($user),
+            'email' => $user->email,
+            'password' => 'new-password',
+            'password_confirmation' => 'new-password',
+        ])->assertOk()->assertMatchesOpenApi('authentication.password.update');
+
+        $this->forgetAuthenticatedUsers();
+        $this->withToken($token)->getJson('/api/user')->assertUnauthorized()->assertMatchesOpenApi('authentication.user');
+        expect(DB::table('sessions')->where('user_id', $user->id)->count())->toBe(0)
+            ->and($user->trustedDevices()->count())->toBe(0)
+            ->and($user->fresh()->getRememberToken())->not->toBe('old-remember-token');
+        Event::assertDispatched(AccessTokenRevoked::class, fn (AccessTokenRevoked $event): bool => $event->reason === 'password_reset');
+        Event::assertDispatched(SessionRevoked::class, fn (SessionRevoked $event): bool => $event->reason === 'password_reset');
+        Event::assertDispatched(DeviceTrustRevoked::class, fn (DeviceTrustRevoked $event): bool => $event->reason === 'password_reset');
     });
 
     it('rejects an invalid reset token with 422', function (): void {

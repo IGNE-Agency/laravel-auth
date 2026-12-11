@@ -136,7 +136,7 @@ final class ActiveSessions
      * Revoke every web session and access token of the user, except the one
      * the request comes from.
      */
-    public function revokeOthers(Request $request, Authenticatable $user): void
+    public function revokeOthers(Request $request, Authenticatable $user, string $reason = 'revoked'): void
     {
         $currentSessionHash = self::currentSessionHash($request);
         $currentTokenId = $this->tokens->currentTokenId($user);
@@ -144,11 +144,30 @@ final class ActiveSessions
         $this->webSessions($user)
             ->map(static fn (stdClass $row): string => self::sessionIdOf($row))
             ->reject(static fn (string $sessionId): bool => self::hashSessionId($sessionId) === $currentSessionHash)
-            ->each(fn (string $sessionId) => $this->deleteWebSession($user, $sessionId));
+            ->each(fn (string $sessionId) => $this->deleteWebSession($user, $sessionId, $reason));
 
         $this->tokens->list($user)
             ->reject(static fn (AccessToken $token): bool => $token->id === $currentTokenId)
-            ->each(fn (AccessToken $token): bool => $this->tokens->revoke($user, $token->id));
+            ->each(fn (AccessToken $token): bool => $this->tokens->revoke($user, $token->id, $reason));
+
+        $this->cycleRememberToken($user);
+    }
+
+    /**
+     * Revoke every web session and access token of the user, the one the
+     * request comes from too, so the user is logged out everywhere.
+     */
+    public function revokeAll(Authenticatable $user, string $reason): void
+    {
+        if ($this->config->get('session.driver') === 'database') {
+            $this->sessionTable()
+                ->where('user_id', $user->getAuthIdentifier())
+                ->get(['id'])
+                ->map(static fn (stdClass $row): string => self::sessionIdOf($row))
+                ->each(fn (string $sessionId) => $this->deleteWebSession($user, $sessionId, $reason));
+        }
+
+        $this->tokens->revokeAll($user, $reason);
 
         $this->cycleRememberToken($user);
     }
@@ -188,11 +207,11 @@ final class ActiveSessions
         return true;
     }
 
-    private function deleteWebSession(Authenticatable $user, string $sessionId): void
+    private function deleteWebSession(Authenticatable $user, string $sessionId, string $reason = 'revoked'): void
     {
         $this->sessionTable()->where('id', $sessionId)->delete();
 
-        $this->events->dispatch(new SessionRevoked($user, self::hashSessionId($sessionId)));
+        $this->events->dispatch(new SessionRevoked($user, self::hashSessionId($sessionId), $reason));
     }
 
     /**
