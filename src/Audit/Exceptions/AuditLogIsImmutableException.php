@@ -19,6 +19,6 @@ final class AuditLogIsImmutableException extends LogicException
 
     public static function forDelete(): self
     {
-        return new self('Audit log entries can\'t be deleted; old entries are pruned after "authentication.audit.prune_after_days".');
+        return new self('Audit log entries can\'t be deleted; old entries are pruned after "authentication.expiration.audit_log.prune_after_days".');
     }
 }

@@ -19,8 +19,8 @@ Fortify and Sanctum give the building blocks, not a finished login API. Without 
 | Password login | On for a model that implements `PasswordAuthenticatable` | Override `canAuthenticateWithPassword()` to narrow it. A user without a password can't use it. |
 | Magic links: an emailed one-time code instead of a password | Off | `MagicLinkAuthenticatable` on the model. Override `canAuthenticateWithMagicLink()` to narrow it, e.g. to users without a password. |
 | Two-factor authentication (TOTP), asked again per device | Off | Fortify's `twoFactorAuthentication` feature and `TwoFactorAuthenticatable` on the model. |
-| Required two-factor authentication: users must set it up before they can use the app | On, once two-factor authentication is on | `two_factor.required`, or override `requiresTwoFactorAuthentication()` per user. |
-| Trusted devices skip the challenge | For the session or access token; 30 days with "remember device" | `two_factor.device_trust` |
+| Required two-factor authentication: users must set it up before they can use the app | On, once two-factor authentication is on | `features.two_factor.required`, or override `requiresTwoFactorAuthentication()` per user. |
+| Trusted devices skip the challenge | For the session or access token; 30 days with "remember device" | `expiration.trusted_device` |
 | Identity confirmation for sensitive actions (`authentication.confirmed`), with the strongest factor the user has; a login counts as one | On | The package's `authentication.confirmed` middleware on the routes that need it; the window is `auth.password_timeout`. |
 | Devices and sessions: users list and revoke their trusted devices, cookie sessions and access tokens | On | Devices need two-factor authentication; cookie sessions are only listed with the `database` session driver. |
 | Audit log of security events | On | `audit.enabled` |

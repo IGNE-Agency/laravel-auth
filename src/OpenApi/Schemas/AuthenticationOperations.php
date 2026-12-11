@@ -271,12 +271,12 @@ final class AuthenticationOperations
 
     private function deviceCookie(): string
     {
-        return config()->string('authentication.two_factor.device_trust.cookie', 'two_factor_device');
+        return config()->string('authentication.features.two_factor.device_trust.cookie', 'two_factor_device');
     }
 
     private function deviceHeader(): string
     {
-        return config()->string('authentication.two_factor.device_trust.header', 'X-Two-Factor-Device');
+        return config()->string('authentication.features.two_factor.device_trust.header', 'X-Two-Factor-Device');
     }
 
     private function login(): OperationSchema

@@ -94,7 +94,7 @@ it('forgets a session whose data was removed', function (): void {
     $response->assertJson(['value' => null]);
 });
 
-it('expires a challenge session after challenge_lifetime_minutes', function (): void {
+it('expires a challenge session after expiration.header_session.challenge_minutes', function (): void {
     $this->freezeTime();
     $sessionId = $this->postJson('/header-session', ['value' => 'kept'])->json('id');
 
