@@ -57,3 +57,16 @@ it('does not share a confirmation between tokens', function (): void {
 
     $response->assertStatus(423);
 });
+
+it('limits password confirmations to five a minute per user', function (): void {
+    $token = $this->loginForToken(User::factory()->create());
+    $this->withToken($token);
+
+    foreach (range(1, 5) as $attempt) {
+        $this->postJson('/api/user/confirm-password', ['password' => 'wrong'])->assertUnprocessable();
+    }
+    $response = $this->postJson('/api/user/confirm-password', ['password' => 'password']);
+
+    $response->assertTooManyRequests()->assertHeader('Retry-After')->assertMatchesOpenApi('authentication.password.confirm.store');
+    $this->getJson('/confirmed-area')->assertStatus(423);
+});

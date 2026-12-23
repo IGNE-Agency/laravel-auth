@@ -38,7 +38,7 @@ use Laravel\Fortify\Http\Controllers\TwoFactorSecretKeyController;
 */
 
 Route::post('auth/login', [AuthenticatedSessionController::class, 'store'])
-    ->middleware(StartHeaderSession::class)
+    ->middleware([StartHeaderSession::class, 'throttle:authentication.login'])
     ->name('authentication.login');
 
 Route::post('auth/logout', [AuthenticatedSessionController::class, 'destroy'])
@@ -70,12 +70,12 @@ Route::get('user', AuthenticatableController::class)
 
 if (Features::enabled(Features::updatePasswords())) {
     Route::put('user/password', PasswordController::class)
-        ->middleware(['auth:sanctum', EnsurePasswordAuthenticatable::class])
+        ->middleware(['auth:sanctum', 'throttle:authentication.password-update', EnsurePasswordAuthenticatable::class])
         ->name('authentication.user-password.update');
 }
 
 Route::post('user/confirm-password', [ConfirmablePasswordController::class, 'store'])
-    ->middleware([StartHeaderSession::class, 'auth:sanctum'])
+    ->middleware([StartHeaderSession::class, 'auth:sanctum', 'throttle:authentication.password-confirmation'])
     ->name('authentication.password.confirm.store');
 
 Route::get('user/confirmed-password-status', [ConfirmedPasswordStatusController::class, 'show'])

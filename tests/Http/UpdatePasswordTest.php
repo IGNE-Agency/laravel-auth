@@ -65,3 +65,18 @@ it('rejects a new password that does not match its confirmation with 422', funct
     $response->assertUnprocessable()->assertJsonValidationErrors(['password'])->assertMatchesOpenApi('authentication.user-password.update');
     expect(Hash::check('password', $user->fresh()->password))->toBeTrue();
 });
+
+it('limits password changes to five a minute per user', function (): void {
+    $user = User::factory()->create();
+    $token = $this->loginForToken($user);
+    $this->withToken($token);
+    $input = ['current_password' => 'wrong', 'password' => 'new-password', 'password_confirmation' => 'new-password'];
+
+    foreach (range(1, 5) as $attempt) {
+        $this->putJson('/api/user/password', $input)->assertUnprocessable();
+    }
+    $response = $this->putJson('/api/user/password', [...$input, 'current_password' => 'password']);
+
+    $response->assertTooManyRequests()->assertHeader('Retry-After')->assertMatchesOpenApi('authentication.user-password.update');
+    expect(Hash::check('password', $user->fresh()->password))->toBeTrue();
+});

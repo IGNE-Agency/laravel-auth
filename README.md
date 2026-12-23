@@ -47,7 +47,7 @@ php artisan migrate
 
 Then:
 
-- set `views` to `false` in the published `config/fortify.php`;
+- set `views` to `false` in the published `config/fortify.php`. Leave its `limiters` as they are: the package throttles its own login, password confirmation and password change routes, whatever `limiters.login` says;
 - call `$middleware->statefulApi()` in `bootstrap/app.php`;
 - let the authenticatable model (usually `User`) implement `Igne\Auth\Authentication\Contracts\PasswordAuthenticatable` with the `AuthenticatesWithPassword` trait, and use Sanctum's `HasApiTokens`;
 - for login codes, let it also implement `Igne\Auth\LoginCodes\Contracts\LoginCodeAuthenticatable` with the `AuthenticatesWithLoginCode` trait;

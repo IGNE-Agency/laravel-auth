@@ -37,6 +37,7 @@ use Igne\Auth\TwoFactor\Listeners\SendTwoFactorAuthenticationResetNotification;
 use Igne\Auth\TwoFactor\Models\TrustedDevice;
 use Igne\Auth\TwoFactor\RedirectIfTwoFactorAuthenticatable;
 use Igne\Auth\TwoFactor\TwoFactorEnforcement;
+use Illuminate\Auth\Events\Lockout;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Config\Repository;
@@ -49,6 +50,7 @@ use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Foundation\CachesRoutes;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Foundation\Application as FoundationApplication;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Illuminate\Session\Middleware\StartSession;
@@ -269,6 +271,27 @@ final class AuthenticationServiceProvider extends ServiceProvider
 
     private function configureRateLimiting(): void
     {
+        // The login route's own limit, whatever Fortify's "limiters.login"
+        // says: with Fortify's published config, Fortify leaves the login
+        // throttle to a route middleware that the package's routes would not
+        // have otherwise. The key hashes the email address, so it never holds
+        // personal data.
+        RateLimiter::for('authentication.login', static function (Request $request): Limit {
+            $username = $request->input(Fortify::username());
+
+            return Limit::perMinute(5)
+                ->by(hash('sha256', is_string($username) ? Str::lower(trim($username)) : '').'|'.$request->ip())
+                ->response(static function (Request $request, array $headers): never {
+                    event(new Lockout($request));
+
+                    throw new ThrottleRequestsException('Too Many Attempts.', null, $headers);
+                });
+        });
+
+        RateLimiter::for('authentication.password-confirmation', static fn (Request $request): Limit => Limit::perMinute(5)->by(self::userThrottleKey($request)));
+
+        RateLimiter::for('authentication.password-update', static fn (Request $request): Limit => Limit::perMinute(5)->by(self::userThrottleKey($request)));
+
         RateLimiter::for('authentication-password-reset', static function (Request $request): array {
             $email = $request->input(Fortify::email());
 
@@ -309,6 +332,16 @@ final class AuthenticationServiceProvider extends ServiceProvider
                 self::loginCodeRequestLimit('max_requests_per_email')->by('user:'.(is_scalar($userId) ? (string) $userId : '')),
             ];
         });
+    }
+
+    /**
+     * Key a limit by the authenticated user, or by the IP address without one.
+     */
+    private static function userThrottleKey(Request $request): string
+    {
+        $userId = $request->user()?->getAuthIdentifier();
+
+        return is_scalar($userId) ? 'user:'.$userId : 'ip:'.$request->ip();
     }
 
     /**
