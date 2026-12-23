@@ -15,4 +15,10 @@ enum LockoutMethod: string
      * The link token in the same mail doesn't count.
      */
     case EmailCode = 'email_code';
+
+    /**
+     * A code from the authenticator app or a recovery code, on the two-factor
+     * challenge or step-up. Both count together.
+     */
+    case TwoFactor = 'two_factor';
 }

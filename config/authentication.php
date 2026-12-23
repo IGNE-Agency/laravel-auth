@@ -307,10 +307,13 @@ return [
     | Lockout
     |--------------------------------------------------------------------------
     |
-    | Typed emailed codes lock for an account after "max_failures" wrong ones
-    | in a row, across codes: the first lock lasts "minutes", each further
-    | one twice as long. A correct code starts over. The "notification" mail
-    | (null sends none) tells the user. The link in a mail keeps working.
+    | Typed emailed codes, and two-factor codes (authenticator and recovery
+    | codes together), each lock for an account after "max_failures" wrong
+    | ones in a row, across codes and challenges: the first lock lasts
+    | "minutes", each further one twice as long. A correct code starts over.
+    | The "notification" mail (null sends none) tells the user. The link in
+    | a magic link mail keeps working; a locked two-factor challenge answers
+    | 429 with Retry-After.
     |
     | Without a correct code, time starts over too: wrong codes count for
     | "reset_after_minutes" after the first one, and the doubling is
