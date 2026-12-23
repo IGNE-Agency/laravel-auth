@@ -45,7 +45,8 @@ final class SharedSchemas
                         ->setDescription('How the user confirms their identity on POST /user/confirm-password: with their password, with a code from their authenticator app, or with an emailed code from POST /user/confirm-password/code. Null when they can\'t.'))
                     ->addProperty('two_factor_enabled', (new BooleanType)->setDescription('Whether the user set up two-factor authentication.'))
                     ->addProperty('two_factor_required', (new BooleanType)->setDescription('Whether the user must set up two-factor authentication before they can use the app.'))
-                    ->setRequired(['id', 'email', 'confirmation_method', 'two_factor_enabled', 'two_factor_required']),
+                    ->addProperty('email_verified', (new BooleanType)->setDescription('Whether the user verified their email address; true for users that don\'t verify theirs.'))
+                    ->setRequired(['id', 'email', 'confirmation_method', 'two_factor_enabled', 'two_factor_required', 'email_verified']),
             ));
         }
 
@@ -188,6 +189,7 @@ final class SharedSchemas
             ErrorCode::TwoFactorRequired => 'the user must pass the two-factor challenge on this device first (POST /auth/two-factor-challenge)',
             ErrorCode::CurrentSession => 'the request comes from this session or access token; log out to end it (POST /auth/logout)',
             ErrorCode::IdentityConfirmationRequired => 'the user must confirm their identity first (POST /user/confirm-password), then retry; a login within the window also counts',
+            ErrorCode::EmailUnverified => 'the credentials are right, but the user must verify their email address first; a new link was emailed (POST /auth/verify-email)',
         };
     }
 

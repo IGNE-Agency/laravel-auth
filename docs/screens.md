@@ -14,6 +14,8 @@ Only a few screens are always needed. The rest belong to a feature, and an app b
 | The link in the magic link mail | `contexts.default.mail_links.magic_link.url` (`AUTH_MAGIC_LINK_URL`), on top of magic links. | Off |
 | Two-factor authentication | `TwoFactorAuthenticatable` on the user model, and the context's `two_factor` feature for the setup screens. See [Two-factor authentication](two-factor-authentication.md). | Off until the model implements the contract; the default context offers the feature |
 | Required two-factor authentication | `contexts.default.features.two_factor.required`, on top of two-factor authentication. | On once two-factor authentication is on |
+| Sign-up | The context's `registration` feature, with the app's `CreatesNewUsers` action. See [Sign-up and email verification](registration-and-email-verification.md). | Off |
+| Email verification | The context's `email_verification` feature, and `VerifiesEmail` on the user model. | Off |
 | Password reset | The context's `password_reset` feature. | On in the default context |
 | Password change | The context's `password_update` feature. | On in the default context |
 
@@ -28,6 +30,8 @@ Only a few screens are always needed. The rest belong to a feature, and an app b
 | [Two-factor challenge](#two-factor-challenge) | With two-factor authentication | `POST auth/two-factor-challenge` |
 | [Two-factor setup](#two-factor-setup) | With two-factor authentication; right after login only when it is required | `user/two-factor-*`, `user/confirmed-two-factor-authentication` |
 | [Step-up challenge](#step-up-challenge) (dialog) | With two-factor authentication | `POST auth/two-factor-challenge` |
+| [Sign up](#sign-up) | With sign-up | `POST auth/register` |
+| [Verify the email address](#verify-the-email-address) | With email verification; where the verification mail's link lands | `POST auth/verify-email`, `POST auth/verify-email/resend` |
 | [Forgot password](#forgot-password) | With password reset | `POST auth/forgot-password` |
 | [Reset password](#reset-password) | With password reset | `POST auth/reset-password` |
 
@@ -91,6 +95,7 @@ Fields: email, password, "remember me" (session mode only). Links: "Forgot passw
 - On 429, disable the button for the `Retry-After` seconds.
 - The password field also accepts the code from a magic link mail: the backend decides per user which works. A user without a password can type the code from their mail here.
 - Token mode: send the stored device token as `X-Two-Factor-Device`, and a recognisable `device_name`.
+- With email verification: a 403 `email_unverified` means the password was right but the address isn't verified. Say a new link is on its way, and offer "Send a new link".
 
 ## Request a magic link
 
@@ -120,6 +125,20 @@ Field: a six-digit code from the authenticator app, with a switch to a recovery 
 - Token mode: send the `challenge` id from the login as `X-Auth-Challenge`, and store the `device_token` from the answer when it isn't `null`.
 - A 422 is a wrong code or an expired challenge. After an expired token-mode challenge (about ten minutes), send the user back to the login.
 - Use `inputmode="numeric"` and `autocomplete="one-time-code"` on the code field.
+
+## Sign up
+
+Fields: email, password and whatever else the app's sign-up action asks for. Flow: [Sign up and verify the email address](frontend.md#sign-up-and-verify-the-email-address).
+
+- The route answers 202 with the same message for every address, also one that already has an account. Show "Check your inbox" and never say whether the address was known.
+- A 422 lists the fields to fix, such as a password that is too weak.
+
+## Verify the email address
+
+The page the verification mail's link lands on (`contexts.default.mail_links.email_verification.url`, by default `/verify-email/{token}`). It posts `{ "token": "<token>" }` to `POST auth/verify-email`, so its answers are the login's, including the two-factor challenge.
+
+- Show a button and post when it is pressed, not on page load: mail scanners open links in mails.
+- A 422 on `errors.token` means the link was used, expired or replaced. Offer "Send a new link", which posts the email address to `POST auth/verify-email/resend`.
 
 ## Forgot password
 

@@ -9,7 +9,10 @@ use Igne\Auth\Contexts\Contexts;
 use Igne\Auth\EmailTokens\Actions\ConsumeEmailToken;
 use Igne\Auth\EmailTokens\ConsumeEmailTokenResult;
 use Igne\Auth\EmailTokens\EmailTokenPurpose;
+use Igne\Auth\EmailVerification\Actions\MarkEmailVerified;
+use Igne\Auth\EmailVerification\Contracts\VerifiesEmail;
 use Igne\Auth\Feature;
+use Igne\Auth\Http\Exceptions\EmailUnverifiedException;
 use Igne\Auth\MagicLinks\Contracts\MagicLinkAuthenticatable;
 use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Config\Repository;
@@ -55,6 +58,7 @@ final class AuthenticateCredentials
         private readonly Timebox $timebox,
         private readonly Contexts $contexts,
         private readonly ConsumeEmailToken $consumeEmailToken,
+        private readonly MarkEmailVerified $markEmailVerified,
     ) {}
 
     public function __invoke(Request $request): ?Authenticatable
@@ -67,6 +71,10 @@ final class AuthenticateCredentials
 
         $authenticated = $this->authenticate($request);
 
+        if ($authenticated !== null) {
+            $this->ensureEmailVerified(...$authenticated);
+        }
+
         $request->attributes->set(self::USER_ATTRIBUTE, $authenticated[0] ?? null);
 
         if ($authenticated !== null) {
@@ -74,6 +82,30 @@ final class AuthenticateCredentials
         }
 
         return $authenticated[0] ?? null;
+    }
+
+    /**
+     * In a context that verifies email addresses, refuse a user who hasn't
+     * verified theirs, and email them a new link. A magic link proves the
+     * address, so it verifies it instead.
+     *
+     * @throws EmailUnverifiedException
+     */
+    private function ensureEmailVerified(Authenticatable $user, AuthenticationMethod $method): void
+    {
+        if (! $this->contexts->current()->hasFeature(Feature::EmailVerification) || ! $user instanceof VerifiesEmail || $user->hasVerifiedEmail()) {
+            return;
+        }
+
+        if ($method === AuthenticationMethod::MagicLink) {
+            $this->markEmailVerified->execute($user);
+
+            return;
+        }
+
+        $user->sendEmailVerificationNotification();
+
+        throw new EmailUnverifiedException;
     }
 
     /**

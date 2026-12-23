@@ -148,6 +148,31 @@
                             }
                         }
                     },
+                    "403": {
+                        "description": "\"email_unverified\": the credentials are right, but the user must verify their email address first; a new link was emailed (POST /auth/verify-email).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string",
+                                            "enum": [
+                                                "email_unverified"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "code"
+                                    ]
+                                }
+                            }
+                        }
+                    },
                     "422": {
                         "$ref": "#/components/responses/ValidationError"
                     },
@@ -214,6 +239,58 @@
                 "responses": {
                     "202": {
                         "description": "The request was accepted",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                }
+            }
+        },
+        "/auth/register": {
+            "post": {
+                "operationId": "authentication.register",
+                "description": "Creates the account with the app's sign-up action, which validates the other fields (such as \"password\"). The answer is always 202 with the same body: for an address that already has an account (it gets a mail that says so) and when rate-limited too, so it never reveals whether an account exists. The new user verifies their email address with the link from POST /auth/verify-email, which logs them in.",
+                "summary": "Sign up",
+                "tags": [
+                    "Authentication"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email"
+                                    }
+                                },
+                                "required": [
+                                    "email"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "202": {
+                        "description": "The sign-up was accepted",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -388,6 +465,142 @@
                     },
                     "429": {
                         "$ref": "#/components/responses/TooManyRequests"
+                    }
+                }
+            }
+        },
+        "/auth/verify-email": {
+            "post": {
+                "operationId": "authentication.verification.verify",
+                "description": "\"token\" is the token from the link in the verification mail. Verifies the email address and logs the user in as POST /auth/login does: users with two-factor authentication get \"two_factor\": true and pass the challenge next. A used, expired or replaced link answers 422 on \"token\".",
+                "summary": "Verify the email address and log in",
+                "tags": [
+                    "Authentication"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "token": {
+                                        "type": "string"
+                                    },
+                                    "remember": {
+                                        "type": "boolean",
+                                        "x-auth-mode": "session"
+                                    },
+                                    "device_name": {
+                                        "type": "string",
+                                        "description": "The name of the access token; the user agent otherwise.",
+                                        "x-auth-mode": "token",
+                                        "maxLength": 255
+                                    }
+                                },
+                                "required": [
+                                    "token"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Logged in, or the two-factor challenge must follow",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "two_factor": {
+                                            "type": "boolean",
+                                            "description": "Whether a two-factor challenge must follow (POST /auth/two-factor-challenge)."
+                                        },
+                                        "challenge": {
+                                            "type": "string",
+                                            "description": "With \"two_factor\": true: the challenge id for the X-Auth-Challenge header.",
+                                            "x-auth-mode": "token"
+                                        },
+                                        "token": {
+                                            "type": "string",
+                                            "description": "With \"two_factor\": false: the access token for the Authorization: Bearer header.",
+                                            "x-auth-mode": "token"
+                                        },
+                                        "expires_at": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "format": "date-time",
+                                            "description": "When the access token expires, or null when it does not.",
+                                            "x-auth-mode": "token"
+                                        }
+                                    },
+                                    "required": [
+                                        "two_factor"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    }
+                }
+            }
+        },
+        "/auth/verify-email/resend": {
+            "post": {
+                "operationId": "authentication.verification.send",
+                "description": "Emails a new verification link when the account still needs to verify its email address; earlier links stop working. The answer is always 202 with the same body, so it never reveals whether an account exists.",
+                "summary": "Request a new verification link",
+                "tags": [
+                    "Authentication"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email"
+                                    }
+                                },
+                                "required": [
+                                    "email"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "202": {
+                        "description": "The request was accepted",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
                     }
                 }
             }
@@ -1632,6 +1845,10 @@
                     "two_factor_required": {
                         "type": "boolean",
                         "description": "Whether the user must set up two-factor authentication before they can use the app."
+                    },
+                    "email_verified": {
+                        "type": "boolean",
+                        "description": "Whether the user verified their email address; true for users that don't verify theirs."
                     }
                 },
                 "required": [
@@ -1639,7 +1856,8 @@
                     "email",
                     "confirmation_method",
                     "two_factor_enabled",
-                    "two_factor_required"
+                    "two_factor_required",
+                    "email_verified"
                 ],
                 "title": "Authenticatable"
             },
