@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Igne\Auth\Authentication;
 
+use Igne\Auth\Authentication\Notifications\ResetPasswordNotification;
+use Igne\Auth\Contexts\Contexts;
+use Igne\Auth\Feature;
+use Illuminate\Container\Container;
 use Illuminate\Notifications\Notification;
 use LogicException;
 use SensitiveParameter;
@@ -24,14 +28,14 @@ trait AuthenticatesWithPassword
     }
 
     /**
-     * Send the password reset notification configured in
-     * "authentication.features.password_reset.notification".
+     * Send the password reset notification in the current context's
+     * "password_reset.notification" option.
      *
      * @param  string  $token
      */
     public function sendPasswordResetNotification(#[SensitiveParameter] $token): void
     {
-        $notificationClass = config()->string('authentication.features.password_reset.notification');
+        $notificationClass = Container::getInstance()->make(Contexts::class)->current()->stringOption(Feature::PasswordReset, 'notification', ResetPasswordNotification::class);
         $notification = class_exists($notificationClass) ? new $notificationClass($token) : null;
 
         if (! $notification instanceof Notification) {

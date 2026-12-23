@@ -14,6 +14,7 @@ use Dedoc\Scramble\Support\Generator\Response;
 use Dedoc\Scramble\Support\Generator\Schema;
 use Dedoc\Scramble\Support\Generator\SecurityRequirement;
 use Dedoc\Scramble\Support\RouteInfo;
+use Igne\Auth\Contexts\Contexts;
 use Igne\Auth\Http\Channel;
 use Igne\Auth\Http\ErrorCode;
 use Igne\Auth\OpenApi\Schemas\AuthenticationOperations;
@@ -45,6 +46,7 @@ final class AuthenticationOperationTransformer implements OperationTransformer
     public function __construct(
         private readonly OpenApi $openApi,
         private readonly TwoFactorEnforcement $twoFactorEnforcement,
+        private readonly Contexts $contexts,
     ) {}
 
     public function handle(Operation $operation, RouteInfo $routeInfo): void
@@ -58,9 +60,9 @@ final class AuthenticationOperationTransformer implements OperationTransformer
             ];
         }
 
-        $routeName = $routeInfo->route->getName();
+        $routeName = $this->operationName($routeInfo->route);
         $schemas = new SharedSchemas($this->openApi->components);
-        $definition = is_string($routeName) ? (new AuthenticationOperations($schemas))->for($routeName) : null;
+        $definition = $routeName !== null ? (new AuthenticationOperations($schemas))->for($routeName) : null;
 
         if ($definition === null) {
             return;
@@ -96,6 +98,22 @@ final class AuthenticationOperationTransformer implements OperationTransformer
             ...$definition->responses,
             ...$this->errorResponses($definition, $routeInfo->route, $middleware->all(), $schemas),
         ];
+    }
+
+    /**
+     * Get the name the route's operation is documented under: its name in the
+     * default context ("authentication.login" for "authentication.admin.login").
+     */
+    private function operationName(Route $route): ?string
+    {
+        $routeName = $route->getName();
+        $context = $this->contexts->forRoute($route);
+
+        if ($routeName === null || $context === null || ! $context->configuresFortify || ! str_starts_with($routeName, $context->routeNamePrefix())) {
+            return $routeName;
+        }
+
+        return 'authentication.'.substr($routeName, strlen($context->routeNamePrefix()));
     }
 
     /**
@@ -162,7 +180,7 @@ final class AuthenticationOperationTransformer implements OperationTransformer
      */
     private function twoFactorErrorCodes(Route $route): array
     {
-        if (! $this->twoFactorEnforcement->isActive() || $this->twoFactorEnforcement->isRouteExempt($route)) {
+        if ($this->twoFactorEnforcement->isRouteExempt($route)) {
             return [];
         }
 

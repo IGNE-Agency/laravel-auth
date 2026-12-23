@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace Igne\Auth\MagicLinks\Actions;
 
 use Carbon\CarbonInterface;
+use Igne\Auth\Contexts\Contexts;
 use Igne\Auth\Feature;
 use Igne\Auth\MagicLinks\Contracts\MagicLinkAuthenticatable;
 use Igne\Auth\MagicLinks\Generators\MagicLinkCodeGenerator;
+use Igne\Auth\MagicLinks\Generators\NumericMagicLinkCodeGenerator;
 use Igne\Auth\MagicLinks\MagicLinkPurpose;
 use Igne\Auth\MagicLinks\Models\MagicLink;
+use Igne\Auth\MagicLinks\Notifications\MagicLinkNotification;
 use Igne\Auth\MailLinks\MailLinkUrl;
 use Illuminate\Config\Repository;
 use Illuminate\Contracts\Container\Container;
@@ -24,7 +27,7 @@ use SensitiveParameter;
 
 /**
  * Creates an emailed code for a user and sends it. Only an HMAC of the code is
- * stored. Swap it in "authentication.features.magic_link.actions.create_magic_link".
+ * stored. Swap it in the context's "magic_link.actions.create_magic_link" option.
  */
 class CreateMagicLinkAction
 {
@@ -33,6 +36,7 @@ class CreateMagicLinkAction
         private readonly Container $container,
         private readonly NotificationDispatcher $notifications,
         private readonly MailLinkUrl $urls,
+        private readonly Contexts $contexts,
     ) {}
 
     /**
@@ -42,10 +46,10 @@ class CreateMagicLinkAction
      */
     public function execute(MagicLinkAuthenticatable $user, MagicLinkPurpose $purpose, ?Request $request = null): MagicLink
     {
-        $code = $this->generator()->generate($this->config->integer('authentication.features.magic_link.code.length', 6));
+        $code = $this->generator()->generate($this->contexts->current()->integerOption(Feature::MagicLink, 'code.length', 6));
         $expiresAt = Date::now()->addMinutes($this->config->integer('authentication.expiration.magic_link.minutes', 10));
 
-        if ($this->config->get('authentication.features.magic_link.only_one_active_per_user', true)) {
+        if ($this->contexts->current()->booleanOption(Feature::MagicLink, 'only_one_active_per_user', true)) {
             $user->magicLinks()->where('purpose', $purpose)->whereNull('consumed_at')->delete();
         }
 
@@ -71,7 +75,7 @@ class CreateMagicLinkAction
 
     private function generator(): MagicLinkCodeGenerator
     {
-        $generatorClass = $this->config->string('authentication.features.magic_link.code.generator');
+        $generatorClass = $this->contexts->current()->stringOption(Feature::MagicLink, 'code.generator', NumericMagicLinkCodeGenerator::class);
         $generator = $this->container->make($generatorClass);
 
         if (! $generator instanceof MagicLinkCodeGenerator) {
@@ -82,14 +86,14 @@ class CreateMagicLinkAction
     }
 
     /**
-     * Build the notification configured in "authentication.features.magic_link.notification".
+     * Build the notification in the current context's "magic_link.notification" option.
      * It takes the same constructor arguments as the default MagicLinkNotification.
      *
      * @throws LogicException
      */
     private function notification(#[SensitiveParameter] string $code, CarbonInterface $expiresAt, ?string $url, MagicLinkPurpose $purpose): Notification
     {
-        $class = $this->config->string('authentication.features.magic_link.notification');
+        $class = $this->contexts->current()->stringOption(Feature::MagicLink, 'notification', MagicLinkNotification::class);
         $notification = class_exists($class) ? new $class($code, $expiresAt, $url, $purpose) : null;
 
         if (! $notification instanceof Notification) {
