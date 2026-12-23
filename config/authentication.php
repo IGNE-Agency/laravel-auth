@@ -312,6 +312,10 @@ return [
     | one twice as long. A correct code starts over. The "notification" mail
     | (null sends none) tells the user. The link in a mail keeps working.
     |
+    | Without a correct code, time starts over too: wrong codes count for
+    | "reset_after_minutes" after the first one, and the doubling is
+    | forgotten that long after a lock ends.
+    |
     | The counters live in "cache_store" (null is the default store), which
     | must survive a deploy and be shared by every server: not "array".
     |
@@ -320,6 +324,7 @@ return [
     'lockout' => [
         'max_failures' => 10,
         'minutes' => 15,
+        'reset_after_minutes' => 1440,
         'cache_store' => null,
         'notification' => LockoutNotification::class,
     ],
