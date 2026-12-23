@@ -40,6 +40,7 @@ Login codes are magic links now. Replace in your code:
 | `LoginCodes\Actions\ConsumeLoginCodeAction`, `LoginCodes\Models\LoginCode` | none: `EmailTokens\Models\EmailToken`, consumed by the package |
 | `Events\LoginCodeRequested` | `Events\MagicLinkRequested` |
 | route `POST auth/login-code` | `POST auth/magic-link` |
+| `TwoFactor\Exceptions\InvalidConfigurationException` | `Exceptions\InvalidConfigurationException`, which the lockout settings throw too |
 
 ### 4. Error codes and answers
 
