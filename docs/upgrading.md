@@ -6,7 +6,7 @@
 
 ### 1. Config
 
-The config is regrouped by what it sets: contexts with their features and mail links, `rate_limiting` and `expiration`. Republish it and carry your changes over with the key table in [Configuration](configuration.md#upgrading-from-02):
+The config is regrouped by what it sets: contexts with their features and mail links, `rate_limiting` and `expiration`. Republish it and carry your changes over; [Configuration](configuration.md#key-reference) lists every key:
 
 ```sh
 php artisan vendor:publish --tag=authentication-config --force
