@@ -282,6 +282,7 @@ final class AuditEventSubscriber
             AuditEvent::SessionRevoked,
             subject: $event->user,
             actor: $this->actorOr(null),
+            metadata: ['reason' => $event->reason],
             credentialHash: $event->sessionHash,
         );
     }
