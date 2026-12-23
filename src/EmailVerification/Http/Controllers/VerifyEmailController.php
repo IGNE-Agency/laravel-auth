@@ -12,6 +12,7 @@ use Igne\Auth\EmailTokens\EmailTokenPurpose;
 use Igne\Auth\EmailVerification\Actions\MarkEmailVerified;
 use Igne\Auth\EmailVerification\Contracts\VerifiesEmail;
 use Igne\Auth\EmailVerification\Http\Requests\VerifyEmailRequest;
+use Igne\Auth\Suspension\EnsureNotSuspended;
 use Illuminate\Config\Repository;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Support\Responsable;
@@ -40,6 +41,7 @@ final class VerifyEmailController
         private readonly Container $container,
         private readonly Repository $config,
         private readonly Timebox $timebox,
+        private readonly EnsureNotSuspended $ensureNotSuspended,
     ) {}
 
     /**
@@ -62,6 +64,7 @@ final class VerifyEmailController
         }
 
         $this->markEmailVerified->execute($user);
+        ($this->ensureNotSuspended)($user);
 
         // Fortify's steps ask the package's credential check for the user,
         // which answers with this one.

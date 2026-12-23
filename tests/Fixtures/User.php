@@ -11,6 +11,8 @@ use Igne\Auth\EmailVerification\Contracts\VerifiesEmail;
 use Igne\Auth\EmailVerification\InteractsWithEmailVerification;
 use Igne\Auth\MagicLinks\AuthenticatesWithMagicLink;
 use Igne\Auth\MagicLinks\Contracts\MagicLinkAuthenticatable;
+use Igne\Auth\Suspension\Contracts\CanBeSuspended;
+use Igne\Auth\Suspension\InteractsWithSuspensions;
 use Igne\Auth\TwoFactor\Contracts\TwoFactorAuthenticatable;
 use Igne\Auth\TwoFactor\InteractsWithTwoFactorAuthentication;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -29,10 +31,10 @@ use Laravel\Sanctum\HasApiTokens;
  * @property string|null $remember_token
  * @property bool $magic_links_enabled
  */
-final class User extends Authenticatable implements MagicLinkAuthenticatable, PasswordAuthenticatable, TwoFactorAuthenticatable, VerifiesEmail
+final class User extends Authenticatable implements CanBeSuspended, MagicLinkAuthenticatable, PasswordAuthenticatable, TwoFactorAuthenticatable, VerifiesEmail
 {
     /** @use HasFactory<UserFactory> */
-    use AuthenticatesWithMagicLink, AuthenticatesWithPassword, HasApiTokens, HasFactory, InteractsWithEmailVerification, InteractsWithTwoFactorAuthentication, Notifiable;
+    use AuthenticatesWithMagicLink, AuthenticatesWithPassword, HasApiTokens, HasFactory, InteractsWithEmailVerification, InteractsWithSuspensions, InteractsWithTwoFactorAuthentication, Notifiable;
 
     protected $table = 'users';
 

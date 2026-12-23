@@ -190,6 +190,7 @@ final class SharedSchemas
             ErrorCode::CurrentSession => 'the request comes from this session or access token; log out to end it (POST /auth/logout)',
             ErrorCode::IdentityConfirmationRequired => 'the user must confirm their identity first (POST /user/confirm-password), then retry; a login within the window also counts',
             ErrorCode::EmailUnverified => 'the credentials are right, but the user must verify their email address first; a new link was emailed (POST /auth/verify-email)',
+            ErrorCode::AccountSuspended => 'the credentials are right, but the account is suspended; "ends_at" says until when (null: until an admin lifts it)',
         };
     }
 
