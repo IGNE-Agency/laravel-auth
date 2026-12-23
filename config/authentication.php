@@ -119,6 +119,12 @@ return [
     | confirmation, logs the user out everywhere and deletes the account with
     | the app's DeletesAccounts binding, which the package needs at boot.
     |
+    | "new_device_notification" (off by default): a login on a device the
+    | account didn't log in on before (see "lockout") mails the user the
+    | "notification" (NewDeviceNotification unless set). The first login
+    | after verifying an email address doesn't count. Turn it on with true,
+    | or with ['notification' => YourNotification::class].
+    |
     | "mail_links" holds the frontend pages the mails link to, keyed by
     | feature. The package fills in the "{name}" placeholders that
     | "placeholders" lists; leave one out of the list to keep that value out
@@ -181,6 +187,7 @@ return [
                 'email_verification' => false,
                 'email_change' => false,
                 'account_deletion' => false,
+                'new_device_notification' => false,
             ],
             'mail_links' => [
                 'magic_link' => [
@@ -227,7 +234,8 @@ return [
     | The Nova context, when Nova is installed. It offers the features Nova's
     | own Fortify setup (Nova::fortify()) turns on, with the default
     | context's options; "features" overrides those options and turns on
-    | "magic_link" or "sessions", which Fortify doesn't have. "mail_links"
+    | "magic_link", "sessions" or "new_device_notification", which Fortify
+    | doesn't have. "mail_links"
     | sets its mail links.
     |
     */
@@ -389,8 +397,8 @@ return [
     | The link in a magic link mail keeps working; a locked two-factor
     | challenge answers 429 with Retry-After.
     |
-    | The password lock only stops new devices. A password login gives the
-    | device a token, the "known_device.cookie" in session mode or
+    | The password lock only stops new devices. Every completed login gives
+    | the device a token, the "known_device.cookie" in session mode or
     | "known_device" in the answer, sent back as the "known_device.header",
     | in token mode. Such a device neither counts nor gets stopped, and it
     | skips the "login.per_email" limit, so nobody can lock the owner out.

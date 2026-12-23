@@ -18,4 +18,5 @@ enum Feature: string
     case EmailVerification = 'email_verification';
     case EmailChange = 'email_change';
     case AccountDeletion = 'account_deletion';
+    case NewDeviceNotification = 'new_device_notification';
 }

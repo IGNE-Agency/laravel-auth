@@ -23,6 +23,7 @@ use Igne\Auth\EmailChange\Listeners\FlagEmailChangeRevertTokens;
 use Igne\Auth\EmailTokens\Models\EmailToken;
 use Igne\Auth\EmailVerification\Http\Responses\EmailVerificationSentResponse;
 use Igne\Auth\Events\AuthenticationMethodLockedOut;
+use Igne\Auth\Events\LoggedInOnNewDevice;
 use Igne\Auth\Events\TwoFactorAuthenticationReset;
 use Igne\Auth\Http\Middleware\AcceptJson;
 use Igne\Auth\Http\Middleware\ConcealPasswordResetOutcome;
@@ -36,11 +37,13 @@ use Igne\Auth\Http\Responses\RecordIdentityConfirmation;
 use Igne\Auth\Http\Responses\TwoFactorLoginResponse;
 use Igne\Auth\Lockout\KnownDevices;
 use Igne\Auth\Lockout\Listeners\RecordTwoFactorFailure;
+use Igne\Auth\Lockout\Listeners\RememberLoginDevice;
 use Igne\Auth\Lockout\Listeners\ResetPasswordLockout;
 use Igne\Auth\Lockout\Listeners\ResetTwoFactorLockout;
 use Igne\Auth\Lockout\Listeners\SendLockoutNotification;
 use Igne\Auth\Lockout\LockoutSettings;
 use Igne\Auth\MagicLinks\Http\Responses\MagicLinkRequestedResponse;
+use Igne\Auth\NewDeviceNotification\Listeners\SendNewDeviceNotification;
 use Igne\Auth\Nova\NovaIntegration;
 use Igne\Auth\OpenApi\Scramble\ScrambleIntegration;
 use Igne\Auth\Registration\Http\Responses\RegistrationRequestedResponse;
@@ -62,6 +65,7 @@ use Igne\Auth\TwoFactor\Models\TrustedDevice;
 use Igne\Auth\TwoFactor\RedirectIfTwoFactorAuthenticatable;
 use Igne\Auth\TwoFactor\TwoFactorEnforcement;
 use Illuminate\Auth\Events\Lockout;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Config\Repository;
@@ -138,6 +142,7 @@ final class AuthenticationServiceProvider extends ServiceProvider
         $this->app->singleton(ContextSwitch::class);
         $this->app->scoped(HeaderSessionFactory::class);
         $this->app->scoped(DeviceTrust::class);
+        $this->app->scoped(KnownDevices::class);
         $this->app->singleton(TwoFactorEnforcement::class);
     }
 
@@ -249,8 +254,10 @@ final class AuthenticationServiceProvider extends ServiceProvider
 
     /**
      * Validate the lockout settings, count wrong two-factor codes towards the
-     * lockout, start the password lockout over after a password reset, and
-     * tell users when a method locks for their account.
+     * lockout, start the password lockout over after a password reset, tell
+     * users when a method locks for their account, remember the devices they
+     * log in on, and tell them about a login on a new device where the
+     * context asks for it.
      */
     private function configureLockout(): void
     {
@@ -261,6 +268,8 @@ final class AuthenticationServiceProvider extends ServiceProvider
         $events->listen(TwoFactorAuthenticationFailed::class, RecordTwoFactorFailure::class);
         $events->listen(ValidTwoFactorAuthenticationCodeProvided::class, ResetTwoFactorLockout::class);
         $events->listen(PasswordReset::class, ResetPasswordLockout::class);
+        $events->listen(Login::class, RememberLoginDevice::class);
+        $events->listen(LoggedInOnNewDevice::class, SendNewDeviceNotification::class);
     }
 
     /**

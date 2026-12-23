@@ -82,7 +82,7 @@ final class NovaIntegration
             $features[$feature] = $fortify->enabled($fortifyFeature) ? ($options[$feature] ?? true) : false;
         }
 
-        foreach ([Feature::MagicLink->value, Feature::Sessions->value] as $feature) {
+        foreach ([Feature::MagicLink->value, Feature::Sessions->value, Feature::NewDeviceNotification->value] as $feature) {
             $features[$feature] = $options[$feature] ?? false;
         }
 
