@@ -136,6 +136,23 @@ abstract class TestCase extends Orchestra
     }
 
     /**
+     * Request a magic link as a bearer-token client, and send the device
+     * secret of the answer with the next requests, as the device that asked
+     * for it does. Returns the secret.
+     */
+    protected function requestMagicLink(string $email): string
+    {
+        $device = (string) $this->postJson('/api/auth/magic-link', ['email' => $email])
+            ->assertAccepted()
+            ->assertMatchesOpenApi('authentication.magic-link')
+            ->json('device');
+
+        $this->withHeader('X-Magic-Link-Device', $device);
+
+        return $device;
+    }
+
+    /**
      * Get the notification with the last code that was sent to the user.
      * Needs Notification::fake().
      */

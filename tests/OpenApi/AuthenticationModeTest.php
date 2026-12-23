@@ -41,7 +41,7 @@ it('leaves the session parts out of the token mode document', function (): void 
 
     expect(array_keys($login['responses'][200]['content']['application/json']['schema']['properties']))->toBe(['two_factor', 'challenge', 'token', 'expires_at', 'known_device'])
         ->and(array_keys($login['requestBody']['content']['application/json']['schema']['properties']))->toBe(['email', 'password', 'token', 'device_name'])
-        ->and(array_column($login['parameters'], 'name'))->toBe(['X-Two-Factor-Device', 'X-Known-Device'])
+        ->and(array_column($login['parameters'], 'name'))->toBe(['X-Two-Factor-Device', 'X-Magic-Link-Device', 'X-Known-Device'])
         ->and($login['description'])->toContain('access token')->not->toContain('cookie session')
         ->and($challenge['responses'])->toHaveKey(200)->not->toHaveKey(204)
         ->and(array_column($challenge['parameters'], 'name'))->toBe(['X-Auth-Challenge'])
@@ -53,5 +53,5 @@ it('documents an operation without mode-specific parts the same in both modes', 
     $sessionDocument = documentFor(Channel::Session);
     $tokenDocument = documentFor(Channel::Token);
 
-    expect(json_encode($sessionDocument['paths']['/auth/magic-link']['post']))->toBe(json_encode($tokenDocument['paths']['/auth/magic-link']['post']));
+    expect(json_encode($sessionDocument['paths']['/auth/forgot-password']['post']))->toBe(json_encode($tokenDocument['paths']['/auth/forgot-password']['post']));
 })->skip(! class_exists(Scramble::class), 'Scramble is not installed.');
