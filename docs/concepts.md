@@ -21,7 +21,7 @@ The words IGNE projects use for authentication and authorization, what this pack
 
 | Concept | Today | How |
 |---|---|---|
-| Identity and authenticators | Built | The authenticatable model declares its login methods with contracts: `PasswordAuthenticatable` for a password, `LoginCodeAuthenticatable` for emailed login codes. Both run through one credential check on `Fortify::authenticateUsing`. |
+| Identity and authenticators | Built | The authenticatable model declares its login methods with contracts: `PasswordAuthenticatable` for a password, `MagicLinkAuthenticatable` for emailed magic links. Both run through one credential check on `Fortify::authenticateUsing`. |
 | Two-factor authentication | Built | `TwoFactorAuthenticatable` gets Fortify's TOTP, asked again per device, with a configurable trust lifetime and automatic enforcement. |
 | Sessions and tokens | Built | SPA cookie sessions, access tokens with absolute and idle lifetimes, and header sessions that let token clients run Fortify's session-based flows. |
 | Devices and sessions self-service | Built | Users list and revoke their trusted devices, cookie sessions and access tokens. |
@@ -83,7 +83,7 @@ In a project on this package:
 
 ## Package rules
 
-- **Declare login methods with the contracts** on the authenticatable model. Narrow them by overriding `canAuthenticateWithPassword()`, `canAuthenticateWithLoginCode()` or `requiresTwoFactorAuthentication()`, not with a column or an enum: a login method is a capability, not data.
+- **Declare login methods with the contracts** on the authenticatable model. Narrow them by overriding `canAuthenticateWithPassword()`, `canAuthenticateWithMagicLink()` or `requiresTwoFactorAuthentication()`, not with a column or an enum: a login method is a capability, not data.
 - **One login path.** Every login runs through `Fortify::authenticateUsing`. A second path would skip the throttle, the two-factor challenge and the audit log.
 - **Protected routes live in the `web` or `api` group**, so the two-factor enforcement applies. A route skips it only deliberately: through `TwoFactorEnforcement`, the `two_factor.except` and `two_factor.except_setup` config, or `->withoutMiddleware()`.
 - **Everything sent to users goes through notifications** that the config names, so every project can override them.

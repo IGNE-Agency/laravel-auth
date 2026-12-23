@@ -56,5 +56,5 @@ it('sends no emailed code to a user who confirms with an authenticator code', fu
 
     $response = $this->withToken($user->createToken('test')->plainTextToken)->postJson('/api/user/confirm-password/code');
 
-    $response->assertForbidden()->assertJsonPath('code', 'login_code_unavailable')->assertMatchesOpenApi('authentication.password.confirm.code');
+    $response->assertForbidden()->assertJsonPath('code', 'magic_link_unavailable')->assertMatchesOpenApi('authentication.password.confirm.code');
 });

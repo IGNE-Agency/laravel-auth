@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Igne\Auth\Authentication;
 
 use Igne\Auth\Authentication\Contracts\PasswordAuthenticatable;
-use Igne\Auth\LoginCodes\Actions\ConsumeLoginCodeAction;
-use Igne\Auth\LoginCodes\ConsumeLoginCodeResult;
-use Igne\Auth\LoginCodes\Contracts\LoginCodeAuthenticatable;
-use Igne\Auth\LoginCodes\LoginCodePurpose;
+use Igne\Auth\MagicLinks\Actions\ConsumeMagicLinkAction;
+use Igne\Auth\MagicLinks\ConsumeMagicLinkResult;
+use Igne\Auth\MagicLinks\Contracts\MagicLinkAuthenticatable;
+use Igne\Auth\MagicLinks\MagicLinkPurpose;
 use Igne\Auth\TwoFactor\Contracts\TwoFactorAuthenticatable;
 use Illuminate\Config\Repository;
 use Illuminate\Contracts\Container\Container;
@@ -44,7 +44,7 @@ final class ConfirmIdentity
         return match ($this->methodFor($user)) {
             AuthenticationMethod::Password => $user instanceof PasswordAuthenticatable && $this->users->resolve()->validateCredentials($user, ['password' => $password]),
             AuthenticationMethod::Totp => $user instanceof TwoFactorAuthenticatable && $this->verifyTwoFactorCode($user, $password),
-            AuthenticationMethod::LoginCode => $user instanceof LoginCodeAuthenticatable && $this->consumeConfirmationCode($user, $password),
+            AuthenticationMethod::MagicLink => $user instanceof MagicLinkAuthenticatable && $this->consumeConfirmationCode($user, $password),
             default => false,
         };
     }
@@ -63,8 +63,8 @@ final class ConfirmIdentity
             return AuthenticationMethod::Totp;
         }
 
-        if ($user instanceof LoginCodeAuthenticatable && $user->canAuthenticateWithLoginCode()) {
-            return AuthenticationMethod::LoginCode;
+        if ($user instanceof MagicLinkAuthenticatable && $user->canAuthenticateWithMagicLink()) {
+            return AuthenticationMethod::MagicLink;
         }
 
         return null;
@@ -87,15 +87,15 @@ final class ConfirmIdentity
         return is_string($secret) && (bool) $this->twoFactor->verify($secret, $code);
     }
 
-    private function consumeConfirmationCode(LoginCodeAuthenticatable $user, #[SensitiveParameter] string $code): bool
+    private function consumeConfirmationCode(MagicLinkAuthenticatable $user, #[SensitiveParameter] string $code): bool
     {
-        $actionClass = $this->config->string('authentication.login_codes.actions.consume_login_code');
+        $actionClass = $this->config->string('authentication.magic_link.actions.consume_magic_link');
         $action = $this->container->make($actionClass);
 
-        if (! $action instanceof ConsumeLoginCodeAction) {
-            throw new LogicException("The consume login code action [{$actionClass}] must extend [".ConsumeLoginCodeAction::class.'].');
+        if (! $action instanceof ConsumeMagicLinkAction) {
+            throw new LogicException("The consume magic link action [{$actionClass}] must extend [".ConsumeMagicLinkAction::class.'].');
         }
 
-        return $action->execute($user, LoginCodePurpose::Confirm, $code) === ConsumeLoginCodeResult::Ok;
+        return $action->execute($user, MagicLinkPurpose::Confirm, $code) === ConsumeMagicLinkResult::Ok;
     }
 }

@@ -7,7 +7,7 @@ use Igne\Auth\AuthenticationServiceProvider;
 use Igne\Auth\Http\Responses\LoginResponse;
 use Igne\Auth\Http\Responses\LogoutResponse;
 use Igne\Auth\Http\Responses\TwoFactorLoginResponse;
-use Igne\Auth\LoginCodes\Models\LoginCode;
+use Igne\Auth\MagicLinks\Models\MagicLink;
 use Igne\Auth\TwoFactor\Models\TrustedDevice;
 use Igne\Auth\TwoFactor\RedirectIfTwoFactorAuthenticatable;
 use Illuminate\Console\Scheduling\Event;
@@ -51,12 +51,12 @@ it('prunes expired Sanctum tokens daily', function (): void {
         ->and($events->first()->expression)->toBe('0 0 * * *');
 });
 
-it('prunes login codes, trusted devices and audit logs daily', function (): void {
+it('prunes magic links, trusted devices and audit logs daily', function (): void {
     $events = collect(app(Schedule::class)->events())
         ->filter(fn (Event $event): bool => str_contains((string) $event->command, 'model:prune'));
 
     expect($events)->toHaveCount(1)
-        ->and($events->first()->command)->toContain(escapeshellarg(LoginCode::class))
+        ->and($events->first()->command)->toContain(escapeshellarg(MagicLink::class))
         ->and($events->first()->command)->toContain(escapeshellarg(TrustedDevice::class))
         ->and($events->first()->command)->toContain(escapeshellarg(AuditLog::class))
         ->and($events->first()->expression)->toBe('0 0 * * *');

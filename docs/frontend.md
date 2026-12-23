@@ -26,7 +26,7 @@ Ask the backend team for:
 | The API base URL, e.g. `https://api.example.com/api` | All package routes live under the `api` prefix by default. |
 | Which mode your client uses | Session mode (cookies) for a browser SPA on the same site, token mode for everything else. See [Choose a mode](#choose-a-mode). |
 | For session mode: your SPA's host and port registered as a stateful domain | Without it, the API treats your SPA as a token client. |
-| The frontend URLs the mails link to | The password reset mail and the login code mail link to pages in your app (see [Forgot and reset password](#forgot-and-reset-password) and [Log in with an emailed code](#log-in-with-an-emailed-code)). |
+| The frontend URLs the mails link to | The password reset mail and the magic link mail link to pages in your app (see [Forgot and reset password](#forgot-and-reset-password) and [Log in with an emailed code](#log-in-with-an-emailed-code)). |
 | Access to the API docs, and whether two-factor authentication is required | See [See the endpoints and schemas](#see-the-endpoints-and-schemas). With `two_factor.required`, every user must set up 2FA before they can use the app. |
 
 ## See the endpoints and schemas
@@ -152,7 +152,7 @@ You never need CSRF tokens or cookies in token mode.
 
 | Field | Use it to |
 |---|---|
-| `confirmation_method` | Pick the screen for confirming the user's identity: `password`, `totp` (a code from their authenticator app), `login_code` (an emailed code) or `null` (they can't confirm). See [Confirm the user's identity](#confirm-the-users-identity). |
+| `confirmation_method` | Pick the screen for confirming the user's identity: `password`, `totp` (a code from their authenticator app), `magic_link` (an emailed code) or `null` (they can't confirm). See [Confirm the user's identity](#confirm-the-users-identity). |
 | `two_factor_enabled` | Show whether two-factor authentication is set up. |
 | `two_factor_required` | Send a user with `two_factor_required: true` and `two_factor_enabled: false` to your two-factor setup screen right after login. |
 
@@ -204,10 +204,10 @@ In token mode the `challenge` id works once and expires after about ten minutes 
 
 Some users have no password and log in with a one-time code from their email:
 
-1. `POST /auth/login-code` with `{ "email": "…" }`. It always answers 202 with the same message, also for unknown addresses and when rate-limited, so your screen must not say whether the account exists. Show something like "If the address is known, we sent a code".
+1. `POST /auth/magic-link` with `{ "email": "…" }`. It always answers 202 with the same message, also for unknown addresses and when rate-limited, so your screen must not say whether the account exists. Show something like "If the address is known, we sent a code".
 2. The user types the code. Post it as the password: `POST /auth/login` with `{ "email": "…", "password": "<code>" }`. The answers are the same as a password login, including the two-factor challenge.
 
-A code expires (ten minutes by default), works once and allows a few wrong attempts. When the backend sets `login_codes.link_url`, the mail also links to a page in your app with the email and the code in the URL (e.g. `https://app.example.com/login/code?email={email}&code={code}`); that page posts them to `POST /auth/login`.
+A code expires (ten minutes by default), works once and allows a few wrong attempts. When the backend sets `magic_link.link_url`, the mail also links to a page in your app with the email and the code in the URL (e.g. `https://app.example.com/login/code?email={email}&code={code}`); that page posts them to `POST /auth/login`.
 
 Whether a user logs in with a password or a code is decided by the backend. A screen that asks for a password can also accept a code; offer "Email me a code" as the alternative.
 
@@ -247,7 +247,7 @@ Sensitive actions (two-factor settings, revoking devices and sessions) answer **
 |---|---|---|
 | `password` | Their password | `POST /user/confirm-password` with `{ "password": "…" }` |
 | `totp` | A code from their authenticator app | `POST /user/confirm-password` with `{ "password": "<code>" }` |
-| `login_code` | An emailed code | First `POST /user/confirm-password/code` (202), then `POST /user/confirm-password` with `{ "password": "<code>" }` |
+| `magic_link` | An emailed code | First `POST /user/confirm-password/code` (202), then `POST /user/confirm-password` with `{ "password": "<code>" }` |
 
 A wrong value answers 422 `errors.password`; more than five attempts a minute answer 429 with `Retry-After`. A confirmation answers 201 and lasts for a while (three hours by default). `GET /user/confirmed-password-status` returns `{ "confirmed": true|false }` (pass `?seconds=` to ask about a shorter window), so you can ask up front instead of waiting for a 423.
 
@@ -291,7 +291,7 @@ The `code` values of a 403:
 | `two_factor_setup_required` | The user must set up two-factor authentication first. |
 | `two_factor_required` | This device must pass the two-factor challenge (step-up). |
 | `password_unavailable` | The user has no password, so they can't change it. |
-| `login_code_unavailable` | The user can't confirm their identity with an emailed code. |
+| `magic_link_unavailable` | The user can't confirm their identity with an emailed code. |
 | `current_session` | The current session or token can't be revoked; log out instead. |
 
 The `message` texts are translated into the app's language. Show them as they are, or map `code` and the field names to your own texts; never parse the texts.
@@ -304,7 +304,7 @@ Paths are relative to the API base URL (`…/api`). "Auth" means the route needs
 |---|---|---|---|---|
 | POST | `/auth/login` | no | `email`, `password`, `remember?`, `device_name?`; header `X-Two-Factor-Device?` | 200 `{two_factor, challenge?, token?, expires_at?}` |
 | POST | `/auth/two-factor-challenge` | challenge or step-up | `code` or `recovery_code`, `remember_device?`, `device_name?`; header `X-Auth-Challenge?` | 204, or 200 `{token?, expires_at?, device_token}` |
-| POST | `/auth/login-code` | no | `email` | 202 `{message}` |
+| POST | `/auth/magic-link` | no | `email` | 202 `{message}` |
 | POST | `/auth/logout` | yes | | 204 |
 | POST | `/auth/forgot-password` | no | `email` | 200 `{message}` |
 | POST | `/auth/reset-password` | no | `token`, `email`, `password`, `password_confirmation` | 200 `{message}` |

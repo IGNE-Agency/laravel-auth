@@ -17,7 +17,7 @@ return new class extends Migration
             $table->text('two_factor_secret')->nullable();
             $table->text('two_factor_recovery_codes')->nullable();
             $table->timestamp('two_factor_confirmed_at')->nullable();
-            $table->boolean('login_codes_enabled')->default(true);
+            $table->boolean('magic_links_enabled')->default(true);
             $table->rememberToken();
             $table->timestamps();
         });

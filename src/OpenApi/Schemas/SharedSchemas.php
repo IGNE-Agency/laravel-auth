@@ -40,7 +40,7 @@ final class SharedSchemas
                     ->addProperty('id', $id)
                     ->addProperty('email', (new StringType)->format('email'))
                     ->addProperty('confirmation_method', (new StringType)
-                        ->enum([AuthenticationMethod::Password->value, AuthenticationMethod::Totp->value, AuthenticationMethod::LoginCode->value])
+                        ->enum([AuthenticationMethod::Password->value, AuthenticationMethod::Totp->value, AuthenticationMethod::MagicLink->value])
                         ->nullable(true)
                         ->setDescription('How the user confirms their identity on POST /user/confirm-password: with their password, with a code from their authenticator app, or with an emailed code from POST /user/confirm-password/code. Null when they can\'t.'))
                     ->addProperty('two_factor_enabled', (new BooleanType)->setDescription('Whether the user set up two-factor authentication.'))
@@ -183,7 +183,7 @@ final class SharedSchemas
     {
         return match ($code) {
             ErrorCode::PasswordUnavailable => 'the user does not log in with a password',
-            ErrorCode::LoginCodeUnavailable => 'the user confirms their identity with another method',
+            ErrorCode::MagicLinkUnavailable => 'the user confirms their identity with another method',
             ErrorCode::TwoFactorSetupRequired => 'the user must set up two-factor authentication first (POST /user/two-factor-authentication)',
             ErrorCode::TwoFactorRequired => 'the user must pass the two-factor challenge on this device first (POST /auth/two-factor-challenge)',
             ErrorCode::CurrentSession => 'the request comes from this session or access token; log out to end it (POST /auth/logout)',

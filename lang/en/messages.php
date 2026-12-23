@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 return [
     'password_unavailable' => 'Your account does not use a password.',
-    'login_code_sent' => 'If the account can log in with a code, we have emailed one.',
+    'magic_link_sent' => 'If the account can log in with a code, we have emailed one.',
     'confirmation_code_sent' => 'We have emailed you a confirmation code.',
-    'login_code_unavailable' => 'Your account does not confirm with an emailed code.',
-    'login_code_mail' => [
-        'subject' => 'Your login code',
+    'magic_link_unavailable' => 'Your account does not confirm with an emailed code.',
+    'magic_link_mail' => [
+        'subject' => 'Your magic link',
         'introduction' => 'Use this code to log in.',
     ],
     'confirmation_code_mail' => [

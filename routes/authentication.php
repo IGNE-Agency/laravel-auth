@@ -7,8 +7,8 @@ use Igne\Auth\Http\Controllers\NewPasswordController;
 use Igne\Auth\Http\Controllers\PasswordController;
 use Igne\Auth\Http\Middleware\ConcealPasswordResetOutcome;
 use Igne\Auth\Http\Middleware\EnsurePasswordAuthenticatable;
-use Igne\Auth\LoginCodes\Http\Controllers\ConfirmationCodeController;
-use Igne\Auth\LoginCodes\Http\Controllers\LoginCodeController;
+use Igne\Auth\MagicLinks\Http\Controllers\ConfirmationCodeController;
+use Igne\Auth\MagicLinks\Http\Controllers\MagicLinkController;
 use Igne\Auth\Sessions\Http\Controllers\ActiveSessionController;
 use Igne\Auth\Sessions\Http\Controllers\TrustedDeviceController;
 use Igne\Auth\Sessions\Http\Middleware\StartHeaderSession;
@@ -45,9 +45,9 @@ Route::post('auth/logout', [AuthenticatedSessionController::class, 'destroy'])
     ->middleware([StartHeaderSession::class, 'auth:sanctum'])
     ->name('authentication.logout');
 
-Route::post('auth/login-code', [LoginCodeController::class, 'store'])
-    ->middleware('throttle:authentication-login-code')
-    ->name('authentication.login-code');
+Route::post('auth/magic-link', [MagicLinkController::class, 'store'])
+    ->middleware('throttle:authentication-magic-link')
+    ->name('authentication.magic-link');
 
 if (Features::enabled(Features::twoFactorAuthentication())) {
     Route::post('auth/two-factor-challenge', [TwoFactorAuthenticatedSessionController::class, 'store'])
