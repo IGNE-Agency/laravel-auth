@@ -28,9 +28,14 @@ return [
         'locked' => [
             'email_code' => 'Een code uit onze e-mails is te vaak verkeerd ingevuld, daarom werken codes voor je account niet tot :date. De link in een nieuwe e-mail werkt wel.',
             'two_factor' => 'De code voor tweestapsverificatie is te vaak verkeerd ingevuld, daarom kan hij voor je account pas weer na :date worden ingevuld.',
-            'password' => 'Er is te vaak een verkeerd wachtwoord ingevuld, daarom werkt je wachtwoord tot :date niet op apparaten waarop je er nog niet mee hebt ingelogd. Op apparaten waarop je er al eerder mee inlogde, werkt het wel.',
+            'password' => 'Er is te vaak een verkeerd wachtwoord ingevuld, daarom werkt je wachtwoord tot :date niet op apparaten waarop je nog niet hebt ingelogd. Op apparaten waarop je al eerder inlogde, werkt het wel.',
         ],
         'unexpected' => 'Was jij dit niet? Dan kent iemand misschien je e-mailadres. Je hoeft niets te doen, maar neem contact met ons op als het blijft gebeuren.',
+    ],
+    'new_device_mail' => [
+        'subject' => 'Nieuwe inlog op je account',
+        'logged_in' => 'Er is op je account ingelogd op een apparaat dat je nog niet eerder gebruikte: :device, op :date.',
+        'unexpected' => 'Was jij dit? Dan hoef je niets te doen. Zo niet, wijzig dan meteen je wachtwoord en log uit op je andere sessies.',
     ],
     'registration_requested' => 'Als het adres gebruikt kan worden, hebben we het een e-mail gestuurd. Kijk in je inbox om verder te gaan.',
     'email_verification_sent' => 'Als het account zijn e-mailadres nog moet bevestigen, hebben we een nieuwe link gestuurd.',

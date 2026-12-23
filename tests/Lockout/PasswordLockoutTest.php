@@ -87,7 +87,7 @@ describe('password lockout', function (): void {
         passwordLogin($user, 'password')->assertOk();
     });
 
-    it('keeps logging in a device the account logged in on with its password before, without counting its failures', function (): void {
+    it('keeps logging in a device the account logged in on before, without counting its failures', function (): void {
         $user = User::factory()->create();
         $knownDevice = passwordLogin($user, 'password')->assertOk()->assertMatchesOpenApi('authentication.login')->json('known_device');
         lockPassword($user);
@@ -116,13 +116,16 @@ describe('password lockout', function (): void {
         $this->assertAuthenticatedAs($user, 'web');
     });
 
-    it('gives the device token with the two-factor challenge as well', function (): void {
+    it('gives the device token once the two-factor challenge is passed, not with the challenge', function (): void {
         $user = User::factory()->withTwoFactorAuthentication()->create();
 
-        $login = $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'password']);
+        $challenge = $this->loginForChallenge($user);
+        $passed = $this->passChallenge($challenge, ['code' => $this->twoFactorCode($user)]);
 
-        $login->assertOk()->assertJson(['two_factor' => true])->assertMatchesOpenApi('authentication.login');
-        expect($login->json('known_device'))->toBeString();
+        $passed->assertOk();
+        expect($passed->json('known_device'))->toBeString();
+        lockPassword($user);
+        passwordLogin($user, 'password', headers: ['X-Known-Device' => (string) $passed->json('known_device')])->assertOk()->assertJson(['two_factor' => true]);
     });
 
     it('forgets the known devices when the password changes', function (): void {
@@ -171,7 +174,9 @@ describe('password lockout', function (): void {
         lockPassword($user);
         $device = $this->postJson('/api/auth/magic-link', ['email' => $user->email])->assertAccepted()->json('device');
 
-        passwordLogin($user, $this->lastMagicLinkNotification($user)->code, headers: ['X-Magic-Link-Device' => $device])->assertOk()->assertJson(['known_device' => null]);
+        $magicLinkLogin = passwordLogin($user, $this->lastMagicLinkNotification($user)->code, headers: ['X-Magic-Link-Device' => $device])->assertOk();
+
+        expect($magicLinkLogin->json('known_device'))->toBeString();
     });
 
     it('does not lock users that have no password', function (): void {
