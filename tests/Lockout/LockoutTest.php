@@ -119,3 +119,39 @@ it('mails when the method unlocks', function (): void {
     expect($mail->subject)->toBe('Your account is locked for a while')
         ->and($mail->introLines[0])->toContain(now()->addMinutes(15)->toDayDateTimeString());
 });
+
+it('forgets wrong codes once the reset time after the first one has passed', function (): void {
+    $this->freezeSecond();
+    config(['authentication.lockout.reset_after_minutes' => 60]);
+    $user = User::factory()->create();
+    failTimes($user, 9);
+
+    $this->travel(60)->minutes();
+    failTimes($user, 9);
+
+    expect(app(Lockout::class)->lockedUntil($user, LockoutMethod::EmailCode))->toBeNull();
+});
+
+it('forgets the doubling once the reset time after a lock has passed', function (): void {
+    $this->freezeSecond();
+    config(['authentication.lockout.reset_after_minutes' => 60]);
+    $user = User::factory()->create();
+    failTimes($user, 10);
+
+    $this->travel(15 + 60)->minutes();
+    failTimes($user, 10);
+
+    expect(app(Lockout::class)->lockedUntil($user, LockoutMethod::EmailCode)?->equalTo(now()->addMinutes(15)))->toBeTrue();
+});
+
+it('keeps the doubling within the reset time after a lock', function (): void {
+    $this->freezeSecond();
+    config(['authentication.lockout.reset_after_minutes' => 60]);
+    $user = User::factory()->create();
+    failTimes($user, 10);
+
+    $this->travel(15 + 59)->minutes();
+    failTimes($user, 10);
+
+    expect(app(Lockout::class)->lockedUntil($user, LockoutMethod::EmailCode)?->equalTo(now()->addMinutes(30)))->toBeTrue();
+});

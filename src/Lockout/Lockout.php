@@ -19,7 +19,9 @@ use LogicException;
  * Locks a method for an account after "authentication.lockout.max_failures"
  * failures in a row. The first lock lasts "authentication.lockout.minutes";
  * each further lock lasts twice as long as the one before. A success resets
- * the failures and the escalation.
+ * the failures and the escalation, and so does time: the failures count for
+ * "authentication.lockout.reset_after_minutes" after the first one, and the
+ * escalation is kept that long after a lock ends.
  *
  * Unlike a rate limit, the count is carried across codes and challenges, so
  * requesting a new code doesn't start over. The counters live in the cache
@@ -27,12 +29,6 @@ use LogicException;
  */
 final class Lockout
 {
-    /**
-     * How long the counters are kept after the last change, in seconds, when
-     * that is longer than the lock itself.
-     */
-    private const int COUNTER_SECONDS = 86400;
-
     public function __construct(
         private readonly CacheFactory $caches,
         private readonly Repository $config,
@@ -62,7 +58,7 @@ final class Lockout
         $cache = $this->cache();
         $failuresKey = $this->key($user, $method, 'failures');
 
-        $cache->add($failuresKey, 0, self::COUNTER_SECONDS);
+        $cache->add($failuresKey, 0, $this->resetAfterSeconds());
         $failures = $cache->increment($failuresKey);
 
         // Only the request that reaches the maximum locks, so concurrent
@@ -79,7 +75,7 @@ final class Lockout
         $lockedUntil = Date::now()->addSeconds($lockSeconds);
 
         $cache->put($this->key($user, $method, 'until'), $lockedUntil->getTimestamp(), $lockSeconds);
-        $cache->put($locksKey, $locks, $lockSeconds + self::COUNTER_SECONDS);
+        $cache->put($locksKey, $locks, $lockSeconds + $this->resetAfterSeconds());
         $cache->forget($failuresKey);
 
         $this->events->dispatch(new AuthenticationMethodLockedOut($user, $method, $lockedUntil));
@@ -107,6 +103,11 @@ final class Lockout
     private function maxFailures(): int
     {
         return $this->config->integer('authentication.lockout.max_failures', 10);
+    }
+
+    private function resetAfterSeconds(): int
+    {
+        return $this->config->integer('authentication.lockout.reset_after_minutes', 1440) * 60;
     }
 
     /**

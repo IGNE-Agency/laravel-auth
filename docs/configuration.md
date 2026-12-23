@@ -53,6 +53,7 @@
 | `tokens.issuer` | `SanctumAccessTokenIssuer` | The class that issues and revokes access tokens. |
 | `header_sessions.challenge_header`, `.cache_store` | `X-Auth-Challenge`, `null` | The header of a pending challenge and the cache store of header sessions. |
 | `lockout.max_failures`, `.minutes` | `10`, `15` | Wrong emailed codes in a row that lock them for the account, and the minutes of the first lock; each further lock doubles. |
+| `lockout.reset_after_minutes` | `1440` | How long wrong codes count after the first one, and how long the doubling is kept after a lock ends. |
 | `lockout.cache_store` | `null` | The cache store of the lockout counters; it must survive a deploy and be shared by every server. |
 | `lockout.notification` | `LockoutNotification` | The mail when a lock starts; `null` sends none. |
 | `email_tokens.model` | `EmailToken` | The model of emailed codes and link tokens. |
