@@ -1,6 +1,6 @@
 # Mails
 
-The package sends six mails. Each is a Laravel notification named in `config/authentication.php`, so the app can change its text, replace it, or turn it off without touching the package.
+The package sends eight mails. Each is a Laravel notification named in `config/authentication.php`, so the app can change its text, replace it, or turn it off without touching the package.
 
 | Mail | Default notification | Config key | Sent when | Queued |
 |---|---|---|---|---|
@@ -8,6 +8,8 @@ The package sends six mails. Each is a Laravel notification named in `config/aut
 | Password reset | `Igne\Auth\Authentication\Notifications\ResetPasswordNotification` | `contexts.default.features.password_reset.notification` | A user requests a reset link on Fortify's forgot-password route. | No (extends Laravel's `ResetPassword`) |
 | Two-factor authentication reset | `Igne\Auth\TwoFactor\Notifications\TwoFactorAuthenticationResetNotification` | `contexts.default.features.two_factor.reset_notification` | The two-factor authentication of a user is reset with `authentication:two-factor:reset` or the Nova action. | Yes |
 | Email verification | `Igne\Auth\EmailVerification\Notifications\VerifyEmailNotification` | `contexts.default.features.email_verification.notification` | A user signs up, logs in unverified, or asks for a new link (see [Sign-up and email verification](registration-and-email-verification.md)). | Yes |
+| Email change confirmation | `Igne\Auth\EmailChange\Notifications\ConfirmEmailChangeNotification` | `contexts.default.features.email_change.confirm_notification` | A user asks to change their email address; sent to the new address (see [Email change](email-change.md)). | Yes |
+| Email change requested | `Igne\Auth\EmailChange\Notifications\EmailChangeRequestedNotification` | `contexts.default.features.email_change.requested_notification` | The same request; sent to the old address with a "this wasn't me" link. | Yes |
 | Account exists | `Igne\Auth\Registration\Notifications\AccountExistsNotification` | `contexts.default.features.registration.account_exists_notification` | Someone signs up with an address that has an account. | Yes |
 | Lockout | `Igne\Auth\Lockout\Notifications\LockoutNotification` | `lockout.notification` | Emailed codes or two-factor codes lock for an account after too many wrong ones in a row (see [Magic links](magic-links.md#lockout) and [Two-factor authentication](two-factor-authentication.md#lockout)). | Yes |
 

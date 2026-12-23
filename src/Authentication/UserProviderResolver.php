@@ -69,4 +69,13 @@ final class UserProviderResolver
     {
         return $this->resolve($context)->retrieveByCredentials([Fortify::username() => $username]);
     }
+
+    /**
+     * Find the user of the same model as the given one with the given email
+     * address (Fortify's "email" field).
+     */
+    public function findByEmail(string $email, Authenticatable $sameModelAs): ?Authenticatable
+    {
+        return $this->forUser($sameModelAs)->retrieveByCredentials([Fortify::email() => $email]);
+    }
 }

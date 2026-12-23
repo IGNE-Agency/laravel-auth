@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Igne\Auth\EmailTokens\Actions;
 
 use Igne\Auth\Contexts\Contexts;
+use Igne\Auth\EmailTokens\ConsumedEmailToken;
 use Igne\Auth\EmailTokens\ConsumeEmailTokenResult;
 use Igne\Auth\EmailTokens\Contracts\HasEmailTokens;
 use Igne\Auth\EmailTokens\EmailTokenPurpose;
@@ -12,7 +13,9 @@ use Igne\Auth\EmailTokens\Models\EmailToken;
 use Igne\Auth\Feature;
 use Igne\Auth\Lockout\Lockout;
 use Igne\Auth\Lockout\LockoutMethod;
+use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Config\Repository;
+use Illuminate\Contracts\Auth\UserProvider;
 use Illuminate\Support\Facades\Date;
 use LogicException;
 use SensitiveParameter;
@@ -96,6 +99,22 @@ final class ConsumeEmailToken
         }
 
         return $emailToken;
+    }
+
+    /**
+     * Use up a link token of a user of the provider's model, and get the user
+     * through the provider. Without an Eloquent provider no token matches.
+     */
+    public function consumeTokenOf(UserProvider $provider, EmailTokenPurpose $purpose, #[SensitiveParameter] string $token): ?ConsumedEmailToken
+    {
+        if (! $provider instanceof EloquentUserProvider) {
+            return null;
+        }
+
+        $emailToken = $this->consumeToken($purpose, $token, $provider->createModel()->getMorphClass());
+        $user = $emailToken === null ? null : $provider->retrieveById($emailToken->authenticatable_id);
+
+        return $emailToken !== null && $user !== null ? new ConsumedEmailToken($emailToken, $user) : null;
     }
 
     private function newestUnusedCode(HasEmailTokens $user, EmailTokenPurpose $purpose): ?EmailToken
