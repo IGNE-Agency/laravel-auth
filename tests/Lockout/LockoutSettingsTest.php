@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Igne\Auth\AuthenticationServiceProvider;
-use Igne\Auth\Lockout\Exceptions\InvalidLockoutConfigurationException;
+use Igne\Auth\Exceptions\InvalidConfigurationException;
 use Igne\Auth\Lockout\LockoutSettings;
 
 it('reads the lockout settings from the config', function (): void {
@@ -29,7 +29,7 @@ it('uses the defaults without settings', function (): void {
 it('rejects a setting that is not a whole number of at least 1', function (string $key, mixed $value): void {
     config(["authentication.lockout.{$key}" => $value]);
 
-    expect(fn (): LockoutSettings => LockoutSettings::fromConfig(config()))->toThrow(InvalidLockoutConfigurationException::class);
+    expect(fn (): LockoutSettings => LockoutSettings::fromConfig(config()))->toThrow(InvalidConfigurationException::class);
 })->with([
     'no failures' => ['max_failures', 0],
     'negative minutes' => ['minutes', -1],
@@ -45,5 +45,5 @@ it('validates the lockout settings when the app boots', function (): void {
     expect(function (): void {
         (new AuthenticationServiceProvider(app()))->boot();
     })
-        ->toThrow(InvalidLockoutConfigurationException::class, 'The [authentication.lockout.reset_after_minutes] setting must be a whole number of at least 1, 0 given.');
+        ->toThrow(InvalidConfigurationException::class, 'The [authentication.lockout.reset_after_minutes] setting must be a whole number of at least 1, 0 given.');
 });
