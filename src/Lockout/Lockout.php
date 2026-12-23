@@ -58,12 +58,15 @@ final class Lockout
         $cache = $this->cache();
         $failuresKey = $this->key($user, $method, 'failures');
 
-        $cache->add($failuresKey, 0, $this->resetAfterSeconds());
+        $settings = LockoutSettings::fromConfig($this->config);
+        $resetAfterSeconds = $settings->resetAfterMinutes * 60;
+
+        $cache->add($failuresKey, 0, $resetAfterSeconds);
         $failures = $cache->increment($failuresKey);
 
         // Only the request that reaches the maximum locks, so concurrent
         // failures don't count as two locks.
-        if ($failures !== $this->maxFailures()) {
+        if ($failures !== $settings->maxFailures) {
             return;
         }
 
@@ -71,11 +74,11 @@ final class Lockout
         $locks = $cache->get($locksKey);
         $locks = (is_int($locks) ? $locks : 0) + 1;
 
-        $lockSeconds = $this->config->integer('authentication.lockout.minutes', 15) * 60 * 2 ** ($locks - 1);
+        $lockSeconds = $settings->minutes * 60 * 2 ** ($locks - 1);
         $lockedUntil = Date::now()->addSeconds($lockSeconds);
 
         $cache->put($this->key($user, $method, 'until'), $lockedUntil->getTimestamp(), $lockSeconds);
-        $cache->put($locksKey, $locks, $lockSeconds + $this->resetAfterSeconds());
+        $cache->put($locksKey, $locks, $lockSeconds + $resetAfterSeconds);
         $cache->forget($failuresKey);
 
         $this->events->dispatch(new AuthenticationMethodLockedOut($user, $method, $lockedUntil));
@@ -98,16 +101,6 @@ final class Lockout
         $store = $this->config->get('authentication.lockout.cache_store');
 
         return $this->caches->store(is_string($store) ? $store : null);
-    }
-
-    private function maxFailures(): int
-    {
-        return $this->config->integer('authentication.lockout.max_failures', 10);
-    }
-
-    private function resetAfterSeconds(): int
-    {
-        return $this->config->integer('authentication.lockout.reset_after_minutes', 1440) * 60;
     }
 
     /**
