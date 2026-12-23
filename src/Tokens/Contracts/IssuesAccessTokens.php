@@ -18,7 +18,7 @@ interface IssuesAccessTokens
 {
     /**
      * Issue a new access token for the user, with the lifetime from
-     * "authentication.tokens.expires_in_minutes".
+     * "authentication.expiration.access_token.minutes".
      */
     public function issue(Authenticatable $user, string $name): NewAccessToken;
 

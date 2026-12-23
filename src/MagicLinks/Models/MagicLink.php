@@ -83,13 +83,14 @@ class MagicLink extends Model
     }
 
     /**
-     * Get the codes that can be deleted: expired or used more than a day ago.
+     * Get the codes that can be deleted: expired or used more than
+     * "authentication.expiration.magic_link.prune_after_days" ago.
      *
      * @return Builder<static>
      */
     public function prunable(): Builder
     {
-        $cutoff = Date::now()->subDay();
+        $cutoff = Date::now()->subDays(config()->integer('authentication.expiration.magic_link.prune_after_days', 1));
 
         return static::query()
             ->where('expires_at', '<', $cutoff)

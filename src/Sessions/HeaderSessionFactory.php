@@ -47,7 +47,7 @@ final class HeaderSessionFactory
 
         return $this->make(
             is_string($challengeId) ? $challengeId : null,
-            $this->minutes('challenge_lifetime_minutes'),
+            $this->minutes('challenge_minutes'),
         );
     }
 
@@ -58,7 +58,7 @@ final class HeaderSessionFactory
      */
     public function forToken(string $bearerToken): Store
     {
-        return $this->make($this->idForToken($bearerToken), $this->minutes('lifetime_minutes'));
+        return $this->make($this->idForToken($bearerToken), $this->minutes('minutes'));
     }
 
     /**
@@ -120,6 +120,6 @@ final class HeaderSessionFactory
 
     private function minutes(string $key): int
     {
-        return $this->config->integer("authentication.header_sessions.{$key}");
+        return $this->config->integer("authentication.expiration.header_session.{$key}");
     }
 }

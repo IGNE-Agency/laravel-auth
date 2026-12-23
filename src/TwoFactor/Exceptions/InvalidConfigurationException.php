@@ -18,7 +18,7 @@ final class InvalidConfigurationException extends InvalidArgumentException
     public static function invalidDays(string $key, mixed $value, int $maxDays, bool $allowsSession): self
     {
         return new self(sprintf(
-            'The [authentication.two_factor.device_trust.%s] setting must be %sa number of days from 1 to %d, %s given.',
+            'The [authentication.expiration.trusted_device.%s] setting must be %sa number of days from 1 to %d, %s given.',
             $key,
             $allowsSession ? '"session" or ' : '',
             $maxDays,

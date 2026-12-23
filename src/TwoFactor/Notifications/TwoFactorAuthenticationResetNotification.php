@@ -14,7 +14,7 @@ use Illuminate\Notifications\Notification;
 /**
  * The default mail that tells a user their two-factor authentication was
  * reset. Apps send their own by setting
- * "authentication.two_factor.reset_notification" to a notification with the
+ * "authentication.features.two_factor.reset_notification" to a notification with the
  * same constructor.
  */
 class TwoFactorAuthenticationResetNotification extends Notification implements ShouldQueue

@@ -16,7 +16,7 @@ use SensitiveParameter;
 
 /**
  * Checks an emailed code and uses it up. Swap it in
- * "authentication.magic_link.actions.consume_magic_link".
+ * "authentication.features.magic_link.actions.consume_magic_link".
  *
  * Only the user's newest unused code for the purpose counts. A code takes a
  * limited number of wrong attempts; on top of that, the user's failed attempts
@@ -109,7 +109,7 @@ class ConsumeMagicLinkAction
             ->where('attempts', '>=', $this->maxAttemptsPerCode())
             ->update(['expires_at' => Date::now()]);
 
-        $this->limiter->hit($limiterKey, $this->config->integer('authentication.magic_link.rate_limit_attempts.time_window_in_seconds', 3600));
+        $this->limiter->hit($limiterKey, $this->config->integer('authentication.rate_limiting.magic_link.failures_per_user.per_seconds', 3600));
     }
 
     private function limiterKey(MagicLinkAuthenticatable $user): string
@@ -125,11 +125,11 @@ class ConsumeMagicLinkAction
 
     private function maxAttemptsPerCode(): int
     {
-        return $this->config->integer('authentication.magic_link.max_attempts_per_code', 5);
+        return $this->config->integer('authentication.features.magic_link.code.max_attempts', 5);
     }
 
     private function maxFailuresPerUser(): int
     {
-        return $this->config->integer('authentication.magic_link.rate_limit_attempts.max_attempts_per_user', 20);
+        return $this->config->integer('authentication.rate_limiting.magic_link.failures_per_user.max', 20);
     }
 }

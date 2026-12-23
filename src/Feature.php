@@ -1,0 +1,17 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Igne\Auth;
+
+/**
+ * The package's features, by the key that names them in the config.
+ */
+enum Feature: string
+{
+    case MagicLink = 'magic_link';
+    case TwoFactor = 'two_factor';
+    case PasswordReset = 'password_reset';
+    case PasswordUpdate = 'password_update';
+    case Sessions = 'sessions';
+}

@@ -25,13 +25,13 @@ trait AuthenticatesWithPassword
 
     /**
      * Send the password reset notification configured in
-     * "authentication.passwords.reset_notification".
+     * "authentication.features.password_reset.notification".
      *
      * @param  string  $token
      */
     public function sendPasswordResetNotification(#[SensitiveParameter] $token): void
     {
-        $notificationClass = config()->string('authentication.passwords.reset_notification');
+        $notificationClass = config()->string('authentication.features.password_reset.notification');
         $notification = class_exists($notificationClass) ? new $notificationClass($token) : null;
 
         if (! $notification instanceof Notification) {

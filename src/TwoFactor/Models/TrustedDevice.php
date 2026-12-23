@@ -69,12 +69,12 @@ class TrustedDevice extends Model
 
     /**
      * Determine whether the device is still trusted: it has not expired, and
-     * its two-factor verification is at most 365 days old.
+     * its two-factor verification is at most "max_days" old.
      */
     public function isActive(): bool
     {
         return ($this->expires_at === null || $this->expires_at->isFuture())
-            && $this->verified_at->greaterThan(Date::now()->subDays(DeviceTrustLifetime::MAX_DAYS));
+            && $this->verified_at->greaterThan(Date::now()->subDays(DeviceTrustLifetime::fromConfig(config())->maxDays));
     }
 
     /**
@@ -87,7 +87,7 @@ class TrustedDevice extends Model
 
     /**
      * Get the devices that can be deleted: expired ones, and ones whose
-     * verification is more than 365 days old.
+     * verification is more than "max_days" old.
      *
      * @return Builder<static>
      */
@@ -95,7 +95,7 @@ class TrustedDevice extends Model
     {
         return static::query()
             ->where('expires_at', '<', Date::now())
-            ->orWhere('verified_at', '<', Date::now()->subDays(DeviceTrustLifetime::MAX_DAYS));
+            ->orWhere('verified_at', '<', Date::now()->subDays(DeviceTrustLifetime::fromConfig(config())->maxDays));
     }
 
     /**

@@ -9,4 +9,4 @@ Password events end sessions without the user asking:
 
 With another session driver, cookie sessions can't be listed or deleted, so only the access tokens, the trusted devices and the remember token end. Use the `database` driver, or Sanctum's `AuthenticateSession` middleware, to end the cookie sessions too.
 
-With `two_factor.device_trust.expires_in_days` set to `'session'`, a cookie session's trust is a flag in that session, so it never appears in `GET user/devices`; ending the session ends the trust. A token client's trust for `'session'` is a device bound to its access token, listed until the token goes.
+With `expiration.trusted_device.days` set to `'session'`, a cookie session's trust is a flag in that session, so it never appears in `GET user/devices`; ending the session ends the trust. A token client's trust for `'session'` is a device bound to its access token, listed until the token goes.

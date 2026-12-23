@@ -33,7 +33,7 @@ it('can\'t be deleted', function (): void {
 });
 
 it('prunes the entries older than "prune_after_days"', function (?int $pruneAfterDays, array $keptDaysAgo): void {
-    config(['authentication.audit.prune_after_days' => $pruneAfterDays]);
+    config(['authentication.expiration.audit_log.prune_after_days' => $pruneAfterDays]);
     $entries = collect([10, 40, 364, 366])->mapWithKeys(fn (int $daysAgo): array => [$daysAgo => auditLogFrom($daysAgo)]);
 
     $this->artisan('model:prune', ['--model' => [AuditLog::class]])->assertSuccessful();

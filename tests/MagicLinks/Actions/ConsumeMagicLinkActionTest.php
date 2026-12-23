@@ -48,7 +48,7 @@ it('kills the code at the fifth wrong attempt', function (): void {
 });
 
 it('keeps counting a user\'s wrong attempts when a new code is sent', function (): void {
-    config(['authentication.magic_link.rate_limit_attempts.max_attempts_per_user' => 3]);
+    config(['authentication.rate_limiting.magic_link.failures_per_user.max' => 3]);
     $user = User::factory()->withoutPassword()->create();
     MagicLink::factory()->for($user, 'authenticatable')->withCode('123456')->create();
     collect(range(1, 3))->each(fn (): ConsumeMagicLinkResult => consumeMagicLink($user, '000000'));
@@ -60,7 +60,7 @@ it('keeps counting a user\'s wrong attempts when a new code is sent', function (
 });
 
 it('forgets a user\'s wrong attempts after a correct code', function (): void {
-    config(['authentication.magic_link.rate_limit_attempts.max_attempts_per_user' => 3]);
+    config(['authentication.rate_limiting.magic_link.failures_per_user.max' => 3]);
     $user = User::factory()->withoutPassword()->create();
     MagicLink::factory()->for($user, 'authenticatable')->withCode('123456')->create();
     collect(range(1, 2))->each(fn (): ConsumeMagicLinkResult => consumeMagicLink($user, '000000'));

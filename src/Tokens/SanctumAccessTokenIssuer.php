@@ -139,11 +139,11 @@ class SanctumAccessTokenIssuer implements IssuesAccessTokens
 
     private function expiresAt(): ?CarbonInterface
     {
-        if ($this->config->get('authentication.tokens.expires_in_minutes') === null) {
+        if ($this->config->get('authentication.expiration.access_token.minutes') === null) {
             return null;
         }
 
-        return Date::now()->addMinutes($this->config->integer('authentication.tokens.expires_in_minutes'));
+        return Date::now()->addMinutes($this->config->integer('authentication.expiration.access_token.minutes'));
     }
 
     /**

@@ -83,7 +83,7 @@ Keep in mind:
 - **Some events fire inside a transaction.** A two-factor reset and a password reset revoke the sessions, devices and access tokens in one transaction, so their events fire before it commits. Queued listeners for `SessionRevoked`, `DeviceTrustRevoked` and `AccessTokenRevoked` should implement `ShouldQueueAfterCommit`, or they may run before the changes are saved, or for changes that were rolled back.
 - **The user is the app's model.** `user` is typed `Authenticatable`; check it with `instanceof` against the app's `User` before using app-specific methods.
 - **Don't log personal data.** The events carry the user; log the `getAuthIdentifier()`, never the email address or name.
-- **Don't replace the package's listeners.** The package listens to the events above itself, to trust and revoke devices, send the two-factor reset mail and write the audit log. Add listeners next to them; to change what they do, use the config: `two_factor.reset_notification` for the mail, `audit.enabled` or `audit.actions.record_audit_log` for the audit log.
+- **Don't replace the package's listeners.** The package listens to the events above itself, to trust and revoke devices, send the two-factor reset mail and write the audit log. Add listeners next to them; to change what they do, use the config: `features.two_factor.reset_notification` for the mail, `audit.enabled` or `audit.actions.record_audit_log` for the audit log.
 
 ## Reacting to every security event in one place
 

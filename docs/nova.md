@@ -13,6 +13,6 @@ Nova logs in through `Fortify::authenticateUsing`, so the credential check and t
 - set Fortify's `limiters.two-factor` to `authentication-two-factor`, so Nova's challenge uses the package limiter;
 - add the action `Igne\Auth\Nova\Actions\ResetTwoFactorAuthentication` to the user resource, and define the `resetTwoFactorAuthentication` gate (the package's default denies everyone).
 
-Nova's challenge has no "remember" checkbox, so Nova logins trust a device for `two_factor.device_trust.expires_in_days`.
+Nova's challenge has no "remember" checkbox, so Nova logins trust a device for `expiration.trusted_device.days`.
 
 Nova is paid, so the package only suggests it. The package's own CI covers the adapter in its `nova` job when the repository has the `COMPOSER_AUTH` secret: it installs Nova, runs Larastan with `phpstan-nova.neon.dist` (which includes `src/Nova`) and runs the tests in `tests/Nova` on a Testbench Nova setup (`tests/Fixtures/Nova`). Without the secret, such as on pull requests from forks, the job skips those steps. [Development](development.md#run-the-nova-checks-locally) shows how to run them locally.

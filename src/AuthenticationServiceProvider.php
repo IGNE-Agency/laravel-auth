@@ -173,16 +173,16 @@ final class AuthenticationServiceProvider extends ServiceProvider
 
     /**
      * Reject Sanctum tokens that were not used for longer than
-     * "authentication.tokens.idle_expires_in_minutes".
+     * "authentication.expiration.access_token.idle_minutes".
      */
     private function configureTokens(): void
     {
         Sanctum::authenticateAccessTokensUsing(static function (PersonalAccessToken $token, bool $isValid): bool {
-            if (! $isValid || config('authentication.tokens.idle_expires_in_minutes') === null) {
+            if (! $isValid || config('authentication.expiration.access_token.idle_minutes') === null) {
                 return $isValid;
             }
 
-            $idleMinutes = config()->integer('authentication.tokens.idle_expires_in_minutes');
+            $idleMinutes = config()->integer('authentication.expiration.access_token.idle_minutes');
             $lastActivity = $token->last_used_at ?? $token->created_at;
 
             return $lastActivity !== null && $lastActivity->greaterThan(Date::now()->subMinutes($idleMinutes));
@@ -296,7 +296,7 @@ final class AuthenticationServiceProvider extends ServiceProvider
         RateLimiter::for('authentication.login', static function (Request $request): Limit {
             $username = $request->input(Fortify::username());
 
-            return Limit::perMinute(5)
+            return self::limit('login.per_email_and_ip')
                 ->by(hash('sha256', is_string($username) ? Str::lower(trim($username)) : '').'|'.$request->ip())
                 ->response(static function (Request $request, array $headers): never {
                     event(new Lockout($request));
@@ -305,16 +305,16 @@ final class AuthenticationServiceProvider extends ServiceProvider
                 });
         });
 
-        RateLimiter::for('authentication.password-confirmation', static fn (Request $request): Limit => Limit::perMinute(5)->by(self::userThrottleKey($request)));
+        RateLimiter::for('authentication.password-confirmation', static fn (Request $request): Limit => self::limit('password_confirmation.per_user')->by(self::userThrottleKey($request)));
 
-        RateLimiter::for('authentication.password-update', static fn (Request $request): Limit => Limit::perMinute(5)->by(self::userThrottleKey($request)));
+        RateLimiter::for('authentication.password-update', static fn (Request $request): Limit => self::limit('password_update.per_user')->by(self::userThrottleKey($request)));
 
         RateLimiter::for('authentication-password-reset', static function (Request $request): array {
             $email = $request->input(Fortify::email());
 
             return [
-                Limit::perMinute(5)->by('ip:'.$request->ip()),
-                Limit::perMinute(3)->by('email:'.(is_string($email) ? Str::lower($email) : '')),
+                self::limit('password_reset.per_ip')->by('ip:'.$request->ip()),
+                self::limit('password_reset.per_email')->by('email:'.(is_string($email) ? Str::lower($email) : '')),
             ];
         });
 
@@ -325,19 +325,19 @@ final class AuthenticationServiceProvider extends ServiceProvider
             $concealedResponse = static fn (Request $request): Response => (new MagicLinkRequestedResponse)->toResponse($request);
 
             return [
-                self::magicLinkRequestLimit('max_requests_per_ip')->by('ip:'.$request->ip())->response($concealedResponse),
-                self::magicLinkRequestLimit('max_requests_per_email')
+                self::limit('magic_link.requests_per_ip')->by('ip:'.$request->ip())->response($concealedResponse),
+                self::limit('magic_link.requests_per_email')
                     ->by('email:'.(is_string($username) ? Str::lower(trim($username)) : ''))
                     ->response($concealedResponse),
             ];
         });
 
-        // Five codes a minute per pending challenge (the challenged user), or
-        // per IP address without one.
+        // Per pending challenge (the challenged user), or per IP address
+        // without one.
         RateLimiter::for('authentication-two-factor', static function (Request $request): Limit {
             $challengedUserId = $request->hasSession() ? $request->session()->get('login.id') : null;
 
-            return Limit::perMinute(5)->by(is_scalar($challengedUserId) ? 'user:'.$challengedUserId : 'ip:'.$request->ip());
+            return self::limit('two_factor.per_challenge')->by(is_scalar($challengedUserId) ? 'user:'.$challengedUserId : 'ip:'.$request->ip());
         });
 
         RateLimiter::for('authentication-confirmation-code', static function (Request $request): array {
@@ -345,8 +345,8 @@ final class AuthenticationServiceProvider extends ServiceProvider
             $userId = $user instanceof Authenticatable ? $user->getAuthIdentifier() : null;
 
             return [
-                self::magicLinkRequestLimit('max_requests_per_ip')->by('ip:'.$request->ip()),
-                self::magicLinkRequestLimit('max_requests_per_email')->by('user:'.(is_scalar($userId) ? (string) $userId : '')),
+                self::limit('confirmation_code.requests_per_ip')->by('ip:'.$request->ip()),
+                self::limit('confirmation_code.requests_per_user')->by('user:'.(is_scalar($userId) ? (string) $userId : '')),
             ];
         });
     }
@@ -362,13 +362,13 @@ final class AuthenticationServiceProvider extends ServiceProvider
     }
 
     /**
-     * Get a limit on sending codes from "authentication.magic_link.rate_limit_requests".
+     * Get a limit from "authentication.rate_limiting.{feature}.{dimension}".
      */
-    private static function magicLinkRequestLimit(string $maxRequestsKey): Limit
+    private static function limit(string $key): Limit
     {
         return Limit::perSecond(
-            config()->integer("authentication.magic_link.rate_limit_requests.{$maxRequestsKey}"),
-            config()->integer('authentication.magic_link.rate_limit_requests.time_window_in_seconds', 60),
+            config()->integer("authentication.rate_limiting.{$key}.max"),
+            config()->integer("authentication.rate_limiting.{$key}.per_seconds"),
         );
     }
 
@@ -399,10 +399,10 @@ final class AuthenticationServiceProvider extends ServiceProvider
                 return;
             }
 
-            $schedule->command('sanctum:prune-expired', ['--hours' => 24])->daily();
+            $schedule->command('sanctum:prune-expired', ['--hours' => config()->integer('authentication.expiration.access_token.prune_after_hours', 24)])->daily();
             $schedule->command('model:prune', ['--model' => [
-                config()->string('authentication.magic_link.model', MagicLink::class),
-                config()->string('authentication.two_factor.model', TrustedDevice::class),
+                config()->string('authentication.features.magic_link.model', MagicLink::class),
+                config()->string('authentication.features.two_factor.model', TrustedDevice::class),
                 config()->string('authentication.audit.model', AuditLog::class),
             ]])->daily();
         });

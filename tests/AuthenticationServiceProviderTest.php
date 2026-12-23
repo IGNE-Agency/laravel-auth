@@ -51,6 +51,15 @@ it('prunes expired Sanctum tokens daily', function (): void {
         ->and($events->first()->expression)->toBe('0 0 * * *');
 });
 
+it('prunes Sanctum tokens after the configured hours', function (): void {
+    config(['authentication.expiration.access_token.prune_after_hours' => 48]);
+
+    $events = collect(app(Schedule::class)->events())
+        ->filter(fn (Event $event): bool => str_contains((string) $event->command, 'sanctum:prune-expired --hours=48'));
+
+    expect($events)->toHaveCount(1);
+});
+
 it('prunes magic links, trusted devices and audit logs daily', function (): void {
     $events = collect(app(Schedule::class)->events())
         ->filter(fn (Event $event): bool => str_contains((string) $event->command, 'model:prune'));

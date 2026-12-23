@@ -25,3 +25,14 @@ it('prunes expired devices and devices verified more than 365 days ago', functio
 
     expect(TrustedDevice::pluck('id')->sort()->values()->all())->toBe(collect([$active->id, $boundToToken->id])->sort()->values()->all());
 });
+
+it('prunes devices verified longer ago than the configured maximum', function (): void {
+    config(['authentication.expiration.trusted_device.max_days' => 90]);
+    $user = User::factory()->create();
+    $kept = TrustedDevice::factory()->for($user, 'authenticatable')->forAccessToken('1')->create(['verified_at' => now()->subDays(89)]);
+    TrustedDevice::factory()->for($user, 'authenticatable')->forAccessToken('2')->create(['verified_at' => now()->subDays(91)]);
+
+    $this->artisan('model:prune', ['--model' => [TrustedDevice::class]])->assertSuccessful();
+
+    expect(TrustedDevice::pluck('id')->all())->toBe([$kept->id]);
+});
