@@ -12,6 +12,7 @@ use Igne\Auth\MagicLinks\Actions\CreateMagicLinkAction;
 use Igne\Auth\MagicLinks\Generators\NumericMagicLinkCodeGenerator;
 use Igne\Auth\MagicLinks\Notifications\MagicLinkNotification;
 use Igne\Auth\Tokens\SanctumAccessTokenIssuer;
+use Igne\Auth\TwoFactor\Generators\ReadableRecoveryCodeGenerator;
 use Igne\Auth\TwoFactor\Models\TrustedDevice;
 use Igne\Auth\TwoFactor\Notifications\TwoFactorAuthenticationResetNotification;
 
@@ -87,7 +88,10 @@ return [
     | "device_trust.cookie" (session mode) or "device_trust.header" (token
     | mode); "device_trust.extend_on_use" extends its expiry on every use.
     | "except" lists route names or URI patterns that skip every check, and
-    | "except_setup" those that only skip the setup check.
+    | "except_setup" those that only skip the setup check. "recovery_codes"
+    | sets the recovery codes: "length" characters (at least 8) from the
+    | "generator", by default capitals and digits in two halves ("K7MX-Q2PR").
+    | Codes made before keep working.
     |
     | "password_reset", "password_update" and "sessions": the routes that
     | reset a forgotten password, change the password, and list and end
@@ -175,6 +179,10 @@ return [
                     ],
                     'except' => [],
                     'except_setup' => [],
+                    'recovery_codes' => [
+                        'length' => 8,
+                        'generator' => ReadableRecoveryCodeGenerator::class,
+                    ],
                     'reset_notification' => TwoFactorAuthenticationResetNotification::class,
                     'model' => TrustedDevice::class,
                 ],

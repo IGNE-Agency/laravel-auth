@@ -6,6 +6,12 @@ Users that implement `TwoFactorAuthenticatable` get Fortify's TOTP two-factor au
 
 `php artisan authentication:two-factor:reset {user}` (and the Nova action `Igne\Auth\Nova\Actions\ResetTwoFactorAuthentication`, behind the `resetTwoFactorAuthentication` gate) resets the two-factor authentication of a user who lost their authenticator, logs them out everywhere and sends `contexts.default.features.two_factor.reset_notification`. The Nova action is destructive: its confirmation says what happens, and the admin confirms with their own password (Laravel's `current_password` rule on Nova's guard).
 
+## Recovery codes
+
+Every user gets eight recovery codes, each usable once instead of a code from the app. The package generates them with `contexts.{name}.features.two_factor.recovery_codes.generator` (`ReadableRecoveryCodeGenerator`) and `.length` (8): capitals and digits without the ones that look alike (0, O, 1, I, L, U), in two halves, such as `K7MX-Q2PR`. Ten characters give `K7MXQ-2PRT9`. Eight characters (about 39 bits) are as strong as GitHub's codes, and the [lockout](#lockout) stops guessing after ten wrong codes; shorter lengths are refused. A generator of your own implements `RecoveryCodeGenerator`.
+
+The challenge takes a recovery code in small letters and with spaces around it, since people copy them by hand. Codes generated before keep working until the user replaces them (`POST user/two-factor-recovery-codes`).
+
 ## Lockout
 
 Wrong codes on the challenge and the step-up count per account, codes from the authenticator app and recovery codes together, across challenges: `lockout.max_failures` (10) in a row lock the challenge for the account for `lockout.minutes` (15), and each further lock lasts twice as long. While it is locked, every code answers 429 with `Retry-After`, a correct one too. A passed challenge starts the count over, and so does time: wrong codes count for `lockout.reset_after_minutes` (1440, a day) after the first one, and the doubling is forgotten that long after a lock ends. The lock covers every context's challenge, Nova's included. The user gets the lockout mail (`lockout.notification`) and the audit log records `method.locked_out`. The counters live in `lockout.cache_store`; see [Magic links](magic-links.md#lockout) for what that store needs. The per-challenge rate limit (`rate_limiting.two_factor.per_challenge`) still applies on top.

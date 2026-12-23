@@ -261,7 +261,7 @@ Handle both in one place, in your HTTP client's response interceptor.
 2. `GET /user/two-factor-qr-code` returns `{ "svg": "<svg…>", "url": "otpauth://…" }`. Render the SVG, and offer the `url` as a link for apps on the same device.
 3. `GET /user/two-factor-secret-key` returns `{ "secretKey": "…" }` for users who type the key into their app.
 4. The user enters a code from the app: `POST /user/confirmed-two-factor-authentication` with `{ "code": "123456" }`. A wrong code answers 422 `errors.code`.
-5. `GET /user/two-factor-recovery-codes` returns the recovery codes as an array of strings. Show them once and ask the user to store them.
+5. `GET /user/two-factor-recovery-codes` returns the recovery codes as an array of strings, by default eight like `K7MX-Q2PR` (the backend can make them longer). Show them once and ask the user to store them. The challenge takes them in any case and with spaces around them.
 
 Until step 4 succeeds, `two_factor_enabled` stays `false`. Other routes:
 

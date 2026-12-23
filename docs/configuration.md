@@ -26,6 +26,7 @@
 | `contexts.{name}.features.two_factor.device_trust.extend_on_use` | `false` | Whether each use of a remembered device extends its trust, up to `expiration.trusted_device.max_days` after the last challenge. |
 | `contexts.{name}.features.two_factor.device_trust.cookie`, `.header` | `two_factor_device`, `X-Two-Factor-Device` | Where a remembered device sends its device token in session and token mode. |
 | `contexts.{name}.features.two_factor.except`, `.except_setup` | `[]` | Route names or URI patterns that skip every two-factor check, or only the setup check. |
+| `contexts.{name}.features.two_factor.recovery_codes.length`, `.generator` | `8`, `ReadableRecoveryCodeGenerator` | The recovery codes: at least 8 characters, by default in two halves (`K7MX-Q2PR`); see [Two-factor authentication](two-factor-authentication.md#recovery-codes). |
 | `contexts.{name}.features.two_factor.reset_notification`, `.model` | the package's | The mail after a two-factor reset (`null` sends none) and the trusted device model. |
 | `contexts.{name}.features.password_reset.notification` | `ResetPasswordNotification` | The password reset mail. |
 | `contexts.{name}.features.registration` | off | Sign-up on `POST auth/register`; see [Sign-up and email verification](registration-and-email-verification.md). |

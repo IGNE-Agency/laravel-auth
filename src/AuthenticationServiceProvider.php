@@ -55,6 +55,7 @@ use Igne\Auth\Tokens\Contracts\IssuesAccessTokens;
 use Igne\Auth\TwoFactor\Console\ResetTwoFactorAuthenticationCommand;
 use Igne\Auth\TwoFactor\DeviceTrust;
 use Igne\Auth\TwoFactor\DeviceTrustLifetime;
+use Igne\Auth\TwoFactor\GenerateRecoveryCode;
 use Igne\Auth\TwoFactor\Http\Middleware\EnsureTwoFactorAuthenticated;
 use Igne\Auth\TwoFactor\Http\Middleware\PrepareTwoFactorStepUp;
 use Igne\Auth\TwoFactor\Listeners\IssueDeviceTrust;
@@ -219,6 +220,7 @@ final class AuthenticationServiceProvider extends ServiceProvider
         Fortify::confirmPasswordsUsing(static fn (mixed $user, ?string $password = null): bool => Container::getInstance()->make(ConfirmIdentity::class)($user, $password));
         Fortify::resetUserPasswordsUsing(ResetPassword::class);
         Fortify::updateUserPasswordsUsing(UpdatePassword::class);
+        Fortify::generateRecoveryCodesUsing(static fn (): string => Container::getInstance()->make(GenerateRecoveryCode::class)());
 
         // Nova rebinds only Fortify's concrete class, so this contract binding
         // also runs for Nova's login.
