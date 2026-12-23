@@ -69,14 +69,37 @@ class CreateMagicLinkAction
             replaceActive: $context->booleanOption(Feature::MagicLink, 'only_one_active_per_user', true),
         );
 
-        $email = data_get($user, Fortify::username());
-        $url = $isMagicLink && $issued->token !== null
-            ? $this->urls->for(Feature::MagicLink, ['token' => $issued->token, 'email' => is_scalar($email) ? (string) $email : ''])
-            : null;
+        $url = $this->url($purpose, $issued, $user);
 
         $this->notifications->send($user, $this->notification((string) $issued->code, $issued->emailToken->expires_at, $url, $purpose));
 
         return $issued;
+    }
+
+    /**
+     * Get the link the mail offers for the purpose, from the mail link of its
+     * feature, or null when the purpose's mail holds a code only.
+     *
+     * @throws LogicException for a purpose this action doesn't send
+     */
+    private function url(EmailTokenPurpose $purpose, IssuedEmailToken $issued, MagicLinkAuthenticatable $user): ?string
+    {
+        if ($issued->token === null) {
+            return null;
+        }
+
+        $email = data_get($user, Fortify::username());
+
+        return match ($purpose) {
+            EmailTokenPurpose::MagicLink => $this->urls->for(Feature::MagicLink, [
+                'token' => $issued->token,
+                'email' => is_scalar($email) ? (string) $email : '',
+            ]),
+            EmailTokenPurpose::Confirmation => null,
+            EmailTokenPurpose::EmailVerification,
+            EmailTokenPurpose::EmailChange,
+            EmailTokenPurpose::EmailChangeRevert => throw new LogicException("A magic link can't be created for the [{$purpose->value}] purpose."),
+        };
     }
 
     private function generator(): MagicLinkCodeGenerator
