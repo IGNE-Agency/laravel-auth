@@ -243,6 +243,7 @@ return [
     'rate_limiting' => [
         'login' => [
             'per_email_and_ip' => ['max' => 5, 'per_seconds' => 60],
+            'per_email' => ['max' => 100, 'per_seconds' => 3600],
         ],
         'password_confirmation' => [
             'per_user' => ['max' => 5, 'per_seconds' => 60],
@@ -314,6 +315,9 @@ return [
         'email_token' => [
             'prune_after_days' => 1,
         ],
+        'known_device' => [
+            'days' => 180,
+        ],
         'trusted_device' => [
             'days' => 'session',
             'remembered_days' => 30,
@@ -368,15 +372,24 @@ return [
     | Lockout
     |--------------------------------------------------------------------------
     |
-    | Typed emailed codes, and two-factor codes (authenticator and recovery
-    | codes together), each lock for an account after "max_failures" wrong
-    | ones in a row, across codes and challenges: the first lock lasts
-    | "minutes", each further one twice as long. A correct code starts over.
-    | The "notification" mail (null sends none) tells the user. The link in
-    | a magic link mail keeps working; a locked two-factor challenge answers
-    | 429 with Retry-After.
+    | Typed emailed codes, two-factor codes (authenticator and recovery codes
+    | together) and passwords each lock for an account after "max_failures"
+    | wrong ones in a row, across codes, challenges and logins: the first
+    | lock lasts "minutes", each further one twice as long. A correct one
+    | starts over. The "notification" mail (null sends none) tells the user.
+    | The link in a magic link mail keeps working; a locked two-factor
+    | challenge answers 429 with Retry-After.
     |
-    | Without a correct code, time starts over too: wrong codes count for
+    | The password lock only stops new devices. A password login gives the
+    | device a token, the "known_device.cookie" in session mode or
+    | "known_device" in the answer, sent back as the "known_device.header",
+    | in token mode. Such a device neither counts nor gets stopped, and it
+    | skips the "login.per_email" limit, so nobody can lock the owner out.
+    | Its token lasts "expiration.known_device.days" and ends when the
+    | password changes. While the lock lasts, a login with the password from
+    | a new device fails like a wrong password.
+    |
+    | Without a correct one, time starts over too: wrong ones count for
     | "reset_after_minutes" after the first one, and the doubling is
     | forgotten that long after a lock ends.
     |
@@ -391,6 +404,10 @@ return [
         'reset_after_minutes' => 1440,
         'cache_store' => null,
         'notification' => LockoutNotification::class,
+        'known_device' => [
+            'cookie' => 'known_device',
+            'header' => 'X-Known-Device',
+        ],
     ],
 
     /*

@@ -43,6 +43,7 @@
 | `morph_key_type` | `'int'` | The key type of the models that log in (`'int'`, `'uuid'` or `'ulid'`), for the morph columns of the package's migrations. Contexts of more than one model need `'uuid'` or `'ulid'`. |
 | `nova.features`, `nova.mail_links` | `[]` | The Nova context's feature options, over the default context's, and its mail links. Nova's own Fortify setup turns `two_factor`, `password_reset` and `password_update` on; listing `magic_link` or `sessions` turns those on. |
 | `rate_limiting.login.per_email_and_ip` | 5 per 60 s | Login attempts per email address and IP address. |
+| `rate_limiting.login.per_email` | 100 per 3600 s | Login attempts per email address from every IP address together; a [known device](password-lockout.md#known-devices) skips it. |
 | `rate_limiting.password_confirmation.per_user` | 5 per 60 s | Identity confirmations per user. |
 | `rate_limiting.password_update.per_user` | 5 per 60 s | Password changes per user. |
 | `rate_limiting.password_reset.per_ip`, `.per_email` | 5 and 3 per 60 s | Reset link requests per IP address and per email address. |
@@ -56,6 +57,7 @@
 | `expiration.email_verification.minutes` | `1440` (a day) | How long a verification link works. |
 | `expiration.email_change.minutes`, `.revert_days` | `1440` (a day), `7` | How long the confirmation link and the "this wasn't me" link work. |
 | `expiration.email_token.prune_after_days` | `1` | When `model:prune` deletes expired and used emailed tokens. |
+| `expiration.known_device.days` | `180` | How long a [known device](password-lockout.md#known-devices) stays known after a password login; changing the password ends it sooner. |
 | `expiration.trusted_device.days` | `'session'` | How long a device stays trusted after the challenge: the cookie session or access token, or 1 to `max_days` days. |
 | `expiration.trusted_device.remembered_days` | `30` | The same, when the user ticks "remember device". |
 | `expiration.trusted_device.max_days` | `365` | The most days a device stays trusted after its last challenge. |
@@ -67,10 +69,11 @@
 | `expiration.audit_log.prune_after_days` | `365` | How long audit entries are kept; `null` keeps them. |
 | `tokens.issuer` | `SanctumAccessTokenIssuer` | The class that issues and revokes access tokens. |
 | `header_sessions.challenge_header`, `.cache_store` | `X-Auth-Challenge`, `null` | The header of a pending challenge and the cache store of header sessions. |
-| `lockout.max_failures`, `.minutes` | `10`, `15` | Wrong codes in a row that lock the method for the account (emailed codes, and two-factor codes with recovery codes), and the minutes of the first lock; each further lock doubles. |
+| `lockout.max_failures`, `.minutes` | `10`, `15` | Wrong codes or passwords in a row that lock the method for the account (emailed codes; two-factor codes with recovery codes; passwords, on new devices only), and the minutes of the first lock; each further lock doubles. |
 | `lockout.reset_after_minutes` | `1440` | How long wrong ones count after the first one, and how long the doubling is kept after a lock ends. |
 | `lockout.cache_store` | `null` | The cache store of the lockout counters; it must survive a deploy and be shared by every server. |
 | `lockout.notification` | `LockoutNotification` | The mail when a lock starts; `null` sends none. |
+| `lockout.known_device.cookie`, `.header` | `known_device`, `X-Known-Device` | Where a [known device](password-lockout.md#known-devices) sends its device token in session and token mode. |
 | `email_tokens.model` | `EmailToken` | The model of emailed codes and link tokens. |
 | `audit.enabled`, `.model`, `.actions.record_audit_log` | `true`, the package's | Whether the audit log is on, its model and the action that records an entry. |
 | `openapi.session_cookie` | `null` | The session cookie name in the OpenAPI document. |
