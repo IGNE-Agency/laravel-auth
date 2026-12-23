@@ -92,7 +92,7 @@ it('records an SPA login in session mode', function (): void {
 it('records the requested magic link and the login with it', function (): void {
     Notification::fake();
     $user = User::factory()->withoutPassword()->create();
-    $this->postJson('/api/auth/magic-link', ['email' => $user->email])->assertAccepted()->assertMatchesOpenApi('authentication.magic-link');
+    $this->requestMagicLink($user->email);
 
     $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => $this->lastMagicLinkNotification($user)->code])->assertOk()->assertMatchesOpenApi('authentication.login');
 

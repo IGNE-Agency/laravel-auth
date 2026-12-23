@@ -216,6 +216,8 @@ Some users have no password and log in with a magic link from their email. The m
 2. Either the user types the code, which you post as the password: `POST /auth/login` with `{ "email": "…", "password": "<code>" }`.
 3. Or the user opens the link, by default `APP_URL/login/{token}` (`contexts.default.mail_links.magic_link.url`). That page posts `POST /auth/login` with `{ "token": "<token>" }` alone.
 
+The code and the link only log in on the device that asked for them, unless the backend turned device binding off. In session mode the browser handles it: the 202 sets the `magic_link_device` cookie. In token mode, store `device` from the 202 and send it as `X-Magic-Link-Device` with the login. The link opened on another device answers 403 `magic_link_other_device`: tell the user to open it on the device where they asked for it, or to type the code there. A code typed on another device fails like a wrong one (422).
+
 Both answer the same as a password login, including the two-factor challenge. A code or link expires (ten minutes by default) and works once, and a code allows a few wrong attempts. After ten wrong codes in a row, codes stop working for the account for a while (and the user gets a mail); the link keeps working, so point the user to it.
 
 Whether a user logs in with a password or a code is decided by the backend. A screen that asks for a password can also accept a code; offer "Email me a code" as the alternative.
@@ -333,9 +335,9 @@ Paths are relative to the API base URL (`…/api`). "Auth" means the route needs
 
 | Method | Path | Auth | Body | Success |
 |---|---|---|---|---|
-| POST | `/auth/login` | no | `email` and `password`, or `token`; `remember?`, `device_name?`; headers `X-Two-Factor-Device?`, `X-Known-Device?` | 200 `{two_factor, challenge?, token?, expires_at?, known_device?}` |
+| POST | `/auth/login` | no | `email` and `password`, or `token`; `remember?`, `device_name?`; headers `X-Two-Factor-Device?`, `X-Magic-Link-Device?`, `X-Known-Device?` | 200 `{two_factor, challenge?, token?, expires_at?, known_device?}` |
 | POST | `/auth/two-factor-challenge` | challenge or step-up | `code` or `recovery_code`, `remember_device?`, `device_name?`; header `X-Auth-Challenge?` | 204, or 200 `{token?, expires_at?, device_token}` |
-| POST | `/auth/magic-link` | no | `email` | 202 `{message}` |
+| POST | `/auth/magic-link` | no | `email` | 202 `{message, device?}` |
 | POST | `/auth/register` | no | `email`, the app's fields | 202 `{message}` |
 | POST | `/auth/verify-email` | no | `token`, `remember?`, `device_name?` | 200 `{two_factor, challenge?, token?, expires_at?}` |
 | POST | `/auth/verify-email/resend` | no | `email` | 202 `{message}` |

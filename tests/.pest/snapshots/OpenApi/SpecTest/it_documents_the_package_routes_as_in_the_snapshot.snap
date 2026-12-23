@@ -182,6 +182,15 @@
                         "x-auth-mode": "token"
                     },
                     {
+                        "name": "X-Magic-Link-Device",
+                        "in": "header",
+                        "description": "The \"device\" from the magic link request on this device, needed to log in with its code or link unless device binding is off.",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "x-auth-mode": "token"
+                    },
+                    {
                         "name": "X-Known-Device",
                         "in": "header",
                         "description": "The \"known_device\" token of an earlier password login on this device, which keeps the password lockout and the per-email login limit from stopping it.",
@@ -274,7 +283,7 @@
                         }
                     },
                     "403": {
-                        "description": "\"email_unverified\": the credentials are right, but the user must verify their email address first; a new link was emailed (POST /auth/verify-email). \"account_suspended\": the credentials are right, but the account is suspended; \"ends_at\" says until when (null: until an admin lifts it).",
+                        "description": "\"email_unverified\": the credentials are right, but the user must verify their email address first; a new link was emailed (POST /auth/verify-email). \"account_suspended\": the credentials are right, but the account is suspended; \"ends_at\" says until when (null: until an admin lifts it). \"magic_link_other_device\": the magic link was opened on another device than the one that asked for it; open it there, or type the code from the mail there.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -287,7 +296,8 @@
                                             "type": "string",
                                             "enum": [
                                                 "email_unverified",
-                                                "account_suspended"
+                                                "account_suspended",
+                                                "magic_link_other_device"
                                             ]
                                         }
                                     },
@@ -338,7 +348,7 @@
         "/auth/magic-link": {
             "post": {
                 "operationId": "authentication.magic-link",
-                "description": "Emails a one-time magic link when the account can log in with one. The answer is always 202 with the same body: for unknown accounts, for accounts that can't use codes and when rate-limited too, so it never reveals whether an account exists. Log in by sending the code as \"password\" to POST /auth/login.",
+                "description": "Emails a one-time magic link when the account can log in with one. The answer is always 202 with the same body: for unknown accounts, for accounts that can't use codes and when rate-limited too, so it never reveals whether an account exists. Log in by sending the code as \"password\" to POST /auth/login. Unless the backend turned device binding off, the link and the code only log in on the device that asked for them.\n\n**Session mode:** Unless device binding is off, the answer sets the magic_link_device cookie; the login with the code or the link only works with it.\n\n**Token mode:** Unless device binding is off, the answer holds \"device\": send it as the X-Magic-Link-Device header with the login that uses the code or the link.",
                 "summary": "Request a magic link",
                 "tags": [
                     "Authentication"
@@ -372,6 +382,11 @@
                                     "properties": {
                                         "message": {
                                             "type": "string"
+                                        },
+                                        "device": {
+                                            "type": "string",
+                                            "description": "The secret of this device, for the X-Magic-Link-Device header of the login with the code or the link. Absent when device binding is off.",
+                                            "x-auth-mode": "token"
                                         }
                                     },
                                     "required": [

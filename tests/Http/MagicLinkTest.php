@@ -22,7 +22,7 @@ describe('requesting a code', function (): void {
         $responses = collect([$codeUser->email, 'nobody@example.com', $passwordUser->email])
             ->map(fn (string $email): TestResponse => $this->postJson('/api/auth/magic-link', ['email' => $email]));
 
-        $responses->each(fn (TestResponse $response): TestResponse => $response->assertAccepted()->assertExactJson(['message' => 'If the account can log in with a code, we have emailed one.'])->assertMatchesOpenApi('authentication.magic-link'));
+        $responses->each(fn (TestResponse $response): TestResponse => $response->assertAccepted()->assertJsonPath('message', 'If the account can log in with a code, we have emailed one.')->assertJsonStructure(['message', 'device'])->assertMatchesOpenApi('authentication.magic-link'));
         Notification::assertSentToTimes($codeUser, MagicLinkNotification::class, 1);
         Notification::assertNotSentTo($passwordUser, MagicLinkNotification::class);
         Event::assertDispatchedTimes(MagicLinkRequested::class, 1);
@@ -38,7 +38,7 @@ describe('requesting a code', function (): void {
         }
         $response = $this->postJson('/api/auth/magic-link', ['email' => $user->email]);
 
-        $response->assertAccepted()->assertExactJson(['message' => 'If the account can log in with a code, we have emailed one.'])->assertMatchesOpenApi('authentication.magic-link');
+        $response->assertAccepted()->assertJsonPath('message', 'If the account can log in with a code, we have emailed one.')->assertJsonStructure(['message', 'device'])->assertMatchesOpenApi('authentication.magic-link');
         Notification::assertSentToTimes($user, MagicLinkNotification::class, 3);
     });
 
@@ -66,7 +66,7 @@ describe('logging in with a code', function (): void {
     it('gives a bearer client an access token for an emailed code', function (): void {
         $user = User::factory()->withoutPassword()->create();
         Notification::fake();
-        $this->postJson('/api/auth/magic-link', ['email' => $user->email])->assertAccepted()->assertMatchesOpenApi('authentication.magic-link');
+        $this->requestMagicLink($user->email);
 
         $response = $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => $this->lastMagicLinkNotification($user)->code]);
 
@@ -131,7 +131,7 @@ describe('logging in with the link', function (): void {
     it('gives a bearer client an access token for the token from the link, which uses up the code too', function (): void {
         $user = User::factory()->withoutPassword()->create();
         Notification::fake();
-        $this->postJson('/api/auth/magic-link', ['email' => $user->email])->assertAccepted()->assertMatchesOpenApi('authentication.magic-link');
+        $this->requestMagicLink($user->email);
         $notification = $this->lastMagicLinkNotification($user);
         $token = Str::afterLast((string) $notification->url, '/');
 

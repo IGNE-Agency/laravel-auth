@@ -21,6 +21,8 @@ return new class extends Migration
             $table->string('purpose', 32);
             $table->char('code_hash', 64)->nullable();
             $table->char('token_hash', 64)->nullable()->unique();
+            // The HMAC of the secret of the device that asked for a magic link.
+            $table->char('device_hash', 64)->nullable();
             $table->string('email')->nullable();
             $table->unsignedSmallInteger('attempts')->default(0);
             $table->timestamp('expires_at')->index();

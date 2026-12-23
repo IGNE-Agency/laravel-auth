@@ -17,6 +17,7 @@ use Igne\Auth\Lockout\KnownDevices;
 use Igne\Auth\Lockout\Lockout;
 use Igne\Auth\Lockout\LockoutMethod;
 use Igne\Auth\MagicLinks\Contracts\MagicLinkAuthenticatable;
+use Igne\Auth\MagicLinks\MagicLinkDevice;
 use Igne\Auth\Suspension\EnsureNotSuspended;
 use Illuminate\Config\Repository;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -70,6 +71,7 @@ final class AuthenticateCredentials
         private readonly EnsureNotSuspended $ensureNotSuspended,
         private readonly Lockout $lockout,
         private readonly KnownDevices $knownDevices,
+        private readonly MagicLinkDevice $magicLinkDevice,
     ) {}
 
     public function __invoke(Request $request): ?Authenticatable
@@ -162,8 +164,8 @@ final class AuthenticateCredentials
         $token = $request->input('token');
 
         if (is_string($token) && $token !== '') {
-            return $this->timebox->call(function (Timebox $timebox) use ($token): ?array {
-                $user = $this->authenticateWithMagicLinkToken($token);
+            return $this->timebox->call(function (Timebox $timebox) use ($request, $token): ?array {
+                $user = $this->authenticateWithMagicLinkToken($request, $token);
 
                 if ($user === null) {
                     return null;
@@ -194,7 +196,7 @@ final class AuthenticateCredentials
 
             $method = match (true) {
                 ! $passwordLocked && $this->authenticateWithPassword($user, $secret) => AuthenticationMethod::Password,
-                $this->authenticateWithMagicLink($user, $secret) => AuthenticationMethod::MagicLink,
+                $this->authenticateWithMagicLink($request, $user, $secret) => AuthenticationMethod::MagicLink,
                 default => null,
             };
 
@@ -249,9 +251,10 @@ final class AuthenticateCredentials
 
     /**
      * Consume a magic link of a user that can log in with one, in a context
-     * that offers magic links.
+     * that offers magic links. A code typed on another device than the one
+     * that asked for it fails like a wrong one.
      */
-    private function authenticateWithMagicLink(Authenticatable $user, #[SensitiveParameter] string $code): bool
+    private function authenticateWithMagicLink(Request $request, Authenticatable $user, #[SensitiveParameter] string $code): bool
     {
         $context = $this->contexts->current();
 
@@ -259,7 +262,7 @@ final class AuthenticateCredentials
             return false;
         }
 
-        return $this->consumeEmailToken->consumeCode($user, EmailTokenPurpose::MagicLink, $code) === ConsumeEmailTokenResult::Ok;
+        return $this->consumeEmailToken->consumeCode($user, EmailTokenPurpose::MagicLink, $code, $this->magicLinkDevice->secretOf($request)) === ConsumeEmailTokenResult::Ok;
     }
 
     /**
@@ -267,13 +270,13 @@ final class AuthenticateCredentials
      * magic links, and get its user: a user of the context's model that can
      * log in with magic links.
      */
-    private function authenticateWithMagicLinkToken(#[SensitiveParameter] string $token): ?Authenticatable
+    private function authenticateWithMagicLinkToken(Request $request, #[SensitiveParameter] string $token): ?Authenticatable
     {
         if (! $this->contexts->current()->hasFeature(Feature::MagicLink)) {
             return null;
         }
 
-        $user = $this->consumeEmailToken->consumeTokenOf($this->users->resolve(), EmailTokenPurpose::MagicLink, $token)?->user;
+        $user = $this->consumeEmailToken->consumeTokenOf($this->users->resolve(), EmailTokenPurpose::MagicLink, $token, $this->magicLinkDevice->secretOf($request))?->user;
 
         return $user instanceof MagicLinkAuthenticatable && $user->canAuthenticateWithMagicLink() ? $user : null;
     }

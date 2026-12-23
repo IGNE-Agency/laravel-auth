@@ -69,7 +69,11 @@ return [
     | "password" field or the link's token as "token"), and users without a
     | password confirm their identity with an emailed code. Only HMACs are
     | stored; a code takes "code.max_attempts" wrong attempts, and wrong codes
-    | lock the account's codes (see "lockout").
+    | lock the account's codes (see "lockout"). With "device_binding.enabled"
+    | (on by default) the link and the code only log in on the device that
+    | asked for them, so a forwarded mail is of no use: that device gets a
+    | secret as the "device_binding.cookie" (session mode) or as "device" in
+    | the answer, sent back as the "device_binding.header" (token mode).
     |
     | "two_factor": the routes that set up and manage TOTP two-factor
     | authentication for users that implement TwoFactorAuthenticatable. Users
@@ -144,6 +148,11 @@ return [
                         'max_attempts' => 5,
                     ],
                     'only_one_active_per_user' => true,
+                    'device_binding' => [
+                        'enabled' => true,
+                        'cookie' => 'magic_link_device',
+                        'header' => 'X-Magic-Link-Device',
+                    ],
                     'notification' => MagicLinkNotification::class,
                     'actions' => [
                         'create_magic_link' => CreateMagicLinkAction::class,

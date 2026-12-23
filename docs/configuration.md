@@ -19,6 +19,8 @@
 | `contexts.{name}.features.magic_link.code.generator` | `NumericMagicLinkCodeGenerator` | The class that generates the codes (`MagicLinkCodeGenerator`). |
 | `contexts.{name}.features.magic_link.code.max_attempts` | `5` | Attempts one code takes before it stops working. |
 | `contexts.{name}.features.magic_link.only_one_active_per_user` | `true` | Whether a new code ends the user's earlier ones. |
+| `contexts.{name}.features.magic_link.device_binding.enabled` | `true` | Whether a magic link's code and link only log in on the device that asked for them. See [Magic links](magic-links.md#device-binding). |
+| `contexts.{name}.features.magic_link.device_binding.cookie`, `.header` | `magic_link_device`, `X-Magic-Link-Device` | Where the device sends its secret back in session and token mode. |
 | `contexts.{name}.features.magic_link.notification`, `.actions.create_magic_link` | the package's | The mail and the action that creates and sends a magic link or confirmation code. |
 | `contexts.{name}.features.two_factor.required` | `true` | Whether users must set up two-factor authentication before they can use the app. |
 | `contexts.{name}.features.two_factor.device_trust.extend_on_use` | `false` | Whether each use of a remembered device extends its trust, up to `expiration.trusted_device.max_days` after the last challenge. |

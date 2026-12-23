@@ -36,4 +36,11 @@ enum ConsumeEmailTokenResult
      * so no code is checked until the lock ends.
      */
     case Locked;
+
+    /**
+     * The token only works on the device that asked for it, and the code was
+     * typed on another one. The code is not checked and nothing counts, so
+     * the answer reveals nothing about the code.
+     */
+    case OtherDevice;
 }
