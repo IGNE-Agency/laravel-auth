@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Igne\Auth\Http\Responses;
 
+use Igne\Auth\Authentication\IdentityConfirmation;
 use Igne\Auth\Http\Channel;
 use Igne\Auth\Http\Responses\Concerns\IssuesAccessTokenAfterLogin;
+use Igne\Auth\Sessions\HeaderSessionFactory;
 use Igne\Auth\Tokens\Contracts\IssuesAccessTokens;
 use Igne\Auth\TwoFactor\DeviceTrust;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -18,8 +20,9 @@ use LogicException;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Answers a successful login. Session mode gets Fortify's own response; token
- * mode gets an access token instead of a logged-in session.
+ * Answers a successful login, which confirms the user's identity. Session mode
+ * gets Fortify's own response; token mode gets an access token instead of a
+ * logged-in session.
  */
 final class LoginResponse implements LoginResponseContract
 {
@@ -30,6 +33,8 @@ final class LoginResponse implements LoginResponseContract
         private readonly IssuesAccessTokens $tokens,
         private readonly StatefulGuard $guard,
         private readonly DeviceTrust $deviceTrust,
+        private readonly HeaderSessionFactory $headerSessions,
+        private readonly IdentityConfirmation $identityConfirmation,
     ) {}
 
     /**
@@ -38,6 +43,8 @@ final class LoginResponse implements LoginResponseContract
     public function toResponse($request): Response
     {
         if (Channel::of($request) === Channel::Session) {
+            $this->identityConfirmation->record($request->session());
+
             return $this->sessionResponse->toResponse($request);
         }
 

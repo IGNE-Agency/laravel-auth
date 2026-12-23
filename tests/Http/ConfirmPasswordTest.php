@@ -14,6 +14,7 @@ beforeEach(function (): void {
 
 it('confirms the password of a bearer client through its header session', function (): void {
     $token = $this->loginForToken(User::factory()->create());
+    $this->letIdentityConfirmationLapse();
     $this->withToken($token);
 
     $before = $this->getJson('/confirmed-area');
@@ -27,6 +28,7 @@ it('confirms the password of a bearer client through its header session', functi
 
 it('reports the confirmation status of a bearer client', function (): void {
     $token = $this->loginForToken(User::factory()->create());
+    $this->letIdentityConfirmationLapse();
     $this->withToken($token);
 
     $before = $this->getJson('/api/user/confirmed-password-status');
@@ -39,6 +41,7 @@ it('reports the confirmation status of a bearer client', function (): void {
 
 it('rejects a wrong password with 422', function (): void {
     $token = $this->loginForToken(User::factory()->create());
+    $this->letIdentityConfirmationLapse();
 
     $response = $this->withToken($token)->postJson('/api/user/confirm-password', ['password' => 'wrong']);
 
@@ -50,6 +53,7 @@ it('does not share a confirmation between tokens', function (): void {
     $user = User::factory()->create();
     $confirmedToken = $this->loginForToken($user);
     $otherToken = $this->loginForToken($user);
+    $this->letIdentityConfirmationLapse();
     $this->withToken($confirmedToken)->postJson('/api/user/confirm-password', ['password' => 'password'])->assertCreated()->assertMatchesOpenApi('authentication.password.confirm.store');
     $this->forgetAuthenticatedUsers();
 
@@ -60,6 +64,7 @@ it('does not share a confirmation between tokens', function (): void {
 
 it('limits password confirmations to five a minute per user', function (): void {
     $token = $this->loginForToken(User::factory()->create());
+    $this->letIdentityConfirmationLapse();
     $this->withToken($token);
 
     foreach (range(1, 5) as $attempt) {

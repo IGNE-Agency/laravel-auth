@@ -241,7 +241,7 @@ These routes need a recent identity confirmation (423) and, when two-factor auth
 
 ### Confirm the user's identity
 
-Sensitive actions (two-factor settings, revoking devices and sessions) answer **423** when the user hasn't confirmed their identity recently. Ask for confirmation, then retry the request:
+Sensitive actions (two-factor settings, revoking devices and sessions) answer **423** `{ "message", "code": "identity_confirmation_required" }` when the user hasn't confirmed their identity recently. Logging in counts as a confirmation: with a password, an emailed code or the two-factor challenge, so a user who just logged in can set up two-factor authentication right away. A session restored from a "remember me" cookie doesn't count. Otherwise ask for confirmation, then retry the request:
 
 | `confirmation_method` | Ask for | Then |
 |---|---|---|
@@ -281,7 +281,7 @@ The schemas of `TrustedDevice` and `ActiveSession` are in the OpenAPI document.
 | 404 | `{ "message" }` | The device or session doesn't exist (anymore). | Refresh the list. |
 | 419 | `{ "message" }` | Session mode: the CSRF token is missing or expired. | Call `GET /sanctum/csrf-cookie` and retry once. |
 | 422 | `{ "message", "errors": { "field": ["…"] } }` | Validation failed, wrong credentials or code. | Show `errors` next to the fields. |
-| 423 | `{ "message" }` | The action needs a recent identity confirmation. | [Confirm the user's identity](#confirm-the-users-identity), then retry. |
+| 423 | `{ "message", "code": "identity_confirmation_required" }` | The action needs a recent identity confirmation. | [Confirm the user's identity](#confirm-the-users-identity), then retry. |
 | 429 | `{ "message" }` | Too many attempts. | Wait the `Retry-After` header's seconds. |
 
 The `code` values of a 403:
