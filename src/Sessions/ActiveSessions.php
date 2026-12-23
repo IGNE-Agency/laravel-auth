@@ -264,7 +264,7 @@ final class ActiveSessions
             return;
         }
 
-        $this->users->resolve()->updateRememberToken($user, Str::random(60));
+        $this->users->forUser($user)->updateRememberToken($user, Str::random(60));
     }
 
     private function sessionTable(): Builder

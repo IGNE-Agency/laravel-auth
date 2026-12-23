@@ -18,6 +18,7 @@ use Illuminate\Config\Repository;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Cookie\QueueingFactory as CookieJar;
 use Illuminate\Contracts\Events\Dispatcher;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Str;
@@ -41,7 +42,7 @@ use LogicException;
 final class DeviceTrust
 {
     /**
-     * The session key of the flag that trusts a cookie session.
+     * The session key of the flags that trust a cookie session, by context.
      */
     public const string SESSION_KEY = 'authentication.two_factor_trust';
 
@@ -118,7 +119,8 @@ final class DeviceTrust
         $days = $recoveryCodeUsed ? null : $this->lifetime()->daysFor($remember);
 
         if ($days === null) {
-            $request->session()->put(self::SESSION_KEY, [
+            $request->session()->put($this->sessionKey(), [
+                'type' => self::userType($user),
                 'user' => self::userId($user),
                 'enrollment' => $this->enrollmentOf($user),
                 'verified_at' => Date::now()->getTimestamp(),
@@ -261,9 +263,10 @@ final class DeviceTrust
             return false;
         }
 
-        $trust = $request->session()->get(self::SESSION_KEY);
+        $trust = $request->session()->get($this->sessionKey());
 
         return is_array($trust)
+            && ($trust['type'] ?? null) === self::userType($user)
             && ($trust['user'] ?? null) === self::userId($user)
             && is_string($trust['enrollment'] ?? null)
             && hash_equals($trust['enrollment'], $this->enrollmentOf($user))
@@ -388,6 +391,23 @@ final class DeviceTrust
         };
 
         return hash('sha256', $marker);
+    }
+
+    /**
+     * Get the session key of the flag in the current context.
+     */
+    private function sessionKey(): string
+    {
+        return self::SESSION_KEY.'.'.$this->contexts->current()->name;
+    }
+
+    /**
+     * Get the user's morph class, so a flag never trusts a user of another
+     * model with the same identifier.
+     */
+    private static function userType(TwoFactorAuthenticatable $user): string
+    {
+        return $user instanceof Model ? $user->getMorphClass() : $user::class;
     }
 
     /**

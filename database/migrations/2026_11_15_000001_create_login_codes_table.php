@@ -12,7 +12,12 @@ return new class extends Migration
     {
         Schema::create('login_codes', function (Blueprint $table): void {
             $table->ulid('id')->primary();
-            $table->morphs('authenticatable');
+            // The key type of the models that log in: "int", "uuid" or "ulid".
+            match (config('authentication.morph_key_type', 'int')) {
+                'int' => $table->morphs('authenticatable'),
+                'uuid' => $table->uuidMorphs('authenticatable'),
+                'ulid' => $table->ulidMorphs('authenticatable'),
+            };
             $table->string('purpose', 16);
             $table->char('code_hash', 64);
             $table->unsignedTinyInteger('attempts')->default(0);

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Igne\Auth\Contexts\Context;
 use Igne\Auth\Feature;
 use Igne\Auth\Http\Controllers\AuthenticatableController;
+use Igne\Auth\Http\Controllers\IdentityConfirmationStatusController;
 use Igne\Auth\Http\Controllers\NewPasswordController;
 use Igne\Auth\Http\Controllers\PasswordController;
 use Igne\Auth\Http\Middleware\ConcealPasswordResetOutcome;
@@ -18,7 +19,6 @@ use Igne\Auth\TwoFactor\Http\Middleware\PrepareTwoFactorStepUp;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
 use Laravel\Fortify\Http\Controllers\ConfirmablePasswordController;
-use Laravel\Fortify\Http\Controllers\ConfirmedPasswordStatusController;
 use Laravel\Fortify\Http\Controllers\ConfirmedTwoFactorAuthenticationController;
 use Laravel\Fortify\Http\Controllers\PasswordResetLinkController;
 use Laravel\Fortify\Http\Controllers\RecoveryCodeController;
@@ -47,7 +47,7 @@ return static function (Context $context): void {
         ->name('login');
 
     Route::post('auth/logout', [AuthenticatedSessionController::class, 'destroy'])
-        ->middleware([StartHeaderSession::class, 'auth:sanctum'])
+        ->middleware([StartHeaderSession::class, 'auth:'.$context->apiGuard])
         ->name('logout');
 
     if ($context->hasFeature(Feature::MagicLink)) {
@@ -70,33 +70,33 @@ return static function (Context $context): void {
     }
 
     Route::get('user', AuthenticatableController::class)
-        ->middleware('auth:sanctum')
+        ->middleware('auth:'.$context->apiGuard)
         ->name('user');
 
     if ($context->hasFeature(Feature::PasswordUpdate)) {
         Route::put('user/password', PasswordController::class)
-            ->middleware(['auth:sanctum', 'throttle:authentication.password-update', EnsurePasswordAuthenticatable::class])
+            ->middleware(['auth:'.$context->apiGuard, 'throttle:authentication.password-update', EnsurePasswordAuthenticatable::class])
             ->name('user-password.update');
     }
 
     Route::post('user/confirm-password', [ConfirmablePasswordController::class, 'store'])
-        ->middleware([StartHeaderSession::class, 'auth:sanctum', 'throttle:authentication.password-confirmation'])
+        ->middleware([StartHeaderSession::class, 'auth:'.$context->apiGuard, 'throttle:authentication.password-confirmation'])
         ->name('password.confirm.store');
 
-    Route::get('user/confirmed-password-status', [ConfirmedPasswordStatusController::class, 'show'])
-        ->middleware([StartHeaderSession::class, 'auth:sanctum'])
+    Route::get('user/confirmed-password-status', IdentityConfirmationStatusController::class)
+        ->middleware([StartHeaderSession::class, 'auth:'.$context->apiGuard])
         ->name('password.confirmation');
 
     if ($context->hasFeature(Feature::MagicLink)) {
         Route::post('user/confirm-password/code', [ConfirmationCodeController::class, 'store'])
-            ->middleware(['auth:sanctum', 'throttle:authentication-confirmation-code'])
+            ->middleware(['auth:'.$context->apiGuard, 'throttle:authentication-confirmation-code'])
             ->name('password.confirm.code');
     }
 
     if ($context->hasFeature(Feature::TwoFactor)) {
         Route::middleware(array_filter([
             StartHeaderSession::class,
-            'auth:sanctum',
+            'auth:'.$context->apiGuard,
             $context->fortifyTwoFactorOptions()['confirmPassword'] ? 'authentication.confirmed' : null,
         ]))->group(static function (): void {
             Route::post('user/two-factor-authentication', [TwoFactorAuthenticationController::class, 'store'])
@@ -122,20 +122,20 @@ return static function (Context $context): void {
         });
 
         Route::get('user/devices', [TrustedDeviceController::class, 'index'])
-            ->middleware('auth:sanctum')
+            ->middleware('auth:'.$context->apiGuard)
             ->name('devices.index');
 
         Route::delete('user/devices/{trustedDevice}', [TrustedDeviceController::class, 'destroy'])
-            ->middleware([StartHeaderSession::class, 'auth:sanctum', 'authentication.confirmed'])
+            ->middleware([StartHeaderSession::class, 'auth:'.$context->apiGuard, 'authentication.confirmed'])
             ->name('devices.destroy');
     }
 
     if ($context->hasFeature(Feature::Sessions)) {
         Route::get('user/sessions', [ActiveSessionController::class, 'index'])
-            ->middleware('auth:sanctum')
+            ->middleware('auth:'.$context->apiGuard)
             ->name('sessions.index');
 
-        Route::middleware([StartHeaderSession::class, 'auth:sanctum', 'authentication.confirmed'])->group(static function (): void {
+        Route::middleware([StartHeaderSession::class, 'auth:'.$context->apiGuard, 'authentication.confirmed'])->group(static function (): void {
             Route::delete('user/sessions/{session}', [ActiveSessionController::class, 'destroy'])
                 ->name('sessions.destroy');
 
