@@ -339,6 +339,16 @@ final class AuthenticationOperations
         return Container::getInstance()->make(Contexts::class)->default()->stringOption(Feature::TwoFactor, 'device_trust.cookie', 'two_factor_device');
     }
 
+    private function knownDeviceCookie(): string
+    {
+        return config()->string('authentication.lockout.known_device.cookie', 'known_device');
+    }
+
+    private function knownDeviceHeader(): string
+    {
+        return config()->string('authentication.lockout.known_device.header', 'X-Known-Device');
+    }
+
     private function deviceHeader(): string
     {
         return Container::getInstance()->make(Contexts::class)->default()->stringOption(Feature::TwoFactor, 'device_trust.header', 'X-Two-Factor-Device');
@@ -354,6 +364,7 @@ final class AuthenticationOperations
             ->addProperty('challenge', AuthenticationMode::mark((new StringType)->setDescription('With "two_factor": true: the challenge id for the '.$this->challengeHeader().' header.'), Channel::Token))
             ->addProperty('token', AuthenticationMode::mark((new StringType)->setDescription('With "two_factor": false: the access token for the Authorization: Bearer header.'), Channel::Token))
             ->addProperty('expires_at', AuthenticationMode::mark((new StringType)->format('date-time')->nullable(true)->setDescription('When the access token expires, or null when it does not.'), Channel::Token))
+            ->addProperty('known_device', AuthenticationMode::mark((new StringType)->nullable(true)->setDescription('After a login with a password: the device token for the '.$this->knownDeviceHeader().' header, which keeps the password lockout and the per-email login limit from stopping this device. Null after other logins.'), Channel::Token))
             ->setRequired(['two_factor']);
     }
 
@@ -363,7 +374,7 @@ final class AuthenticationOperations
 
         return new OperationSchema(
             summary: 'Log in with email and password or magic link',
-            description: 'Send "email" and "password", or "token" alone. "password" is the user\'s password, or the code from a magic link mail (POST /auth/magic-link) for users that log in with magic links; "token" is the token from the link in that mail. Users with two-factor authentication get "two_factor": true and pass the challenge next, unless the device is remembered.',
+            description: 'Send "email" and "password", or "token" alone. "password" is the user\'s password, or the code from a magic link mail (POST /auth/magic-link) for users that log in with magic links; "token" is the token from the link in that mail. Users with two-factor authentication get "two_factor": true and pass the challenge next, unless the device is remembered. After too many wrong passwords in a row, the password stops working for a while on devices that never logged in to the account with it, and the login fails like a wrong password; the user gets a mail.',
             requestBody: $this->object([
                 Fortify::username() => $this->email()->setDescription('Required without "token".'),
                 'password' => (new StringType)->setDescription('Required without "token".'),
@@ -383,12 +394,18 @@ final class AuthenticationOperations
                         ->setSchema(Schema::fromType(new StringType)),
                     Channel::Token,
                 ),
+                AuthenticationMode::mark(
+                    Parameter::make($this->knownDeviceHeader(), 'header')
+                        ->description('The "known_device" token of an earlier password login on this device, which keeps the password lockout and the per-email login limit from stopping it.')
+                        ->setSchema(Schema::fromType(new StringType)),
+                    Channel::Token,
+                ),
             ],
             validatesInput: true,
             throttled: true,
             errorCodes: [ErrorCode::EmailUnverified, ErrorCode::AccountSuspended],
-            sessionDescription: 'For an SPA whose requests run through Sanctum\'s stateful stack: logs in to the cookie session. A remembered device comes along as the '.$this->deviceCookie().' cookie.',
-            tokenDescription: 'Answers with an access token. A remembered device sends its device token in the '.$this->deviceHeader().' header.',
+            sessionDescription: 'For an SPA whose requests run through Sanctum\'s stateful stack: logs in to the cookie session. A remembered device comes along as the '.$this->deviceCookie().' cookie; a password login sets the '.$this->knownDeviceCookie().' cookie.',
+            tokenDescription: 'Answers with an access token. A remembered device sends its device token in the '.$this->deviceHeader().' header, and a device that logged in with a password before sends its "known_device" in the '.$this->knownDeviceHeader().' header.',
         );
     }
 

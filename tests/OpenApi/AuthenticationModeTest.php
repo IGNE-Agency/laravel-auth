@@ -39,9 +39,9 @@ it('leaves the session parts out of the token mode document', function (): void 
     $login = $document['paths']['/auth/login']['post'];
     $challenge = $document['paths']['/auth/two-factor-challenge']['post'];
 
-    expect(array_keys($login['responses'][200]['content']['application/json']['schema']['properties']))->toBe(['two_factor', 'challenge', 'token', 'expires_at'])
+    expect(array_keys($login['responses'][200]['content']['application/json']['schema']['properties']))->toBe(['two_factor', 'challenge', 'token', 'expires_at', 'known_device'])
         ->and(array_keys($login['requestBody']['content']['application/json']['schema']['properties']))->toBe(['email', 'password', 'token', 'device_name'])
-        ->and(array_column($login['parameters'], 'name'))->toBe(['X-Two-Factor-Device'])
+        ->and(array_column($login['parameters'], 'name'))->toBe(['X-Two-Factor-Device', 'X-Known-Device'])
         ->and($login['description'])->toContain('access token')->not->toContain('cookie session')
         ->and($challenge['responses'])->toHaveKey(200)->not->toHaveKey(204)
         ->and(array_column($challenge['parameters'], 'name'))->toBe(['X-Auth-Challenge'])

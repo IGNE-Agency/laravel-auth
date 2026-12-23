@@ -100,7 +100,7 @@ Package routes change in the package's own repository (`IGNE-Agency/laravel-auth
 
 **Session mode (SPA):** `GET /sanctum/csrf-cookie`, then `POST /api/auth/login` with `email` and `password` (the password or the code from a magic link mail). The answer is `{two_factor: false}`, or `{two_factor: true}` followed by `POST /api/auth/two-factor-challenge` with `code` or `recovery_code` and optionally `remember_device`. A remembered device gets the `two_factor_device` cookie.
 
-**Token mode:** `POST /api/auth/login` (optionally `device_name`) answers `{two_factor: false, token, expires_at}`, or `{two_factor: true, challenge}`. Send the challenge back in `X-Auth-Challenge` to `POST /api/auth/two-factor-challenge`, which answers `{token, expires_at, device_token}`. Send `Authorization: Bearer <token>` afterwards, and the device token in `X-Two-Factor-Device` at the next login to skip the challenge.
+**Token mode:** `POST /api/auth/login` (optionally `device_name`) answers `{two_factor: false, token, expires_at, known_device}`, or `{two_factor: true, challenge, known_device}`. Send the challenge back in `X-Auth-Challenge` to `POST /api/auth/two-factor-challenge`, which answers `{token, expires_at, device_token}`. Send `Authorization: Bearer <token>` afterwards, the device token in `X-Two-Factor-Device` at the next login to skip the challenge, and `known_device` in `X-Known-Device` so a password lockout only stops new devices.
 
 **Step-up:** a logged-in user who gets 403 `two_factor_required` posts a code to the challenge route with their session or bearer token; token mode answers `{device_token}`.
 

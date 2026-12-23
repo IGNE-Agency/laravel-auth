@@ -26,6 +26,7 @@ return [
         'locked' => [
             'email_code' => 'A code from our emails was typed in wrong too many times, so codes don\'t work for your account until :date. The link in a new email still works.',
             'two_factor' => 'The code for two-factor authentication was entered wrong too many times, so it can\'t be entered for your account until :date.',
+            'password' => 'A wrong password was entered too many times, so your password doesn\'t work for your account until :date on devices you haven\'t logged in on with it before. Devices you used it on before still work.',
         ],
         'unexpected' => 'Was this not you? Then someone may know your email address. You don\'t need to do anything, but contact us if it keeps happening.',
     ],
