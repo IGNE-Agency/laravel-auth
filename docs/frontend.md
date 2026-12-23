@@ -202,12 +202,13 @@ In token mode the `challenge` id works once and expires after about ten minutes 
 
 ### Log in with an emailed code
 
-Some users have no password and log in with a one-time code from their email:
+Some users have no password and log in with a magic link from their email. The mail holds a code to type and a link to your app; either one logs in, and using one uses up the other.
 
 1. `POST /auth/magic-link` with `{ "email": "…" }`. It always answers 202 with the same message, also for unknown addresses and when rate-limited, so your screen must not say whether the account exists. Show something like "If the address is known, we sent a code".
-2. The user types the code. Post it as the password: `POST /auth/login` with `{ "email": "…", "password": "<code>" }`. The answers are the same as a password login, including the two-factor challenge.
+2. Either the user types the code, which you post as the password: `POST /auth/login` with `{ "email": "…", "password": "<code>" }`.
+3. Or the user opens the link, by default `APP_URL/login/{token}` (`contexts.default.mail_links.magic_link.url`). That page posts `POST /auth/login` with `{ "token": "<token>" }` alone.
 
-A code expires (ten minutes by default), works once and allows a few wrong attempts. When the backend sets `contexts.default.mail_links.magic_link.url`, the mail also links to a page in your app with the email and the code in the URL (e.g. `https://app.example.com/login/code?email={email}&code={code}`); that page posts them to `POST /auth/login`.
+Both answer the same as a password login, including the two-factor challenge. A code or link expires (ten minutes by default) and works once, and a code allows a few wrong attempts. After ten wrong codes in a row, codes stop working for the account for a while (and the user gets a mail); the link keeps working, so point the user to it.
 
 Whether a user logs in with a password or a code is decided by the backend. A screen that asks for a password can also accept a code; offer "Email me a code" as the alternative.
 

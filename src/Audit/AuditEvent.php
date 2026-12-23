@@ -14,6 +14,7 @@ enum AuditEvent: string
     case LoginLockout = 'login.lockout';
     case Logout = 'logout';
     case MagicLinkRequested = 'magic_link.requested';
+    case MethodLockedOut = 'method.locked_out';
     case TwoFactorChallenged = 'two_factor.challenged';
     case TwoFactorFailed = 'two_factor.failed';
     case TwoFactorSucceeded = 'two_factor.succeeded';

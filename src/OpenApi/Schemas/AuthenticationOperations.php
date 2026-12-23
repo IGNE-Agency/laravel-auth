@@ -293,13 +293,14 @@ final class AuthenticationOperations
 
         return new OperationSchema(
             summary: 'Log in with email and password or magic link',
-            description: '"password" is the user\'s password, or a magic link from POST /auth/magic-link for users that log in with codes. Users with two-factor authentication get "two_factor": true and pass the challenge next, unless the device is remembered.',
+            description: 'Send "email" and "password", or "token" alone. "password" is the user\'s password, or the code from a magic link mail (POST /auth/magic-link) for users that log in with magic links; "token" is the token from the link in that mail. Users with two-factor authentication get "two_factor": true and pass the challenge next, unless the device is remembered.',
             requestBody: $this->object([
-                Fortify::username() => $this->email(),
-                'password' => new StringType,
+                Fortify::username() => $this->email()->setDescription('Required without "token".'),
+                'password' => (new StringType)->setDescription('Required without "token".'),
+                'token' => (new StringType)->setDescription('The token from the link in a magic link mail, in place of "email" and "password".'),
                 'remember' => AuthenticationMode::mark(new BooleanType, Channel::Session),
                 'device_name' => AuthenticationMode::mark((new StringType)->setMax(255)->setDescription('The name of the access token; the user agent otherwise.'), Channel::Token),
-            ], required: [Fortify::username(), 'password']),
+            ], required: []),
             responses: [
                 Response::make(200)
                     ->setDescription('Logged in, or the two-factor challenge must follow')

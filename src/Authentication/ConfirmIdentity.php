@@ -6,16 +6,14 @@ namespace Igne\Auth\Authentication;
 
 use Igne\Auth\Authentication\Contracts\PasswordAuthenticatable;
 use Igne\Auth\Contexts\Contexts;
+use Igne\Auth\EmailTokens\Actions\ConsumeEmailToken;
+use Igne\Auth\EmailTokens\ConsumeEmailTokenResult;
+use Igne\Auth\EmailTokens\EmailTokenPurpose;
 use Igne\Auth\Feature;
-use Igne\Auth\MagicLinks\Actions\ConsumeMagicLinkAction;
-use Igne\Auth\MagicLinks\ConsumeMagicLinkResult;
 use Igne\Auth\MagicLinks\Contracts\MagicLinkAuthenticatable;
-use Igne\Auth\MagicLinks\MagicLinkPurpose;
 use Igne\Auth\TwoFactor\Contracts\TwoFactorAuthenticatable;
-use Illuminate\Contracts\Container\Container;
 use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
 use Laravel\Fortify\Fortify;
-use LogicException;
 use SensitiveParameter;
 
 /**
@@ -32,7 +30,7 @@ final class ConfirmIdentity
 {
     public function __construct(
         private readonly UserProviderResolver $users,
-        private readonly Container $container,
+        private readonly ConsumeEmailToken $consumeEmailToken,
         private readonly TwoFactorAuthenticationProvider $twoFactor,
         private readonly Contexts $contexts,
     ) {}
@@ -91,13 +89,6 @@ final class ConfirmIdentity
 
     private function consumeConfirmationCode(MagicLinkAuthenticatable $user, #[SensitiveParameter] string $code): bool
     {
-        $actionClass = $this->contexts->current()->stringOption(Feature::MagicLink, 'actions.consume_magic_link', ConsumeMagicLinkAction::class);
-        $action = $this->container->make($actionClass);
-
-        if (! $action instanceof ConsumeMagicLinkAction) {
-            throw new LogicException("The consume magic link action [{$actionClass}] must extend [".ConsumeMagicLinkAction::class.'].');
-        }
-
-        return $action->execute($user, MagicLinkPurpose::Confirm, $code) === ConsumeMagicLinkResult::Ok;
+        return $this->consumeEmailToken->consumeCode($user, EmailTokenPurpose::Confirmation, $code) === ConsumeEmailTokenResult::Ok;
     }
 }

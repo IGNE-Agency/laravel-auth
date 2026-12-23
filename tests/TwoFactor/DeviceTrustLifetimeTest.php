@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use Igne\Auth\AuthenticationServiceProvider;
+use Igne\Auth\Exceptions\InvalidConfigurationException;
 use Igne\Auth\TwoFactor\DeviceTrustLifetime;
-use Igne\Auth\TwoFactor\Exceptions\InvalidConfigurationException;
 
 it('reads the lifetime of device trust from the config', function (): void {
     config([
