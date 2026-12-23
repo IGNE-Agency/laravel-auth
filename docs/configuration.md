@@ -55,24 +55,3 @@ Each `rate_limiting` entry is `['max' => …, 'per_seconds' => …]`. A cookie s
 The provider validates `expiration.trusted_device` at boot and throws `InvalidConfigurationException` for a lifetime that isn't `'session'` or 1 to `max_days` days. A `mail_links` entry that lists a placeholder its feature doesn't offer throws a `LogicException` when the mail is built. Fortify's own options stay in `config/fortify.php`.
 
 Everything the package sends to users is a notification named in the config (`features.magic_link.notification`, `features.two_factor.reset_notification`, `features.password_reset.notification`). Swap one for a notification of your own with the same constructor. The strings are in the `authentication::messages` translations (publish tag `authentication-lang`). See [Mails](mails.md).
-
-## Upgrading from 0.2
-
-0.3 regrouped the keys. Republish the config (`php artisan vendor:publish --tag=authentication-config --force`) and carry your changes over:
-
-| 0.2 key | 0.3 key |
-|---|---|
-| `login_codes.default_expires_in_minutes` | `expiration.magic_link.minutes` |
-| `login_codes.code_length`, `.code_generator`, `.max_attempts_per_code` | `features.magic_link.code.length`, `.generator`, `.max_attempts` |
-| `login_codes.only_one_active_login_code_per_user` | `features.magic_link.only_one_active_per_user` |
-| `login_codes.rate_limit_attempts` | `rate_limiting.magic_link.failures_per_user` |
-| `login_codes.rate_limit_requests` | `rate_limiting.magic_link.requests_per_email`, `.requests_per_ip` and `rate_limiting.confirmation_code.*` |
-| `login_codes.link_url` (`AUTH_LOGIN_CODE_URL`) | `mail_links.magic_link.url` (`AUTH_MAGIC_LINK_URL`) |
-| `login_codes.model`, `.notification`, `.actions` | `features.magic_link.model`, `.notification`, `.actions` |
-| `two_factor.device_trust.expires_in_days`, `.remember_expires_in_days` | `expiration.trusted_device.days`, `.remembered_days` |
-| other `two_factor.*` | `features.two_factor.*` |
-| `tokens.expires_in_minutes`, `.idle_expires_in_minutes` | `expiration.access_token.minutes`, `.idle_minutes` |
-| `header_sessions.lifetime_minutes`, `.challenge_lifetime_minutes` | `expiration.header_session.minutes`, `.challenge_minutes` |
-| `passwords.reset_url` | `mail_links.password_reset.url` |
-| `passwords.reset_notification` | `features.password_reset.notification` |
-| `audit.prune_after_days` | `expiration.audit_log.prune_after_days` |
