@@ -30,6 +30,7 @@ use Igne\Auth\Http\Responses\LogoutResponse;
 use Igne\Auth\Http\Responses\RecordIdentityConfirmation;
 use Igne\Auth\Http\Responses\TwoFactorLoginResponse;
 use Igne\Auth\Lockout\Listeners\SendLockoutNotification;
+use Igne\Auth\Lockout\LockoutSettings;
 use Igne\Auth\MagicLinks\Http\Responses\MagicLinkRequestedResponse;
 use Igne\Auth\Nova\NovaIntegration;
 use Igne\Auth\OpenApi\Scramble\ScrambleIntegration;
@@ -229,10 +230,13 @@ final class AuthenticationServiceProvider extends ServiceProvider
     }
 
     /**
-     * Tell users when a method locks for their account.
+     * Validate the lockout settings and tell users when a method locks for
+     * their account.
      */
     private function configureLockout(): void
     {
+        LockoutSettings::fromConfig($this->app->make('config'));
+
         $this->app->make(Dispatcher::class)->listen(AuthenticationMethodLockedOut::class, SendLockoutNotification::class);
     }
 
