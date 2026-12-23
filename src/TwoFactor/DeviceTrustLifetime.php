@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Igne\Auth\TwoFactor;
 
-use Igne\Auth\TwoFactor\Exceptions\InvalidConfigurationException;
+use Igne\Auth\Exceptions\InvalidConfigurationException;
 use Illuminate\Config\Repository;
 
 /**

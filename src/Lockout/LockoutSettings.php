@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Igne\Auth\Lockout;
 
-use Igne\Auth\Lockout\Exceptions\InvalidLockoutConfigurationException;
+use Igne\Auth\Exceptions\InvalidConfigurationException;
 use Illuminate\Config\Repository;
 
 /**
@@ -22,7 +22,7 @@ final readonly class LockoutSettings
     /**
      * Read and validate the settings from the config.
      *
-     * @throws InvalidLockoutConfigurationException
+     * @throws InvalidConfigurationException
      */
     public static function fromConfig(Repository $config): self
     {
@@ -34,7 +34,7 @@ final readonly class LockoutSettings
     }
 
     /**
-     * @throws InvalidLockoutConfigurationException
+     * @throws InvalidConfigurationException
      */
     private static function positive(string $key, mixed $value): int
     {
@@ -45,7 +45,7 @@ final readonly class LockoutSettings
         };
 
         if ($number === null || $number < 1) {
-            throw InvalidLockoutConfigurationException::notPositive($key, $value);
+            throw InvalidConfigurationException::notPositive($key, $value);
         }
 
         return $number;
