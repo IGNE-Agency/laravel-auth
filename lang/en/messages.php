@@ -28,9 +28,14 @@ return [
         'locked' => [
             'email_code' => 'A code from our emails was typed in wrong too many times, so codes don\'t work for your account until :date. The link in a new email still works.',
             'two_factor' => 'The code for two-factor authentication was entered wrong too many times, so it can\'t be entered for your account until :date.',
-            'password' => 'A wrong password was entered too many times, so your password doesn\'t work for your account until :date on devices you haven\'t logged in on with it before. Devices you used it on before still work.',
+            'password' => 'A wrong password was entered too many times, so your password doesn\'t work for your account until :date on devices you haven\'t logged in on before. Devices you logged in on before still work.',
         ],
         'unexpected' => 'Was this not you? Then someone may know your email address. You don\'t need to do anything, but contact us if it keeps happening.',
+    ],
+    'new_device_mail' => [
+        'subject' => 'New login to your account',
+        'logged_in' => 'Your account was logged in on a device you hadn\'t used before: :device, on :date.',
+        'unexpected' => 'Was this you? Then you don\'t need to do anything. If it wasn\'t, change your password right away and log out of your other sessions.',
     ],
     'registration_requested' => 'If the address can be used, we have emailed it. Check your inbox to continue.',
     'email_verification_sent' => 'If the account still needs to verify its email address, we have emailed a new link.',

@@ -10,6 +10,7 @@ All live in `Igne\Auth\Events`, are final and carry read-only public properties.
 |---|---|---|
 | `MagicLinkRequested` | A magic link or confirmation code was created and sent. Not fired when nothing was sent, such as for an unknown address or a rate-limited request. | `user`, `purpose` (`EmailTokenPurpose::MagicLink` or `::Confirmation`) |
 | `AuthenticationMethodLockedOut` | Emailed codes, two-factor codes or the password locked for an account after too many wrong ones in a row. Fired once per lock. | `user`, `method` (`LockoutMethod::EmailCode`, `::TwoFactor` or `::Password`), `lockedUntil` |
+| `LoggedInOnNewDevice` | A login completed on a device the account didn't log in on before (see [New-device notification](new-device-notification.md)). Not fired for a "remember me" login, a two-factor step-up or the login of the verification link. Fired whether the context mails about it or not. | `user`, `deviceName`, `loggedInAt` |
 | `AccessTokenIssued` | A token client logged in and got an access token. | `user`, `tokenId`, `name`, `expiresAt` (null when tokens don't expire) |
 | `AccessTokenRevoked` | An access token was revoked. | `user`, `tokenId`, `reason` |
 | `SessionRevoked` | A cookie session of a user was revoked (only with the `database` session driver). | `user`, `sessionHash` (SHA-256 of the session id), `reason` |

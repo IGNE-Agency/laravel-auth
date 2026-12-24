@@ -95,10 +95,6 @@ final class AuthenticateCredentials
             $this->recordMethod($request, $authenticated[1]);
         }
 
-        if ($authenticated !== null && $authenticated[1] === AuthenticationMethod::Password) {
-            $this->setOnRequests($request, KnownDevices::TOKEN_ATTRIBUTE, $this->knownDevices->remember($request, $authenticated[0]));
-        }
-
         return $authenticated[0] ?? null;
     }
 

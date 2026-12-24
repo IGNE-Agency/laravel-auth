@@ -36,6 +36,7 @@ final class LoginResponse implements LoginResponseContract
         private readonly DeviceTrust $deviceTrust,
         private readonly HeaderSessionFactory $headerSessions,
         private readonly IdentityConfirmation $identityConfirmation,
+        private readonly KnownDevices $knownDevices,
     ) {}
 
     /**
@@ -65,7 +66,7 @@ final class LoginResponse implements LoginResponseContract
             'two_factor' => false,
             'token' => $token->plainTextToken,
             'expires_at' => $token->expiresAt?->toJSON(),
-            'known_device' => KnownDevices::issuedDuring($request),
+            'known_device' => $this->knownDevices->issuedToken(),
         ]);
     }
 }

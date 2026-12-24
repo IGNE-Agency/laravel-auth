@@ -16,6 +16,7 @@ use Igne\Auth\Suspension\EnsureNotSuspended;
 use Illuminate\Config\Repository;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Support\Responsable;
+use Illuminate\Http\Request;
 use Illuminate\Pipeline\Pipeline;
 use Illuminate\Support\Timebox;
 use Illuminate\Validation\ValidationException;
@@ -67,9 +68,12 @@ final class VerifyEmailController
         ($this->ensureNotSuspended)($user);
 
         // Fortify's steps ask the package's credential check for the user,
-        // which answers with this one.
+        // which answers with this one. The form request is a copy of the
+        // current request, where the login listeners and the audit log read
+        // the method, so that gets it too.
         $request->attributes->set(AuthenticateCredentials::USER_ATTRIBUTE, $user);
         $request->attributes->set(AuthenticateCredentials::METHODS_ATTRIBUTE, [AuthenticationMethod::VerificationLink]);
+        $this->container->make(Request::class)->attributes->set(AuthenticateCredentials::METHODS_ATTRIBUTE, [AuthenticationMethod::VerificationLink]);
 
         $response = (new Pipeline($this->container))
             ->send($request)
