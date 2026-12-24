@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Notification;
 it('lets a user set up two-factor authentication right after logging in with an emailed code', function (): void {
     Notification::fake();
     $user = User::factory()->withoutPassword()->create();
-    $this->postJson('/api/auth/magic-link', ['email' => $user->email])->assertAccepted()->assertMatchesOpenApi('authentication.magic-link');
+    $this->requestMagicLink($user->email);
     $token = $this->loginForToken($user, $this->lastMagicLinkNotification($user)->code);
 
     $response = $this->withToken($token)->postJson('/api/user/two-factor-authentication');

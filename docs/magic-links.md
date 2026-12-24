@@ -9,6 +9,20 @@ Users with two-factor authentication pass the challenge after either one, as aft
 
 The request route always answers 202 with the same body, also for unknown addresses and when it is rate-limited, so it never reveals whether an account exists.
 
+## Device binding
+
+A magic link only logs in on the device that asked for it, so a forwarded mail is of no use to whoever gets it. It is on by default; turn it off per context with `contexts.{name}.features.magic_link.device_binding.enabled`.
+
+- Every answer of `POST auth/magic-link` gives the device a random secret, also for unknown addresses and throttled requests, so the answer still reveals nothing. In session mode it is the `device_binding.cookie` cookie (`magic_link_device`, lasting as long as the link). In token mode it is `device` in the answer, which the client sends back as the `device_binding.header` header (`X-Magic-Link-Device`) when it logs in with the code or the link.
+- The email token stores the secret's HMAC (`device_hash`), keyed with the app key like the code and the link token.
+- **The link** opened on another device answers 403 `magic_link_other_device` ("Open this link on the device where you asked for it, or type the code from the mail there.") and stays unused, so it still works on the right device. Whoever holds a link knows it is valid, so the answer gives nothing away.
+- **The code** typed on another device fails like a wrong code (422), without checking it and without counting an attempt or towards the lockout. That way the answer can't tell anyone whether a guessed code was right.
+- The mail says the link and the code only work on the device that asked for them.
+
+Someone who reads their mail on a phone but asked on a laptop types the code on the laptop. A device that asks again gets a new secret, and with `only_one_active_per_user` its earlier link stops working anyway. Confirmation codes for logged-in users (`POST user/confirm-password/code`) are not bound: they only work in the session that is already logged in.
+
+Device binding stops a forwarded or intercepted mail from logging someone in. It can't stop a user who wants to share their account: they can ask for a link on the other person's device. That is a matter of policy, with the [audit log](audit-log.md) and [account suspension](account-suspension.md) to act on it.
+
 ## Emailed tokens
 
 Codes and link tokens are rows of the `email_tokens` table (`Igne\Auth\EmailTokens\Models\EmailToken`, swap it in `email_tokens.model`). A row has a `purpose` (`magic_link` or `confirmation` here) and holds an HMAC of its code and of its link token, keyed with the app key; tokens made under a key in `app.previous_keys` keep working. A token expires (`expiration.magic_link.minutes`) and works once.

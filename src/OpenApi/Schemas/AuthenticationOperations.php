@@ -90,11 +90,20 @@ final class AuthenticationOperations
             ),
             'authentication.magic-link' => new OperationSchema(
                 summary: 'Request a magic link',
-                description: 'Emails a one-time magic link when the account can log in with one. The answer is always 202 with the same body: for unknown accounts, for accounts that can\'t use codes and when rate-limited too, so it never reveals whether an account exists. Log in by sending the code as "password" to POST /auth/login.',
+                description: 'Emails a one-time magic link when the account can log in with one. The answer is always 202 with the same body: for unknown accounts, for accounts that can\'t use codes and when rate-limited too, so it never reveals whether an account exists. Log in by sending the code as "password" to POST /auth/login. Unless the backend turned device binding off, the link and the code only log in on the device that asked for them.',
                 requestBody: $this->object([Fortify::username() => $this->email()]),
-                responses: [$this->schemas->message(202, 'The request was accepted')],
+                responses: [
+                    Response::make(202)
+                        ->setDescription('The request was accepted')
+                        ->setContent('application/json', Schema::fromType((new ObjectType)
+                            ->addProperty('message', new StringType)
+                            ->addProperty('device', AuthenticationMode::mark((new StringType)->setDescription('The secret of this device, for the '.$this->magicLinkDeviceHeader().' header of the login with the code or the link. Absent when device binding is off.'), Channel::Token))
+                            ->setRequired(['message']))),
+                ],
                 validatesInput: true,
                 throttled: false,
+                sessionDescription: 'Unless device binding is off, the answer sets the '.$this->magicLinkDeviceCookie().' cookie; the login with the code or the link only works with it.',
+                tokenDescription: 'Unless device binding is off, the answer holds "device": send it as the '.$this->magicLinkDeviceHeader().' header with the login that uses the code or the link.',
             ),
             'authentication.password.email' => new OperationSchema(
                 summary: 'Request a password reset link',
@@ -339,6 +348,16 @@ final class AuthenticationOperations
         return Container::getInstance()->make(Contexts::class)->default()->stringOption(Feature::TwoFactor, 'device_trust.cookie', 'two_factor_device');
     }
 
+    private function magicLinkDeviceCookie(): string
+    {
+        return Container::getInstance()->make(Contexts::class)->default()->stringOption(Feature::MagicLink, 'device_binding.cookie', 'magic_link_device');
+    }
+
+    private function magicLinkDeviceHeader(): string
+    {
+        return Container::getInstance()->make(Contexts::class)->default()->stringOption(Feature::MagicLink, 'device_binding.header', 'X-Magic-Link-Device');
+    }
+
     private function knownDeviceCookie(): string
     {
         return config()->string('authentication.lockout.known_device.cookie', 'known_device');
@@ -395,6 +414,12 @@ final class AuthenticationOperations
                     Channel::Token,
                 ),
                 AuthenticationMode::mark(
+                    Parameter::make($this->magicLinkDeviceHeader(), 'header')
+                        ->description('The "device" from the magic link request on this device, needed to log in with its code or link unless device binding is off.')
+                        ->setSchema(Schema::fromType(new StringType)),
+                    Channel::Token,
+                ),
+                AuthenticationMode::mark(
                     Parameter::make($this->knownDeviceHeader(), 'header')
                         ->description('The "known_device" token of an earlier password login on this device, which keeps the password lockout and the per-email login limit from stopping it.')
                         ->setSchema(Schema::fromType(new StringType)),
@@ -403,7 +428,7 @@ final class AuthenticationOperations
             ],
             validatesInput: true,
             throttled: true,
-            errorCodes: [ErrorCode::EmailUnverified, ErrorCode::AccountSuspended],
+            errorCodes: [ErrorCode::EmailUnverified, ErrorCode::AccountSuspended, ErrorCode::MagicLinkOtherDevice],
             sessionDescription: 'For an SPA whose requests run through Sanctum\'s stateful stack: logs in to the cookie session. A remembered device comes along as the '.$this->deviceCookie().' cookie; a password login sets the '.$this->knownDeviceCookie().' cookie.',
             tokenDescription: 'Answers with an access token. A remembered device sends its device token in the '.$this->deviceHeader().' header, and a device that logged in with a password before sends its "known_device" in the '.$this->knownDeviceHeader().' header.',
         );

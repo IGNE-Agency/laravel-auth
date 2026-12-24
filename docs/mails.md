@@ -45,7 +45,7 @@ Set the config key to a notification of your own. The package constructs it itse
 
 | Config key | Constructor |
 |---|---|
-| `contexts.default.features.magic_link.notification` | `(string $code, CarbonInterface $expiresAt, ?string $url, EmailTokenPurpose $purpose)` |
+| `contexts.default.features.magic_link.notification` | `(string $code, CarbonInterface $expiresAt, ?string $url, EmailTokenPurpose $purpose, bool $boundToDevice)`; `$boundToDevice` says the link and the code only work on the device that asked for them |
 | `contexts.default.features.password_reset.notification` | `(string $token)` |
 | `contexts.default.features.two_factor.reset_notification` | `(?Authenticatable $resetBy, CarbonInterface $resetAt)` |
 | `lockout.notification` | `(LockoutMethod $method, CarbonInterface $lockedUntil)` |

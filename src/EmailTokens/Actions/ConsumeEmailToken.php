@@ -11,6 +11,7 @@ use Igne\Auth\EmailTokens\Contracts\HasEmailTokens;
 use Igne\Auth\EmailTokens\EmailTokenPurpose;
 use Igne\Auth\EmailTokens\Models\EmailToken;
 use Igne\Auth\Feature;
+use Igne\Auth\Http\Exceptions\MagicLinkOtherDeviceException;
 use Igne\Auth\Lockout\Lockout;
 use Igne\Auth\Lockout\LockoutMethod;
 use Illuminate\Auth\EloquentUserProvider;
@@ -38,10 +39,15 @@ final class ConsumeEmailToken
     /**
      * Check a typed code against the user's newest unused token for the
      * purpose. A wrong code counts against the token and towards the
-     * lockout; a correct one resets the lockout.
+     * lockout; a correct one resets the lockout. A token bound to a device
+     * only takes codes typed on that device, with its secret.
      */
-    public function consumeCode(HasEmailTokens $user, EmailTokenPurpose $purpose, #[SensitiveParameter] string $code): ConsumeEmailTokenResult
-    {
+    public function consumeCode(
+        HasEmailTokens $user,
+        EmailTokenPurpose $purpose,
+        #[SensitiveParameter] string $code,
+        #[SensitiveParameter] ?string $deviceSecret = null,
+    ): ConsumeEmailTokenResult {
         if ($this->lockout->lockedUntil($user, LockoutMethod::EmailCode) !== null) {
             return ConsumeEmailTokenResult::Locked;
         }
@@ -50,6 +56,10 @@ final class ConsumeEmailToken
 
         if ($emailToken === null) {
             return ConsumeEmailTokenResult::NotFound;
+        }
+
+        if (! $emailToken->matchesDevice($deviceSecret)) {
+            return ConsumeEmailTokenResult::OtherDevice;
         }
 
         if (! $this->reserveAttempt($emailToken)) {
@@ -78,10 +88,20 @@ final class ConsumeEmailToken
      * token, of a user of the given morph type. A link token is too long to
      * guess, so it has no attempts and works while typed codes are locked.
      *
+     * Only magic links are bound to the device that asked for them. Opened on
+     * another device, the token stays unused and the request is refused with
+     * an answer that says so: whoever holds the token knows it is valid.
+     *
      * @return EmailToken|null the used-up token, or null when none matches
+     *
+     * @throws MagicLinkOtherDeviceException
      */
-    public function consumeToken(EmailTokenPurpose $purpose, #[SensitiveParameter] string $token, string $authenticatableType): ?EmailToken
-    {
+    public function consumeToken(
+        EmailTokenPurpose $purpose,
+        #[SensitiveParameter] string $token,
+        string $authenticatableType,
+        #[SensitiveParameter] ?string $deviceSecret = null,
+    ): ?EmailToken {
         if (strlen($token) !== IssueEmailToken::TOKEN_LENGTH) {
             return null;
         }
@@ -94,24 +114,32 @@ final class ConsumeEmailToken
             ->where('expires_at', '>', Date::now())
             ->first();
 
-        if ($emailToken === null || ! $this->markConsumed($emailToken)) {
+        if ($emailToken === null) {
             return null;
         }
 
-        return $emailToken;
+        if (! $emailToken->matchesDevice($deviceSecret)) {
+            throw new MagicLinkOtherDeviceException;
+        }
+
+        return $this->markConsumed($emailToken) ? $emailToken : null;
     }
 
     /**
      * Use up a link token of a user of the provider's model, and get the user
      * through the provider. Without an Eloquent provider no token matches.
      */
-    public function consumeTokenOf(UserProvider $provider, EmailTokenPurpose $purpose, #[SensitiveParameter] string $token): ?ConsumedEmailToken
-    {
+    public function consumeTokenOf(
+        UserProvider $provider,
+        EmailTokenPurpose $purpose,
+        #[SensitiveParameter] string $token,
+        #[SensitiveParameter] ?string $deviceSecret = null,
+    ): ?ConsumedEmailToken {
         if (! $provider instanceof EloquentUserProvider) {
             return null;
         }
 
-        $emailToken = $this->consumeToken($purpose, $token, $provider->createModel()->getMorphClass());
+        $emailToken = $this->consumeToken($purpose, $token, $provider->createModel()->getMorphClass(), $deviceSecret);
         $user = $emailToken === null ? null : $provider->retrieveById($emailToken->authenticatable_id);
 
         return $emailToken !== null && $user !== null ? new ConsumedEmailToken($emailToken, $user) : null;

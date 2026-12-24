@@ -185,6 +185,7 @@ final class SharedSchemas
         return match ($code) {
             ErrorCode::PasswordUnavailable => 'the user does not log in with a password',
             ErrorCode::MagicLinkUnavailable => 'the user confirms their identity with another method',
+            ErrorCode::MagicLinkOtherDevice => 'the magic link was opened on another device than the one that asked for it; open it there, or type the code from the mail there',
             ErrorCode::TwoFactorSetupRequired => 'the user must set up two-factor authentication first (POST /user/two-factor-authentication)',
             ErrorCode::TwoFactorRequired => 'the user must pass the two-factor challenge on this device first (POST /auth/two-factor-challenge)',
             ErrorCode::CurrentSession => 'the request comes from this session or access token; log out to end it (POST /auth/logout)',

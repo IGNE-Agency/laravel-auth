@@ -13,6 +13,7 @@ use Igne\Auth\Feature;
 use Igne\Auth\MagicLinks\Contracts\MagicLinkAuthenticatable;
 use Igne\Auth\MagicLinks\Generators\MagicLinkCodeGenerator;
 use Igne\Auth\MagicLinks\Generators\NumericMagicLinkCodeGenerator;
+use Igne\Auth\MagicLinks\MagicLinkDevice;
 use Igne\Auth\MagicLinks\Notifications\MagicLinkNotification;
 use Igne\Auth\MailLinks\MailLinkUrl;
 use Illuminate\Config\Repository;
@@ -46,7 +47,8 @@ class CreateMagicLinkAction
      * Create a token for the purpose (EmailTokenPurpose::MagicLink or
      * EmailTokenPurpose::Confirmation) and send it to the user. When only one
      * active token per user is allowed, the user's unused tokens for the same
-     * purpose stop working.
+     * purpose stop working. A magic link is bound to the device of the
+     * request, when the context binds them (see MagicLinkDevice).
      *
      * @throws LogicException for another purpose
      */
@@ -58,6 +60,8 @@ class CreateMagicLinkAction
 
         $context = $this->contexts->current();
         $isMagicLink = $purpose === EmailTokenPurpose::MagicLink;
+        $device = $this->container->make(MagicLinkDevice::class);
+        $deviceSecret = $isMagicLink && $request !== null && $device->isEnabled() ? $device->secretFor($request) : null;
 
         $issued = $this->issueEmailToken->execute(
             $user,
@@ -67,11 +71,12 @@ class CreateMagicLinkAction
             $isMagicLink,
             request: $request,
             replaceActive: $context->booleanOption(Feature::MagicLink, 'only_one_active_per_user', true),
+            deviceSecret: $deviceSecret,
         );
 
         $url = $this->url($purpose, $issued, $user);
 
-        $this->notifications->send($user, $this->notification((string) $issued->code, $issued->emailToken->expires_at, $url, $purpose));
+        $this->notifications->send($user, $this->notification((string) $issued->code, $issued->emailToken->expires_at, $url, $purpose, $deviceSecret !== null));
 
         return $issued;
     }
@@ -120,10 +125,10 @@ class CreateMagicLinkAction
      *
      * @throws LogicException
      */
-    private function notification(#[SensitiveParameter] string $code, CarbonInterface $expiresAt, ?string $url, EmailTokenPurpose $purpose): Notification
+    private function notification(#[SensitiveParameter] string $code, CarbonInterface $expiresAt, ?string $url, EmailTokenPurpose $purpose, bool $boundToDevice): Notification
     {
         $class = $this->contexts->current()->stringOption(Feature::MagicLink, 'notification', MagicLinkNotification::class);
-        $notification = class_exists($class) ? new $class($code, $expiresAt, $url, $purpose) : null;
+        $notification = class_exists($class) ? new $class($code, $expiresAt, $url, $purpose, $boundToDevice) : null;
 
         if (! $notification instanceof Notification) {
             throw new LogicException("The magic link notification [{$class}] must be a notification.");
