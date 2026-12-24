@@ -18,7 +18,7 @@ Nova logs in through `Fortify::authenticateUsing`, so the credential check and t
 
 ## During the two-factor setup
 
-While a Nova user still has to set up two-factor authentication, Nova shows only User Security: `HideChromeDuringTwoFactorSetup` hides the main menu, global search, notification center and the password panel, and a password change (`PUT user-security/password`) is sent to User Security like any other request that needs the setup first. Nova keeps these settings in static properties, which outlive a request on Octane and other long-lived workers, so the package saves them before it changes them and puts them back once the request is handled (on `RequestHandled`, and on Octane's `RequestTerminated`). Apps drop their own code for this; see [Upgrading](upgrading.md#6-nova).
+While a Nova user still has to set up two-factor authentication, Nova shows only User Security: `HideChromeDuringTwoFactorSetup` hides the main menu, global search, notification center and the password panel, and a password change (`PUT user-security/password`) is sent to User Security like any other request that needs the setup first. Nova keeps these settings in static properties, which outlive a request on Octane and other long-lived workers, so the package saves them before it changes them and puts them back once the request is handled (on `RequestHandled`, and on Octane's `RequestTerminated`).
 
 Nova's challenge has no "remember" checkbox, so Nova logins trust a device for `expiration.trusted_device.days`.
 
