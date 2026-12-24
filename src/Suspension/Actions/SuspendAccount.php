@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Igne\Auth\Suspension\Actions;
 
 use Carbon\CarbonInterface;
-use Igne\Auth\Events\AccountSuspended;
 use Igne\Auth\Sessions\Actions\LogOutEverywhere;
 use Igne\Auth\Suspension\Contracts\CanBeSuspended;
+use Igne\Auth\Suspension\Events\AccountSuspended;
 use Igne\Auth\Suspension\Models\AccountSuspension;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Events\Dispatcher;

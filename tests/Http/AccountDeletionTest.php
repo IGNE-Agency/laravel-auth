@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 use Igne\Auth\AccountDeletion\Contracts\DeletesAccounts;
 use Igne\Auth\AccountDeletion\EnsureDeletesAccountsIsBound;
+use Igne\Auth\AccountDeletion\Events\AccountDeleted;
 use Igne\Auth\Audit\AuditEvent;
 use Igne\Auth\Audit\Models\AuditLog;
-use Igne\Auth\Events\AccountDeleted;
 use Igne\Auth\Tests\Fixtures\User;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\DB;

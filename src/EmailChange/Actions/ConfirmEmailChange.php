@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Igne\Auth\EmailChange\Actions;
 
 use Igne\Auth\Authentication\UserProviderResolver;
+use Igne\Auth\EmailChange\Events\EmailChanged;
 use Igne\Auth\EmailVerification\Contracts\VerifiesEmail;
-use Igne\Auth\Events\EmailChanged;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Database\Eloquent\Model;

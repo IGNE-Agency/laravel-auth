@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Igne\Auth\Http\Resources;
 
-use Igne\Auth\Authentication\ConfirmIdentity;
+use Igne\Auth\IdentityConfirmation\ConfirmIdentity;
 use Igne\Auth\TwoFactor\Contracts\TwoFactorAuthenticatable;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\MustVerifyEmail;

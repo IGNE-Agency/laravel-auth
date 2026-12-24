@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Igne\Auth\NewDeviceNotification\Listeners;
 
 use Igne\Auth\Contexts\Contexts;
-use Igne\Auth\Events\LoggedInOnNewDevice;
 use Igne\Auth\Feature;
+use Igne\Auth\KnownDevices\Events\LoggedInOnNewDevice;
 use Igne\Auth\NewDeviceNotification\Notifications\NewDeviceNotification;
 use Illuminate\Notifications\Notification;
 use LogicException;

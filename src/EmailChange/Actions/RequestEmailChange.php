@@ -6,12 +6,12 @@ namespace Igne\Auth\EmailChange\Actions;
 
 use Igne\Auth\Authentication\UserProviderResolver;
 use Igne\Auth\Contexts\Contexts;
+use Igne\Auth\EmailChange\Events\EmailChangeRequested;
 use Igne\Auth\EmailChange\Notifications\ConfirmEmailChangeNotification;
 use Igne\Auth\EmailChange\Notifications\EmailChangeRequestedNotification;
 use Igne\Auth\EmailTokens\Actions\IssueEmailToken;
 use Igne\Auth\EmailTokens\Contracts\HasEmailTokens;
 use Igne\Auth\EmailTokens\EmailTokenPurpose;
-use Igne\Auth\Events\EmailChangeRequested;
 use Igne\Auth\Feature;
 use Igne\Auth\MailLinks\MailLinkUrl;
 use Illuminate\Config\Repository;

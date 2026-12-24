@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Igne\Auth\AccountDeletion\Http\Controllers;
 
 use Igne\Auth\AccountDeletion\Contracts\DeletesAccounts;
+use Igne\Auth\AccountDeletion\Events\AccountDeleted;
 use Igne\Auth\Contexts\Contexts;
-use Igne\Auth\Events\AccountDeleted;
 use Igne\Auth\Sessions\Actions\LogOutEverywhere;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;

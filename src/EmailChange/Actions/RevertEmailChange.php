@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace Igne\Auth\EmailChange\Actions;
 
-use Igne\Auth\Authentication\Contracts\PasswordAuthenticatable;
 use Igne\Auth\Authentication\UserProviderResolver;
 use Igne\Auth\Contexts\Contexts;
 use Igne\Auth\EmailChange\EmailChangeRevertOutcome;
+use Igne\Auth\EmailChange\Events\EmailChangeCancelled;
+use Igne\Auth\EmailChange\Events\EmailChangeReverted;
 use Igne\Auth\EmailTokens\Contracts\HasEmailTokens;
 use Igne\Auth\EmailTokens\EmailTokenPurpose;
 use Igne\Auth\EmailTokens\Models\EmailToken;
-use Igne\Auth\Events\EmailChangeCancelled;
-use Igne\Auth\Events\EmailChangeReverted;
 use Igne\Auth\Feature;
+use Igne\Auth\Passwords\Contracts\PasswordAuthenticatable;
 use Igne\Auth\Sessions\ActiveSessions;
 use Igne\Auth\TwoFactor\Actions\ResetTwoFactorAuthentication;
 use Igne\Auth\TwoFactor\Contracts\TwoFactorAuthenticatable;

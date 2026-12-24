@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace Igne\Auth\MagicLinks\Http\Controllers;
 
 use Igne\Auth\Authentication\AuthenticationMethod;
-use Igne\Auth\Authentication\ConfirmIdentity;
 use Igne\Auth\Contexts\Contexts;
 use Igne\Auth\EmailTokens\EmailTokenPurpose;
-use Igne\Auth\Events\MagicLinkRequested;
 use Igne\Auth\Feature;
-use Igne\Auth\Http\Exceptions\MagicLinkUnavailableException;
+use Igne\Auth\IdentityConfirmation\ConfirmIdentity;
 use Igne\Auth\MagicLinks\Actions\CreateMagicLinkAction;
 use Igne\Auth\MagicLinks\Contracts\MagicLinkAuthenticatable;
+use Igne\Auth\MagicLinks\Events\MagicLinkRequested;
+use Igne\Auth\MagicLinks\Exceptions\MagicLinkUnavailableException;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Http\JsonResponse;

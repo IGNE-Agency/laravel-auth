@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Igne\Auth\Events\AccessTokenRevoked;
 use Igne\Auth\Tests\Fixtures\User;
+use Igne\Auth\Tokens\Events\AccessTokenRevoked;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Support\Facades\Event;
 use Laravel\Sanctum\PersonalAccessToken;

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Igne\Auth\TwoFactor\Listeners;
 
 use Igne\Auth\Contexts\Contexts;
-use Igne\Auth\Events\TwoFactorAuthenticationReset;
 use Igne\Auth\Feature;
+use Igne\Auth\TwoFactor\Events\TwoFactorAuthenticationReset;
 use Illuminate\Notifications\Notification;
 use LogicException;
 

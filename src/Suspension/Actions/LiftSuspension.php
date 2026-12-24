@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Igne\Auth\Suspension\Actions;
 
-use Igne\Auth\Events\AccountSuspensionLifted;
 use Igne\Auth\Suspension\Contracts\CanBeSuspended;
+use Igne\Auth\Suspension\Events\AccountSuspensionLifted;
 use Igne\Auth\Suspension\Models\AccountSuspension;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Events\Dispatcher;

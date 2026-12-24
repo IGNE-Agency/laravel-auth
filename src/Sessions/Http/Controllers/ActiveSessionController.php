@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Igne\Auth\Sessions\Http\Controllers;
 
-use Igne\Auth\Http\Exceptions\CurrentSessionException;
 use Igne\Auth\Sessions\ActiveSessions;
+use Igne\Auth\Sessions\Exceptions\CurrentSessionException;
 use Igne\Auth\Sessions\Http\Resources\ActiveSessionResource;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\Request;

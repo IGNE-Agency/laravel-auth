@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Igne\Auth\Audit\AuditEvent;
 use Igne\Auth\Audit\Models\AuditLog;
-use Igne\Auth\Events\AuthenticationMethodLockedOut;
+use Igne\Auth\Lockout\Events\AuthenticationMethodLockedOut;
 use Igne\Auth\Lockout\Lockout;
 use Igne\Auth\Lockout\LockoutMethod;
 use Igne\Auth\Lockout\Notifications\LockoutNotification;

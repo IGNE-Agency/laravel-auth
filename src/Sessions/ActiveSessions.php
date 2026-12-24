@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Igne\Auth\Sessions;
 
 use Igne\Auth\Authentication\UserProviderResolver;
-use Igne\Auth\Events\SessionRevoked;
 use Igne\Auth\Http\Channel;
 use Igne\Auth\Http\DeviceName;
-use Igne\Auth\Http\Exceptions\CurrentSessionException;
+use Igne\Auth\Sessions\Events\SessionRevoked;
+use Igne\Auth\Sessions\Exceptions\CurrentSessionException;
 use Igne\Auth\Tokens\AccessToken;
 use Igne\Auth\Tokens\Contracts\IssuesAccessTokens;
 use Illuminate\Config\Repository;

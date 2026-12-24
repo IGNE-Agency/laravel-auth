@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use Igne\Auth\Events\AccessTokenIssued;
-use Igne\Auth\Events\AccessTokenRevoked;
 use Igne\Auth\Tests\Fixtures\User;
 use Igne\Auth\Tokens\AccessToken;
 use Igne\Auth\Tokens\Contracts\IssuesAccessTokens;
+use Igne\Auth\Tokens\Events\AccessTokenIssued;
+use Igne\Auth\Tokens\Events\AccessTokenRevoked;
 use Illuminate\Foundation\Auth\User as UserWithoutTokens;
 use Illuminate\Support\Facades\Event;
 use Laravel\Sanctum\PersonalAccessToken;
