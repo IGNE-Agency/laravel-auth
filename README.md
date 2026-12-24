@@ -58,15 +58,12 @@ Then:
 - for magic links, let it also implement `Igne\Auth\MagicLinks\Contracts\MagicLinkAuthenticatable` with the `AuthenticatesWithMagicLink` trait;
 - for two-factor authentication, publish Fortify's migrations for the two-factor columns on `users` (`php artisan vendor:publish --tag=fortify-migrations`, then `php artisan migrate`; the tag also publishes Fortify's `passkeys` table) unless the table has them, and let the model implement `Igne\Auth\TwoFactor\Contracts\TwoFactorAuthenticatable` with the package's `InteractsWithTwoFactorAuthentication` trait, which includes Fortify's `TwoFactorAuthenticatable` trait.
 
-Upgrading from 0.2? Follow [Upgrading](docs/upgrading.md).
-
 Every login runs through the package's credential check on `Fortify::authenticateUsing`. Don't add login routes of your own next to it: they would skip the throttle, the two-factor challenge and the audit log.
 
 ## Documentation
 
 Setting up the package in an app:
 
-- [Upgrading](docs/upgrading.md): from 0.2 to 0.3, with the config, migrations, renamed classes, error codes, frontend flows and Nova code to remove.
 - [Configuration](docs/configuration.md): every key of `config/authentication.php`, the settings projects change most, and swapping the mails.
 - [Contexts](docs/contexts.md): more than one part of the app to log in to, each with its own routes, guards and features.
 - [Session and token clients](docs/clients.md): the backend setup for an SPA on a cookie session, the token flow for every other client, and Passport.
