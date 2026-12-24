@@ -13,19 +13,11 @@ use InvalidArgumentException;
 use LogicException;
 
 /**
- * The contexts from "authentication.contexts", plus those an integration
- * adds (Nova), and the context of the current request.
- *
  * Contexts are built from the config on every call, so a changed config
- * applies at once. Outside a context's routes, such as on the app's own
- * routes, in a queued job or in a command, the current context is the
- * default one.
+ * applies at once.
  */
 final class Contexts
 {
-    /**
-     * The route action key that holds the name of a route's context.
-     */
     public const string ROUTE_ACTION = 'authentication_context';
 
     private ?string $current = null;
@@ -38,7 +30,7 @@ final class Contexts
     public function __construct(private readonly Repository $config) {}
 
     /**
-     * Add a context that an integration defines, with the routes it owns.
+     * Add a context whose routes an integration registers.
      *
      * @param  Closure(): Context  $factory
      * @param  Closure(Route): bool  $matcher
@@ -59,7 +51,7 @@ final class Contexts
     }
 
     /**
-     * Get every context, the added ones included.
+     * Includes the contexts added with extend().
      *
      * @return list<Context>
      */
@@ -92,7 +84,8 @@ final class Contexts
     }
 
     /**
-     * Get the context of the current request, or the default context.
+     * Outside a context's routes, such as in a queued job or a command, this
+     * is the default context.
      */
     public function current(): Context
     {
@@ -100,7 +93,7 @@ final class Contexts
     }
 
     /**
-     * Make the named context the current one; null goes back to the default.
+     * Null goes back to the default context.
      */
     public function use(?string $name): void
     {
@@ -108,7 +101,7 @@ final class Contexts
     }
 
     /**
-     * Get the context that owns the route, or null for the app's own routes.
+     * Null for the app's own routes.
      */
     public function forRoute(Route $route): ?Context
     {
@@ -128,12 +121,6 @@ final class Contexts
     }
 
     /**
-     * Check the contexts: a default one exists, names and prefixes are
-     * unique, every guard and password broker they name exists, a context's
-     * guards share one model, more than one model only comes with UUID or
-     * ULID keys, and contexts of different models don't share password reset
-     * tokens.
-     *
      * @throws LogicException
      */
     public function validate(): void
@@ -260,9 +247,6 @@ final class Contexts
     }
 
     /**
-     * Get the Eloquent model a guard's user provider returns, or null for a
-     * provider without one.
-     *
      * @return class-string<Model>|null
      */
     private function modelOf(string $guard): ?string

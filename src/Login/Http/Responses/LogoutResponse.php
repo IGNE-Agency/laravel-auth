@@ -13,9 +13,8 @@ use Laravel\Fortify\Http\Responses\LogoutResponse as FortifyLogoutResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Answers a logout. In token mode it revokes the token the request was
- * authenticated with. Nova's logout uses this response too, without a token
- * user, so the revocation is null-safe.
+ * Nova's logout uses this response too, without a token user, so the token
+ * revocation is null-safe.
  */
 final class LogoutResponse implements LogoutResponseContract
 {

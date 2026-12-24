@@ -14,9 +14,6 @@ use LogicException;
 trait InteractsWithEmailTokens
 {
     /**
-     * Get the user's emailed tokens, as the model in
-     * "authentication.email_tokens.model".
-     *
      * @return MorphMany<EmailToken, $this>
      */
     public function emailTokens(): MorphMany

@@ -12,10 +12,6 @@ use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Date;
 
-/**
- * Lifts every suspension in force on an account, so the user can log in
- * again. An account that isn't suspended is left as it is.
- */
 final class LiftSuspension
 {
     public function __construct(private readonly Dispatcher $events) {}

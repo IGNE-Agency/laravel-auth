@@ -51,9 +51,8 @@ final class ConcealPasswordResetOutcome
     }
 
     /**
-     * Get the submitted email address, or null when it is invalid and Fortify
-     * should report the validation error, by the rules of Fortify's
-     * SendPasswordResetLinkRequest.
+     * Null when Fortify should report the validation error, by the rules of
+     * Fortify's SendPasswordResetLinkRequest.
      */
     private function email(Request $request): ?string
     {
@@ -66,10 +65,6 @@ final class ConcealPasswordResetOutcome
         return config('fortify.lowercase_usernames') ? Str::lower($email) : $email;
     }
 
-    /**
-     * Determine whether the account with the given email address may reset its
-     * password.
-     */
     private function canResetPassword(string $email): bool
     {
         $brokerName = config('fortify.passwords');

@@ -21,9 +21,8 @@ use LogicException;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Answers a successful login, which confirms the user's identity. Session mode
- * gets Fortify's own response; token mode gets an access token instead of a
- * logged-in session.
+ * Answers a successful login, which confirms the user's identity. Token mode
+ * gets an access token instead of a logged-in session.
  */
 final class LoginResponse implements LoginResponseContract
 {

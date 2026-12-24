@@ -12,11 +12,6 @@ use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Support\Facades\Date;
 use Laravel\Fortify\Actions\DisableTwoFactorAuthentication;
 
-/**
- * Resets the two-factor authentication of a user who lost their
- * authenticator, and logs them out everywhere. They set it up again when
- * they next log in.
- */
 final class ResetTwoFactorAuthentication
 {
     public function __construct(

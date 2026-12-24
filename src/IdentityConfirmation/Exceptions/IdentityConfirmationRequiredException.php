@@ -9,8 +9,7 @@ use Igne\Auth\Http\Exceptions\AuthenticationException;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The route needs a recent identity confirmation: a login, or the
- * confirm-password route.
+ * The route needs a recent identity confirmation.
  */
 final class IdentityConfirmationRequiredException extends AuthenticationException
 {

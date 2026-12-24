@@ -9,9 +9,6 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * A trusted device of the authenticated user, as GET /api/user/devices lists
- * it. "is_current" marks the device the request comes from.
- *
  * @property TrustedDevice $resource
  */
 final class TrustedDeviceResource extends JsonResource

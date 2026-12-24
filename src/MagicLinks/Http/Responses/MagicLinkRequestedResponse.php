@@ -14,7 +14,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * The one answer to a magic link request: whether or not the account exists,
  * can log in with a code or asked too often, so the response reveals none of
- * it. Each one gives the device its magic link secret (see MagicLinkDevice).
+ * it.
  */
 final class MagicLinkRequestedResponse implements Responsable
 {

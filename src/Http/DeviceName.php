@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 
 /**
  * Names the client device of a request: the "device_name" field, or else the
- * user agent. Access tokens and trusted devices carry this name.
+ * user agent.
  */
 final class DeviceName
 {
@@ -22,9 +22,6 @@ final class DeviceName
             : self::fromUserAgent($request->userAgent());
     }
 
-    /**
-     * Name a device after its user agent.
-     */
     public static function fromUserAgent(?string $userAgent): string
     {
         $name = trim((string) $userAgent);

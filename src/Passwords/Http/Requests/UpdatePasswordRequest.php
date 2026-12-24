@@ -8,10 +8,8 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Password;
 
 /**
- * A new password for the authenticated account, with its current one. The
- * current password is checked on the "sanctum" guard that the route
+ * The current password is checked on the "sanctum" guard that the route
  * authenticates with, so it works for cookie and bearer-token clients alike.
- * The strength comes from the app's Password::defaults().
  */
 final class UpdatePasswordRequest extends FormRequest
 {

@@ -27,13 +27,10 @@ use Laravel\Nova\Util;
 use Laravel\Octane\Events\RequestTerminated;
 
 /**
- * Lets Nova's own screens handle two-factor authentication: its login,
- * challenge and password reset pages skip the enforcement, its User Security
- * page sets two-factor authentication up and reloads once it is, and its
- * users are sent to those pages instead of getting a JSON 403.
+ * Lets Nova's own screens handle two-factor authentication.
  *
- * Nova is a context of its own. The package never changes Fortify's config
- * on Nova's routes: Nova sets it up itself.
+ * The package never changes Fortify's config on Nova's routes: Nova sets it
+ * up itself.
  */
 final class NovaAuthenticationServiceProvider extends ServiceProvider
 {
@@ -89,10 +86,6 @@ final class NovaAuthenticationServiceProvider extends ServiceProvider
         ], 'authentication-nova-lang');
     }
 
-    /**
-     * Build the Nova context from Nova's Fortify features, Nova's guard and
-     * password broker, and the "authentication-nova" options.
-     */
     private function context(): Context
     {
         $config = $this->app->make(Repository::class);
@@ -126,8 +119,7 @@ final class NovaAuthenticationServiceProvider extends ServiceProvider
     }
 
     /**
-     * Determine whether the route is one of Nova's: they all run in one of
-     * Nova's middleware groups.
+     * Nova's routes all run in one of Nova's middleware groups.
      */
     private static function isNovaRoute(Route $route): bool
     {
@@ -141,9 +133,6 @@ final class NovaAuthenticationServiceProvider extends ServiceProvider
     }
 
     /**
-     * The Nova routes that skip every check: logging in and out, the
-     * challenge, the password reset pages and the assets.
-     *
      * @return list<string>
      */
     private function exemptions(): array
@@ -164,9 +153,8 @@ final class NovaAuthenticationServiceProvider extends ServiceProvider
     }
 
     /**
-     * The Nova routes that skip the setup check: the User Security page and
-     * its endpoints, which set two-factor authentication up, and the
-     * notifications every Nova page loads.
+     * Nova's notifications load on every page, so they skip the setup check
+     * too.
      *
      * @return list<string>
      */
@@ -182,9 +170,8 @@ final class NovaAuthenticationServiceProvider extends ServiceProvider
     }
 
     /**
-     * Decorate the responses of confirming and disabling two-factor
-     * authentication, which Nova's User Security page shares with the API,
-     * also when the app binds its own.
+     * Nova's User Security page shares these responses with the API, and
+     * extend() also wraps the ones the app binds.
      */
     private function reloadUserSecurityAfterTwoFactorChange(): void
     {
@@ -194,9 +181,7 @@ final class NovaAuthenticationServiceProvider extends ServiceProvider
     }
 
     /**
-     * Show only User Security while the user must set up two-factor
-     * authentication, and put Nova's settings back after every request, on
-     * Octane too.
+     * Nova's settings are put back after every request, for Octane.
      */
     private function hideChromeDuringTwoFactorSetup(): void
     {

@@ -13,10 +13,6 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Database\Eloquent\Model;
 
-/**
- * Suspends an account and logs it out everywhere. Until the suspension ends
- * or is lifted, the account can't log in.
- */
 final class SuspendAccount
 {
     public function __construct(

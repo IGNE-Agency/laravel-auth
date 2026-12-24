@@ -23,9 +23,7 @@ return [
     | Routes
     |--------------------------------------------------------------------------
     |
-    | The package registers its own JSON routes for every context and points
-    | them at Fortify's controllers. Every route also gets the AcceptJson
-    | middleware, so Fortify always answers with its JSON responses.
+    | Whether the package registers its JSON routes for every context.
     |
     */
 
@@ -38,8 +36,8 @@ return [
     | Authenticatable resource
     |--------------------------------------------------------------------------
     |
-    | The JSON resource that GET /api/user returns. Extend the default
-    | resource to add project fields.
+    | The JSON resource that returns the authenticated user. Extend the
+    | default resource to add project fields.
     |
     */
 
@@ -55,85 +53,69 @@ return [
     | keeps the "authentication.*" route names, others get
     | "authentication.{context}.*". On a context's routes Fortify logs in on
     | "session_guard" and resets passwords with "password_broker" (null keeps
-    | Fortify's "passwords"), Sanctum checks the session of "session_guard",
-    | and "session_cookie" (null keeps "session.cookie") names the cookie.
+    | Fortify's broker), Sanctum checks the session of "session_guard", and
+    | "session_cookie" (null keeps the app's session cookie) names the cookie.
     |
     | "features" lists the features a context offers, with their options; a
     | feature that is false or left out is off. Other contexts start from the
     | default context's options and override what they list.
     |
-    | "magic_link": users that implement MagicLinkAuthenticatable log in with an
-    | emailed one-time code or link instead of a password (POST
-    | /auth/magic-link sends both; the login route takes the code in the
-    | "password" field or the link's token as "token"), and users without a
-    | password confirm their identity with an emailed code. Only HMACs are
-    | stored; a code takes "code.max_attempts" wrong attempts, and wrong codes
-    | lock the account's codes (see "lockout"). With "device_binding.enabled"
-    | (on by default) the link and the code only log in on the device that
-    | asked for them, so a forwarded mail is of no use: that device gets a
-    | secret as the "device_binding.cookie" (session mode) or as "device" in
-    | the answer, sent back as the "device_binding.header" (token mode).
+    | "magic_link": users that implement MagicLinkAuthenticatable log in with
+    | an emailed one-time code or link instead of a password, and users
+    | without a password confirm their identity with an emailed code. A code
+    | takes "code.max_attempts" wrong attempts. With "device_binding.enabled"
+    | the link and the code only log in on the device that asked for them, so
+    | a forwarded mail is of no use: that device keeps a secret in the
+    | "device_binding.cookie" (session mode) or sends it back in the
+    | "device_binding.header" (token mode).
     |
-    | "two_factor": the routes that set up and manage TOTP two-factor
-    | authentication for users that implement TwoFactorAuthenticatable. Users
-    | who set it up always pass the challenge when they log in, also in a
-    | context without the feature. With "required", users must set it up
-    | before they can use the app ("two_factor_setup_required"), and a
-    | logged-in user on a device that did not pass the challenge gets
-    | "two_factor_required" on every route in the "web" and "api" groups.
+    | "two_factor": TOTP two-factor authentication for users that implement
+    | TwoFactorAuthenticatable. Users who set it up always pass the challenge
+    | when they log in, also in a context without the feature. With
+    | "required", users must set it up before they can use the app.
     | "confirm" and "confirm_password" are Fortify's options of the same
-    | name. A trusted device sends its device token back as the
+    | name. A trusted device sends its device token back in the
     | "device_trust.cookie" (session mode) or "device_trust.header" (token
     | mode); "device_trust.extend_on_use" extends its expiry on every use.
     | "except" lists route names or URI patterns that skip every check, and
     | "except_setup" those that only skip the setup check. "recovery_codes"
-    | sets the recovery codes: "length" characters (at least 8) from the
-    | "generator", by default capitals and digits in two halves ("K7MX-Q2PR").
-    | Codes made before keep working.
+    | sets the "length" and "generator" of new recovery codes; codes made
+    | before keep working.
     |
-    | "password_reset", "password_update" and "sessions": the routes that
-    | reset a forgotten password, change the password, and list and end
+    | "password_reset", "password_update" and "sessions": resetting a
+    | forgotten password, changing the password, and listing and ending
     | sessions.
     |
-    | "registration" (off by default): POST /auth/register signs a user up
-    | with the app's CreatesNewUsers action (Fortify::createUsersUsing()). It
-    | always answers 202; an address that has an account gets the
-    | "account_exists_notification" mail (null sends none) instead, and never
-    | reaches the action. Pair it with "email_verification".
+    | "registration": signs a user up with the app's CreatesNewUsers action
+    | (Fortify::createUsersUsing()). An address that already has an account
+    | gets the "account_exists_notification" mail (null sends none) instead.
+    | Pair it with "email_verification".
     |
-    | "email_verification" (off by default): users that implement
-    | VerifiesEmail get a link instead of Laravel's signed URL (the
-    | "notification" mail); POST /auth/verify-email with its token verifies
-    | the address and logs them in. Until then their login answers 403
-    | "email_unverified" and sends a new link; a magic link verifies the
-    | address instead. POST /auth/verify-email/resend sends a new link.
+    | "email_verification": users that implement VerifiesEmail verify their
+    | address with an emailed link (the "notification" mail) instead of
+    | Laravel's signed URL, and can't log in until they do. A magic link
+    | verifies the address too.
     |
-    | "email_change" (off by default): PATCH /user/email, behind identity
-    | confirmation, mails a confirmation link to the new address and a "this
-    | wasn't me" link to the old one; the address changes once the new one
-    | confirms (POST /auth/email-change/confirm). The revert link
-    | (POST /auth/email-change/revert) stops or undoes the change, logs the
-    | user out everywhere, sends a password user a reset link, and resets
-    | two-factor authentication that changed since. "confirm_notification"
-    | and "requested_notification" swap the two mails.
+    | "email_change": users change their email address behind identity
+    | confirmation. The new address gets a confirmation link (the
+    | "confirm_notification" mail), and the old one a "this wasn't me" link
+    | that stops or undoes the change (the "requested_notification" mail).
     |
-    | "account_deletion" (off by default): DELETE /user, behind identity
-    | confirmation, logs the user out everywhere and deletes the account with
-    | the app's DeletesAccounts binding, which the package needs at boot.
+    | "account_deletion": users delete their own account behind identity
+    | confirmation, with the app's DeletesAccounts binding, which the package
+    | needs at boot.
     |
-    | "new_device_notification" (off by default): a login on a device the
-    | account didn't log in on before (see "lockout") mails the user the
-    | "notification" (NewDeviceNotification unless set). The first login
-    | after verifying an email address doesn't count. Turn it on with true,
-    | or with ['notification' => YourNotification::class].
+    | "new_device_notification": a login on a device the account didn't log
+    | in on before (see "lockout") mails the user the "notification". Turn it
+    | on with true, or with ['notification' => YourNotification::class].
     |
     | "mail_links" holds the frontend pages the mails link to, keyed by
     | feature. The package fills in the "{name}" placeholders that
     | "placeholders" lists; leave one out of the list to keep that value out
-    | of the URL. Without a "url", the reset mail links to Laravel's own
-    | "password.reset" route. "magic_link" offers "{token}" and "{email}" and
-    | needs "{token}"; it may not hold the typed code, which the mail shows
-    | apart. "password_reset" offers "{token}" and "{email}".
+    | of the URL. "magic_link" offers "{token}" and "{email}" and needs
+    | "{token}"; it may not hold the typed code, which the mail shows apart.
+    | "password_reset" offers "{token}" and "{email}"; without a "url", the
+    | reset mail links to Laravel's own "password.reset" route.
     | "email_verification" offers "{token}" and "{email}" and needs a "url".
     | "email_change" offers "{token}" and needs a "url" (the confirmation)
     | and a "revert_url".
@@ -223,10 +205,9 @@ return [
     |--------------------------------------------------------------------------
     |
     | The key type of the models that log in ("int", "uuid" or "ulid"), for
-    | the morph columns of the package's migrations, such as the trusted
-    | device's "authenticatable". Contexts that log in more than one model
-    | need UUID or ULID keys; the package checks that at boot. Sanctum's own
-    | "tokenable" column follows Laravel's Schema::morphUsingUuids().
+    | the morph columns of the package's migrations. Contexts that log in
+    | more than one model need UUID or ULID keys. Sanctum's own "tokenable"
+    | column follows Laravel's Schema::morphUsingUuids().
     |
     */
 
@@ -238,9 +219,9 @@ return [
     |--------------------------------------------------------------------------
     |
     | The package's limits, keyed by feature and then by what a limit counts
-    | per: at most "max" requests (or failures) per "per_seconds" seconds. A
-    | throttled request answers 429 with Retry-After, except a magic link
-    | request, which answers as any other so it never reveals an account.
+    | per: at most "max" requests (or failures) per "per_seconds" seconds.
+    | Where the answer would reveal whether an account exists, a throttled
+    | request gets the same answer as any other.
     |
     */
 
@@ -292,13 +273,12 @@ return [
     | How long things last, keyed by feature; the key names the unit.
     |
     | "trusted_device": without "remember device", trust lasts the session
-    | ("session", the cookie session or the access token) or a number of days
-    | (1 up to "max_days"); with it, "remembered_days". No device stays
-    | trusted longer than "max_days" after its last challenge.
+    | ("session": the cookie session or the access token) or a number of days
+    | up to "max_days"; with it, "remembered_days". No device stays trusted
+    | longer than "max_days" after its last challenge.
     |
-    | "access_token": "minutes" is an absolute lifetime (null = no limit) and
-    | "idle_minutes" rejects a token that was not used for that long (null =
-    | no idle limit).
+    | "access_token": "minutes" is an absolute lifetime and "idle_minutes"
+    | rejects a token that was not used for that long; null means no limit.
     |
     | The "prune_after_*" values tell "model:prune" and "sanctum:prune-expired"
     | when to delete what is expired, used or over (null keeps audit entries
@@ -364,9 +344,9 @@ return [
     |--------------------------------------------------------------------------
     |
     | Bearer-token clients get a server-side session that is identified by a
-    | header instead of a cookie: the bearer token after login, or the
-    | challenge header before login. Fortify's challenge and password
-    | confirmation flows run on it unchanged.
+    | header instead of a cookie, so Fortify's challenge and password
+    | confirmation flows run unchanged. Before login, the "challenge_header"
+    | carries the session's ID.
     |
     */
 
@@ -384,22 +364,17 @@ return [
     | together) and passwords each lock for an account after "max_failures"
     | wrong ones in a row, across codes, challenges and logins: the first
     | lock lasts "minutes", each further one twice as long. A correct one
-    | starts over. The "notification" mail (null sends none) tells the user.
-    | The link in a magic link mail keeps working; a locked two-factor
-    | challenge answers 429 with Retry-After.
-    |
-    | The password lock only stops new devices. Every completed login gives
-    | the device a token, the "known_device.cookie" in session mode or
-    | "known_device" in the answer, sent back as the "known_device.header",
-    | in token mode. Such a device neither counts nor gets stopped, and it
-    | skips the "login.per_email" limit, so nobody can lock the owner out.
-    | Its token lasts "expiration.known_device.days" and ends when the
-    | password changes. While the lock lasts, a login with the password from
-    | a new device fails like a wrong password.
-    |
-    | Without a correct one, time starts over too: wrong ones count for
+    | starts over, and so does time: wrong ones count for
     | "reset_after_minutes" after the first one, and the doubling is
-    | forgotten that long after a lock ends.
+    | forgotten that long after a lock ends. The "notification" mail (null
+    | sends none) tells the user.
+    |
+    | The password lock only stops new devices, so nobody can lock the owner
+    | out. Every completed login gives the device a token, kept in the
+    | "known_device.cookie" (session mode) or sent back in the
+    | "known_device.header" (token mode). Such a device neither counts nor
+    | gets stopped, and it skips the "login.per_email" limit. Its token lasts
+    | "expiration.known_device.days" and ends when the password changes.
     |
     | The counters live in "cache_store" (null is the default store), which
     | must survive a deploy and be shared by every server: not "array".
@@ -423,8 +398,8 @@ return [
     | Emailed tokens
     |--------------------------------------------------------------------------
     |
-    | The model of the codes and links the package emails (magic links and
-    | confirmation codes). Extend it to customize it.
+    | The model of the codes and links the package emails. Extend it to
+    | customize it.
     |
     */
 
@@ -437,11 +412,9 @@ return [
     | Audit log
     |--------------------------------------------------------------------------
     |
-    | The package writes security events (logins, two-factor authentication,
-    | trusted devices, access tokens, sessions and passwords) to the
-    | append-only "audit_logs" table. Entries never hold credentials. Extend
-    | the "record_audit_log" action to send entries elsewhere too, such as to
-    | a SIEM.
+    | The package writes security events to the append-only audit log.
+    | Entries never hold credentials. Extend the "record_audit_log" action to
+    | send entries elsewhere too, such as to a SIEM.
     |
     */
 
@@ -459,8 +432,8 @@ return [
     |--------------------------------------------------------------------------
     |
     | The session cookie name in the generated OpenAPI document. Null uses
-    | "session.cookie", which usually derives from APP_NAME. Pin it when the
-    | document is committed, so every environment generates the same one.
+    | the app's session cookie. Pin it when the document is committed, so
+    | every environment generates the same one.
     |
     */
 

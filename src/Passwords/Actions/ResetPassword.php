@@ -10,15 +10,11 @@ use Illuminate\Support\Facades\Hash;
 use Laravel\Fortify\Contracts\ResetsUserPasswords;
 
 /**
- * Sets the new password of an account that completed a password reset. The
- * ResetPasswordRequest validated it. Apps replace it with
- * Fortify::resetUserPasswordsUsing().
+ * The ResetPasswordRequest already validated the input.
  */
 class ResetPassword implements ResetsUserPasswords
 {
     /**
-     * Set the account's new password.
-     *
      * @param  array<string, mixed>  $input
      */
     public function reset(Authenticatable&Model $user, array $input): void

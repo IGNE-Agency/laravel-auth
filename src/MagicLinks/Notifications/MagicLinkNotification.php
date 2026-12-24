@@ -14,9 +14,7 @@ use Illuminate\Support\Facades\Date;
 use SensitiveParameter;
 
 /**
- * The default mail with an emailed code. Apps send their own by setting
- * a context's "magic_link.notification" to a notification with the same
- * constructor.
+ * The default mail with an emailed code.
  */
 class MagicLinkNotification extends Notification implements ShouldQueue
 {
@@ -65,7 +63,7 @@ class MagicLinkNotification extends Notification implements ShouldQueue
     }
 
     /**
-     * Get the minutes until the code expires, counted when the mail is sent.
+     * Counted when the queued mail is sent.
      */
     protected function minutesLeft(): int
     {

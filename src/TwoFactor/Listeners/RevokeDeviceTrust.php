@@ -14,8 +14,7 @@ use Laravel\Fortify\Events\TwoFactorAuthenticationDisabled;
 /**
  * Revokes a user's trusted devices when their security changes. When the user
  * disables two-factor authentication or changes their password themselves,
- * the device they did it on stays trusted. A password reset revokes them all
- * with RevokeSessionsAfterPasswordReset.
+ * the device they did it on stays trusted.
  */
 final class RevokeDeviceTrust
 {

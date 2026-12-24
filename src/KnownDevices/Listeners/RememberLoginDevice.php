@@ -19,13 +19,12 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 
 /**
- * Remembers the device of every completed login, so the password lockout
- * spares it and later logins on it aren't new, and fires LoggedInOnNewDevice
- * when the device wasn't known yet.
+ * Remembers the device of every completed login, and reports a login on a
+ * device that wasn't known yet.
  *
  * A login restored from a "remember me" cookie and a two-factor step-up of
  * an access token are no new logins. The first login after verifying an
- * email address is on a new device by definition, so it fires nothing.
+ * email address is on a new device by definition, so it isn't reported.
  */
 final class RememberLoginDevice
 {

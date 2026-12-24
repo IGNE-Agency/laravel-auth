@@ -18,10 +18,7 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Facades\Date;
 
 /**
- * A suspension of an account: from its creation until "ends_at" (null for
- * no end) or until an admin lifts it. Suspensions that are over stay as the
- * history until "model:prune" removes them. The reason is for admins only;
- * the user never sees it.
+ * The reason is for admins only; the user never sees it.
  *
  * @property string $id
  * @property string $authenticatable_type
@@ -40,8 +37,6 @@ class AccountSuspension extends Model
     use HasFactory, HasUuids, MassPrunable;
 
     /**
-     * Get the suspended account.
-     *
      * @return MorphTo<Model, $this>
      */
     public function authenticatable(): MorphTo
@@ -50,8 +45,6 @@ class AccountSuspension extends Model
     }
 
     /**
-     * Get the admin who suspended the account, if one did.
-     *
      * @return MorphTo<Model, $this>
      */
     public function suspendedBy(): MorphTo
@@ -60,8 +53,6 @@ class AccountSuspension extends Model
     }
 
     /**
-     * Get the admin who lifted the suspension, if one did.
-     *
      * @return MorphTo<Model, $this>
      */
     public function liftedBy(): MorphTo
@@ -70,10 +61,6 @@ class AccountSuspension extends Model
     }
 
     /**
-     * Get the suspensions that were lifted or ended longer ago than
-     * "authentication.expiration.account_suspension.prune_after_days", or
-     * none when that is null.
-     *
      * @return Builder<static>
      */
     public function prunable(): Builder
@@ -90,8 +77,6 @@ class AccountSuspension extends Model
     }
 
     /**
-     * Only the suspensions in force: not lifted and not ended.
-     *
      * @param  Builder<static>  $query
      */
     #[Scope]

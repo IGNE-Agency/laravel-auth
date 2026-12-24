@@ -23,10 +23,8 @@ use Laravel\Fortify\Fortify;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The rate limiters of the package routes, with their limits from
- * "authentication.rate_limiting.{feature}.{dimension}". Every key starts with
- * the current context, so the contexts count apart, and keys by email
- * address hash it, so they never hold personal data.
+ * Every key starts with the current context, so the contexts count apart,
+ * and keys by email address hash it, so they never hold personal data.
  *
  * The limiters resolve what they need on every request instead of holding
  * on to it, because the limiter callbacks live as long as the app.
@@ -52,12 +50,11 @@ final class RateLimiters
     }
 
     /**
-     * Limit the guesses per email address and IP address, and per email
-     * address from any IP address. A device the account logged in on before
-     * skips the second limit, so it can't lock the owner out.
+     * A device the account logged in on before skips the per-email limit, so
+     * guessing can't lock the owner out.
      *
      * Fortify leaves the login throttle to a route middleware when its config
-     * is published, so these limits apply whatever "fortify.limiters.login"
+     * is published, so these limits apply whatever Fortify's limiter config
      * says.
      *
      * @return list<Limit>
@@ -81,10 +78,6 @@ final class RateLimiters
         return $limits;
     }
 
-    /**
-     * Limit per pending challenge (the challenged user), or per IP address
-     * without one.
-     */
     private static function twoFactorChallenge(Request $request): Limit
     {
         $challengedUserId = $request->hasSession() ? $request->session()->get('login.id') : null;
@@ -97,9 +90,9 @@ final class RateLimiters
     }
 
     /**
-     * Limit per IP address and per submitted email address. With a concealed
-     * response, a throttled request gets the answer any other request gets,
-     * so the limit doesn't reveal whether the address was used before.
+     * With a concealed response, a throttled request gets the answer any
+     * other request gets, so the limit doesn't reveal whether the address
+     * was used before.
      *
      * @return list<Limit>
      */
@@ -125,10 +118,6 @@ final class RateLimiters
         return self::limit($key)->by(self::contextKey().'ip:'.$request->ip());
     }
 
-    /**
-     * Limit per authenticated user (their model and identifier), or per IP
-     * address without one.
-     */
     private static function perUser(Request $request, string $key): Limit
     {
         $user = $request->user();
@@ -147,9 +136,7 @@ final class RateLimiters
     }
 
     /**
-     * Determine whether a login comes from a device the account logged in on
-     * with its password before. The user is only looked up when the request
-     * carries a device token.
+     * The user is only looked up when the request carries a device token.
      */
     private static function comesFromKnownDevice(Request $request, mixed $username): bool
     {

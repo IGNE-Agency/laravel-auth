@@ -10,12 +10,6 @@ use Igne\Auth\TwoFactor\Events\TwoFactorAuthenticationReset;
 use Illuminate\Notifications\Notification;
 use LogicException;
 
-/**
- * Tells the user their two-factor authentication was reset, with the
- * notification in the current context's "two_factor.reset_notification"
- * option (null sends nothing). It is constructed as (?Authenticatable $resetBy,
- * CarbonInterface $resetAt).
- */
 final class SendTwoFactorAuthenticationResetNotification
 {
     public function __construct(private readonly Contexts $contexts) {}

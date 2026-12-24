@@ -12,9 +12,7 @@ use Illuminate\Notifications\Notification;
 
 /**
  * The default mail that tells a user their account logged in on a new
- * device. Apps send their own by setting the "new_device_notification"
- * feature's "notification" option to a notification with the same
- * constructor.
+ * device.
  */
 class NewDeviceNotification extends Notification implements ShouldQueue
 {

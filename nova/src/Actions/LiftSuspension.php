@@ -12,10 +12,6 @@ use Laravel\Nova\Actions\Action;
 use Laravel\Nova\Actions\ActionResponse;
 use Laravel\Nova\Fields\ActionFields;
 
-/**
- * Lifts the suspension of the selected accounts. The "suspendAccount" gate
- * decides who may see and run it, per target user.
- */
 final class LiftSuspension extends Action
 {
     use AuthorizesSelectedUsers;

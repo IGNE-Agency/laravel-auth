@@ -14,9 +14,8 @@ use LogicException;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Starts a change of the authenticated user's email address. The answer is
- * the same 202 whether or not the new address has an account, and the work
- * takes a fixed minimum time, so neither reveals it.
+ * The answer is the same whether or not the new address has an account, and
+ * the work takes a fixed minimum time, so neither reveals it.
  */
 final class EmailController
 {

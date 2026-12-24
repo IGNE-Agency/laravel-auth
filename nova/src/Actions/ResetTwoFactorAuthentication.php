@@ -19,13 +19,6 @@ use Laravel\Nova\Fields\Password;
 use Laravel\Nova\Http\Requests\NovaRequest;
 use Laravel\Nova\Util;
 
-/**
- * Resets the two-factor authentication of the selected users and logs them
- * out everywhere. It is destructive: the confirmation says what happens and
- * asks the admin for their own password. The "resetTwoFactorAuthentication"
- * gate decides who may see and run it, per target user; the package defines
- * it to deny everyone.
- */
 final class ResetTwoFactorAuthentication extends DestructiveAction
 {
     public function __construct()
@@ -41,9 +34,6 @@ final class ResetTwoFactorAuthentication extends DestructiveAction
     }
 
     /**
-     * The admin confirms with their own password, checked with Laravel's
-     * current_password rule on Nova's guard.
-     *
      * @return list<Field>
      */
     public function fields(NovaRequest $request): array
@@ -87,8 +77,7 @@ final class ResetTwoFactorAuthentication extends DestructiveAction
     }
 
     /**
-     * Get the id of the one user the action list is for, like Nova's action
-     * controller does.
+     * Mirrors how Nova's action controller finds the one selected user.
      */
     private static function selectedResourceId(NovaRequest $request): int|string|null
     {

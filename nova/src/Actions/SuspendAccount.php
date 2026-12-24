@@ -19,11 +19,6 @@ use Laravel\Nova\Fields\Field;
 use Laravel\Nova\Fields\Textarea;
 use Laravel\Nova\Http\Requests\NovaRequest;
 
-/**
- * Suspends the selected accounts and logs them out everywhere, until an
- * optional end. The "suspendAccount" gate decides who may see and run it,
- * per target user.
- */
 final class SuspendAccount extends DestructiveAction
 {
     use AuthorizesSelectedUsers;

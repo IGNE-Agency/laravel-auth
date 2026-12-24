@@ -6,9 +6,6 @@ namespace Igne\Auth\TwoFactor\Exceptions;
 
 use Igne\Auth\Http\ErrorCode;
 
-/**
- * The user must set up two-factor authentication before they can continue.
- */
 final class TwoFactorSetupRequiredException extends MissingTwoFactorAuthenticationException
 {
     public function __construct()

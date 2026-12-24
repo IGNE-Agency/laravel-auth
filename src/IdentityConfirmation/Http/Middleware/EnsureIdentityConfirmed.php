@@ -12,9 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Lets a request through only when the user confirmed their identity
- * recently: by logging in, or on the confirm-password route. Otherwise it
- * answers 423 "identity_confirmation_required". The optional parameter sets
- * the window in seconds; it defaults to "auth.password_timeout".
+ * recently. The optional parameter sets the window in seconds.
  */
 final class EnsureIdentityConfirmed
 {

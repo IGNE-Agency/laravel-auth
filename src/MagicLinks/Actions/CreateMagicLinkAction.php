@@ -28,9 +28,6 @@ use SensitiveParameter;
 
 /**
  * Creates an emailed magic link or confirmation code for a user and sends it.
- * A magic link mail holds a code to type and a link with a token; a
- * confirmation mail holds a code only. Swap it in the context's
- * "magic_link.actions.create_magic_link" option.
  */
 class CreateMagicLinkAction
 {
@@ -44,12 +41,6 @@ class CreateMagicLinkAction
     ) {}
 
     /**
-     * Create a token for the purpose (EmailTokenPurpose::MagicLink or
-     * EmailTokenPurpose::Confirmation) and send it to the user. When only one
-     * active token per user is allowed, the user's unused tokens for the same
-     * purpose stop working. A magic link is bound to the device of the
-     * request, when the context binds them (see MagicLinkDevice).
-     *
      * @throws LogicException for another purpose
      */
     public function execute(MagicLinkAuthenticatable $user, EmailTokenPurpose $purpose, ?Request $request = null): IssuedEmailToken
@@ -82,9 +73,6 @@ class CreateMagicLinkAction
     }
 
     /**
-     * Get the link the mail offers for the purpose, from the mail link of its
-     * feature, or null when the purpose's mail holds a code only.
-     *
      * @throws LogicException for a purpose this action doesn't send
      */
     private function url(EmailTokenPurpose $purpose, IssuedEmailToken $issued, MagicLinkAuthenticatable $user): ?string
@@ -120,9 +108,6 @@ class CreateMagicLinkAction
     }
 
     /**
-     * Build the notification in the current context's "magic_link.notification" option.
-     * It takes the same constructor arguments as the default MagicLinkNotification.
-     *
      * @throws LogicException
      */
     private function notification(#[SensitiveParameter] string $code, CarbonInterface $expiresAt, ?string $url, EmailTokenPurpose $purpose, bool $boundToDevice): Notification

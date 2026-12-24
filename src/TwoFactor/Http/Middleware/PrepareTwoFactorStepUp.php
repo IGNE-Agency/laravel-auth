@@ -13,17 +13,12 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Lets a logged-in user pass the two-factor challenge again, when the trust
- * of their session, access token or device lapsed: it starts Fortify's
- * challenge for the authenticated user (on the context's API guard), so they
- * don't log in again. A pending login challenge of the same context goes
- * first; one that started in another context is dropped.
+ * Lets a logged-in user whose trust lapsed pass the two-factor challenge
+ * again without logging in again. A pending login challenge of the same
+ * context goes first; one that started in another context is dropped.
  */
 final class PrepareTwoFactorStepUp
 {
-    /**
-     * The request attribute that holds the user who steps up.
-     */
     public const string USER_ATTRIBUTE = 'authentication.two_factor.step_up_user';
 
     public function __construct(

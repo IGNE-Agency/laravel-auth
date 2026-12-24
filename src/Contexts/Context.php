@@ -9,21 +9,14 @@ use Laravel\Fortify\Features;
 use LogicException;
 
 /**
- * One part of the app that users log in to, such as the SPA or Nova: its
- * guards, password broker and session cookie, the features it offers with
- * their options, and the pages its mails link to.
+ * One part of the app that users log in to, with its own guards and
+ * features.
  *
- * A feature in "features" is on when it is listed with its options (or
- * true); false or leaving it out turns it off. The options of a feature
- * apply even when the feature is off, so the parts of a feature that always
- * run, such as the device trust behind every two-factor challenge, keep
- * their settings.
+ * A feature's options apply even when the feature is off, because some parts
+ * of a feature always run and need their settings.
  */
 final readonly class Context
 {
-    /**
-     * The name of the context whose routes keep the "authentication.*" names.
-     */
     public const string DEFAULT = 'default';
 
     /**
@@ -48,8 +41,6 @@ final readonly class Context
     ) {}
 
     /**
-     * Build a context from its "authentication.contexts.{name}" settings.
-     *
      * @param  array<array-key, mixed>  $settings
      * @param  array<string, array<array-key, mixed>>  $inheritedOptions  the feature options the context starts from
      * @param  bool  $configuresFortify  false for a context whose routes an integration registers
@@ -105,9 +96,6 @@ final readonly class Context
         return in_array($feature, $this->features, true);
     }
 
-    /**
-     * Get an option of a feature, by its dot-notation key.
-     */
     public function option(Feature $feature, string $key, mixed $default = null): mixed
     {
         return data_get($this->featureOptions[$feature->value] ?? [], $key, $default);
@@ -143,19 +131,11 @@ final readonly class Context
         return is_bool($value) ? $value : throw $this->invalidOption($feature, $key, 'a boolean');
     }
 
-    /**
-     * Get a setting of the link a feature's mail offers ("url" or
-     * "placeholders").
-     */
     public function mailLink(Feature $feature, string $key, mixed $default = null): mixed
     {
         return data_get($this->mailLinks[$feature->value] ?? [], $key, $default);
     }
 
-    /**
-     * Get the full name of one of the context's routes: "authentication.login"
-     * in the default context, "authentication.{context}.login" in others.
-     */
     public function routeName(string $name): string
     {
         return $this->routeNamePrefix().$name;
@@ -167,8 +147,7 @@ final readonly class Context
     }
 
     /**
-     * Get the Fortify features the context's routes run with. Fortify's
-     * two-factor feature is always on, so users who set two-factor
+     * Fortify's two-factor feature is always on, so users who set two-factor
      * authentication up always pass the challenge.
      *
      * @return list<string>
@@ -183,8 +162,6 @@ final readonly class Context
     }
 
     /**
-     * Get the options of Fortify's two-factor feature.
-     *
      * @return array{confirm: bool, confirmPassword: bool}
      */
     public function fortifyTwoFactorOptions(): array

@@ -25,12 +25,7 @@ use LogicException;
 use stdClass;
 
 /**
- * The places a user is logged in, and ending them: web sessions from the
- * session table (only with the "database" session driver), plus access
- * tokens from the token issuer.
- *
- * Revoking a web session also cycles the user's remember token, so a browser
- * that ticked "remember me" can't log back in with its cookie.
+ * The web sessions and access tokens a user is logged in with.
  */
 final class ActiveSessions
 {
@@ -46,17 +41,13 @@ final class ActiveSessions
         private readonly Dispatcher $events,
     ) {}
 
-    /**
-     * Get the hash that identifies a web session: the SHA-256 of its id.
-     */
     public static function hashSessionId(string $sessionId): string
     {
         return hash('sha256', $sessionId);
     }
 
     /**
-     * Get the hash of the cookie session the request runs in, if any. A
-     * token-mode request's header session is not a web session.
+     * A token-mode request's header session is not a web session.
      */
     public static function currentSessionHash(Request $request): ?string
     {
@@ -68,9 +59,6 @@ final class ActiveSessions
     }
 
     /**
-     * List the user's active web sessions and access tokens: the one the
-     * request comes from first, then the most recently active.
-     *
      * @return Collection<int, ActiveSession>
      */
     public function of(Request $request, Authenticatable $user): Collection
@@ -113,9 +101,6 @@ final class ActiveSessions
     }
 
     /**
-     * Revoke one web session or access token of the user, by the id the list
-     * gives it.
-     *
      * @return bool whether the user had it
      *
      * @throws CurrentSessionException when it is the one the request comes from
@@ -133,10 +118,6 @@ final class ActiveSessions
         return false;
     }
 
-    /**
-     * Revoke every web session and access token of the user, except the one
-     * the request comes from.
-     */
     public function revokeOthers(Request $request, Authenticatable $user, string $reason = 'revoked'): void
     {
         $currentSessionHash = self::currentSessionHash($request);
@@ -154,10 +135,6 @@ final class ActiveSessions
         $this->cycleRememberToken($user);
     }
 
-    /**
-     * Revoke every web session and access token of the user, the one the
-     * request comes from too, so the user is logged out everywhere.
-     */
     public function revokeAll(Authenticatable $user, string $reason): void
     {
         if ($this->config->get('session.driver') === 'database') {
@@ -216,8 +193,8 @@ final class ActiveSessions
     }
 
     /**
-     * Get the user's web sessions that have not expired. Only the "database"
-     * session driver stores them where they can be listed.
+     * Only the "database" session driver stores sessions where they can be
+     * listed.
      *
      * @return Collection<int, stdClass>
      */
@@ -236,8 +213,6 @@ final class ActiveSessions
     }
 
     /**
-     * Get the user's access tokens that can still authenticate.
-     *
      * @return Collection<int, AccessToken>
      */
     private function activeTokens(Authenticatable $user): Collection
@@ -249,8 +224,7 @@ final class ActiveSessions
     }
 
     /**
-     * Give the user a new remember token, so no "remember me" cookie logs a
-     * revoked browser back in. Users without one are left alone.
+     * So no "remember me" cookie logs a revoked browser back in.
      */
     private function cycleRememberToken(Authenticatable $user): void
     {
@@ -269,9 +243,6 @@ final class ActiveSessions
             ->table($this->config->string('session.table', 'sessions'));
     }
 
-    /**
-     * Get the id of a row of the session table.
-     */
     private static function sessionIdOf(stdClass $row): string
     {
         $sessionId = data_get($row, 'id');

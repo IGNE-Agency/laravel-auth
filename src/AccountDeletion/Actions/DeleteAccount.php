@@ -10,10 +10,6 @@ use Igne\Auth\Sessions\Actions\LogOutEverywhere;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Events\Dispatcher;
 
-/**
- * Logs a user out everywhere and deletes their account with the app's
- * DeletesAccounts.
- */
 final class DeleteAccount
 {
     public function __construct(

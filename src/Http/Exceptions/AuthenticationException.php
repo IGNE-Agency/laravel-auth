@@ -12,27 +12,16 @@ use Illuminate\Http\Request;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * The base of the package's exceptions. It renders as {message, code}.
- */
 abstract class AuthenticationException extends RuntimeException implements Responsable, ShouldntReport
 {
-    /**
-     * Get the stable error code of the exception.
-     */
     abstract public function errorCode(): ErrorCode;
 
-    /**
-     * Get the HTTP status of the response.
-     */
     public function status(): int
     {
         return Response::HTTP_FORBIDDEN;
     }
 
     /**
-     * Render the exception as a response.
-     *
      * @param  Request  $request
      */
     public function toResponse($request): Response
@@ -40,9 +29,6 @@ abstract class AuthenticationException extends RuntimeException implements Respo
         return $this->toJsonResponse();
     }
 
-    /**
-     * Render the exception as its {message, code} JSON response.
-     */
     public function toJsonResponse(): JsonResponse
     {
         return new JsonResponse([

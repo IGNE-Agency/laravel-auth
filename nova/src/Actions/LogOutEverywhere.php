@@ -12,11 +12,6 @@ use Laravel\Nova\Actions\ActionResponse;
 use Laravel\Nova\Actions\DestructiveAction;
 use Laravel\Nova\Fields\ActionFields;
 
-/**
- * Logs the selected users out everywhere: every web session, access token
- * and trusted device. The "logOutEverywhere" gate decides who may see and
- * run it, per target user.
- */
 final class LogOutEverywhere extends DestructiveAction
 {
     use AuthorizesSelectedUsers;

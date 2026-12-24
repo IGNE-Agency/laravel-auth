@@ -10,8 +10,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The default answer: 403 {message, code}, with the code
- * "two_factor_setup_required" or "two_factor_required".
+ * The default responder, for the requests no other responder handles.
  */
 final class JsonResponder implements RespondsToMissingTwoFactor
 {

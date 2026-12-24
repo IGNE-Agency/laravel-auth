@@ -12,18 +12,13 @@ use Illuminate\Support\Facades\Date;
 use Laravel\Fortify\Http\Requests\TwoFactorLoginRequest as FortifyTwoFactorLoginRequest;
 
 /**
- * Fortify's two-factor challenge request, which refuses the challenge while
- * two-factor codes are locked for the challenged user, and takes a recovery
- * code typed in small letters or with spaces around it. The package binds it in
- * place of Fortify's, so the challenge of every context, Nova's included, and
- * the step-up check the lock before any code.
+ * Refuses the challenge while two-factor codes are locked for the challenged
+ * user. It is bound in place of Fortify's request, so every challenge checks
+ * the lock before any code.
  */
 final class TwoFactorLoginRequest extends FortifyTwoFactorLoginRequest
 {
     /**
-     * Get the challenged user, or answer 429 with Retry-After while
-     * two-factor codes are locked for them.
-     *
      * @throws ThrottleRequestsException
      */
     public function challengedUser(): mixed
@@ -44,8 +39,7 @@ final class TwoFactorLoginRequest extends FortifyTwoFactorLoginRequest
     }
 
     /**
-     * Get the user's recovery code that matches the submitted one, ignoring
-     * case and surrounding spaces: people copy the codes by hand.
+     * Ignores case and surrounding spaces: people copy the codes by hand.
      */
     public function validRecoveryCode(): ?string
     {

@@ -19,14 +19,8 @@ use Laravel\Fortify\Fortify;
 use SensitiveParameter;
 
 /**
- * Confirms the identity of a logged-in user before a sensitive action. It is
- * registered with Fortify::confirmPasswordsUsing(), so Fortify's
- * confirm-password route and "password.confirm" middleware use it.
- *
- * The user confirms with the strongest factor they have, sent in the
- * "password" field: their password, else a code from their authenticator app
- * when they have two-factor authentication, else an emailed confirmation code
- * when the current context offers magic links.
+ * Confirms the identity of a logged-in user before a sensitive action, with
+ * the strongest factor they have.
  */
 final class ConfirmIdentity
 {
@@ -51,10 +45,6 @@ final class ConfirmIdentity
         };
     }
 
-    /**
-     * Get the factor the user confirms their identity with, or null when they
-     * can't confirm it.
-     */
     public function methodFor(mixed $user): ?AuthenticationMethod
     {
         if ($user instanceof PasswordAuthenticatable && $user->canAuthenticateWithPassword()) {
@@ -73,8 +63,7 @@ final class ConfirmIdentity
     }
 
     /**
-     * Verify a code from the user's authenticator app, with Fortify's provider
-     * (which rejects a code that was used before).
+     * Fortify's provider rejects a code that was used before.
      */
     private function verifyTwoFactorCode(TwoFactorAuthenticatable $user, #[SensitiveParameter] string $code): bool
     {

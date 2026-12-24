@@ -13,19 +13,14 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
 use LogicException;
 
 /**
- * The default implementation of the TwoFactorAuthenticatable contract. It
- * includes Fortify's TwoFactorAuthenticatable trait, which handles the TOTP
- * secret and the recovery codes.
+ * The default implementation of the TwoFactorAuthenticatable contract.
  */
 trait InteractsWithTwoFactorAuthentication
 {
     use TwoFactorAuthenticatable;
 
     /**
-     * Determine whether the user must set up two-factor authentication before
-     * they can use the app: when the current context offers it and its
-     * "two_factor.required" option says so, by default. Override it to
-     * require it from some users only.
+     * Override it to require two-factor authentication from some users only.
      */
     public function requiresTwoFactorAuthentication(): bool
     {
@@ -34,11 +29,6 @@ trait InteractsWithTwoFactorAuthentication
         return $context->hasFeature(Feature::TwoFactor) && $context->booleanOption(Feature::TwoFactor, 'required', true);
     }
 
-    /**
-     * Determine whether the user still has to set up two-factor
-     * authentication: requiresTwoFactorAuthentication() requires it and the
-     * user hasn't enabled it yet.
-     */
     public function mustSetUpTwoFactorAuthentication(): bool
     {
         return $this->requiresTwoFactorAuthentication()
@@ -46,9 +36,6 @@ trait InteractsWithTwoFactorAuthentication
     }
 
     /**
-     * Get the devices the user verified two-factor authentication on, as the
-     * model in the current context's "two_factor.model" option.
-     *
      * @return MorphMany<TrustedDevice, $this>
      */
     public function trustedDevices(): MorphMany

@@ -11,9 +11,8 @@ use Illuminate\Contracts\Container\Container;
 use LogicException;
 
 /**
- * The boot check of the "account_deletion" feature: a context that deletes
- * accounts needs the app's DeletesAccounts, or the route would fail on the
- * first request instead.
+ * A context that deletes accounts needs the app's DeletesAccounts. Checking
+ * it at boot fails early, instead of on the first request.
  */
 final class EnsureDeletesAccountsIsBound
 {

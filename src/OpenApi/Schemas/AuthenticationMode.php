@@ -11,9 +11,8 @@ use Dedoc\Scramble\Support\Generator\Types\Type;
 use Igne\Auth\Http\Channel;
 
 /**
- * Marks a part of the document that only applies in one authentication mode
- * with the "x-auth-mode" extension ("session" or "token"), so a document for
- * one mode can leave out the parts of the other.
+ * Marks a part of the document that only applies in one authentication mode,
+ * so a document for one mode can leave out the parts of the other.
  */
 final class AuthenticationMode
 {
@@ -36,7 +35,7 @@ final class AuthenticationMode
     }
 
     /**
-     * Get the mode the part is marked with; null when it applies in both.
+     * Null when the part applies in both modes.
      */
     public static function of(Type|Parameter|Response|SecurityScheme $part): ?Channel
     {

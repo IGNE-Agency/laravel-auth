@@ -28,11 +28,8 @@ use Laravel\Fortify\Fortify;
 use LogicException;
 
 /**
- * Handles a "this wasn't me" link from the old address: it stops a change
- * that waits for confirmation, or puts the old address back. Either way
- * someone else may have had the account, so the user is logged out
- * everywhere, a password user gets a reset link at the old address, and
- * two-factor authentication that changed since the request is reset.
+ * Handles a "this wasn't me" link from the old address. Someone else may have
+ * had the account, so the revert also locks them out of it.
  */
 final class RevertEmailChange
 {
@@ -85,10 +82,9 @@ final class RevertEmailChange
     }
 
     /**
-     * Delete the pending confirmation link, and the revert links of later
-     * requests: those went to the address this revert undoes, which may be
-     * someone else's. Earlier revert links stay, so a later link can't take
-     * them away.
+     * Revert links of later requests went to the address this revert undoes,
+     * which may be someone else's. Earlier revert links stay, so a later link
+     * can't take them away.
      */
     private function deleteOpenLinks(HasEmailTokens&Model $user, EmailToken $revertToken): void
     {
@@ -119,10 +115,6 @@ final class RevertEmailChange
         }
     }
 
-    /**
-     * Send a reset link to the old address when the user logs in with a
-     * password and the context resets passwords.
-     */
     private function sendPasswordResetLink(HasEmailTokens&Model $user, string $email): void
     {
         if (! $this->contexts->current()->hasFeature(Feature::PasswordReset) || ! $user instanceof PasswordAuthenticatable || ! $user->canAuthenticateWithPassword()) {

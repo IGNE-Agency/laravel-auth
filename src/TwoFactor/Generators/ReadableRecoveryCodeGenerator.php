@@ -8,10 +8,8 @@ use LogicException;
 
 /**
  * Generates recovery codes that fit on a small screen and are easy to copy
- * by hand: capitals and digits without the ones that look alike (0, O, 1, I,
- * L, U), split in two halves by a dash, such as "K7MX-Q2PR". Eight
- * characters give about 39 bits, as strong as GitHub's recovery codes; the
- * two-factor lockout stops guessing long before that matters.
+ * by hand, without characters that look alike. The two-factor lockout stops
+ * guessing long before their length matters.
  */
 final class ReadableRecoveryCodeGenerator implements RecoveryCodeGenerator
 {

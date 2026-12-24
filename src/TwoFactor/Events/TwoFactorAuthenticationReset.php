@@ -8,9 +8,8 @@ use Carbon\CarbonInterface;
 use Illuminate\Contracts\Auth\Authenticatable;
 
 /**
- * The two-factor authentication of a user was reset: it is disabled, and the
- * user is logged out everywhere. The user who reset it is null when it was
- * reset outside a request, such as from the console.
+ * The user who reset it is null when it was reset outside a request, such as
+ * from the console.
  */
 final class TwoFactorAuthenticationReset
 {

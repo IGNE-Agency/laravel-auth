@@ -13,9 +13,7 @@ use Illuminate\Notifications\Notification;
 
 /**
  * The default mail that tells a user a way of logging in locked after too
- * many failures. Apps send their own by setting
- * "authentication.lockout.notification" to a notification with the same
- * constructor.
+ * many failures.
  */
 class LockoutNotification extends Notification implements ShouldQueue
 {

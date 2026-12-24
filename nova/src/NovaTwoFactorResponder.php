@@ -17,15 +17,8 @@ use Laravel\Nova\Util;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Sends Nova users to Nova's own two-factor screens:
- *
- * - a user who must set up two-factor authentication goes to User Security;
- * - a user whose device is not trusted is logged out of the session (which
- *   is kept), and goes to Nova's challenge for the same login. Nova's
- *   challenge has no "remember" option, so it trusts the device for
- *   "expires_in_days".
- *
- * Both go with a full page load ({@see NovaRedirect}).
+ * Sends Nova users to Nova's own two-factor screens. Nova's challenge has no
+ * "remember" option, so its trust lasts as long as an unremembered one.
  */
 final class NovaTwoFactorResponder implements RespondsToMissingTwoFactor
 {
@@ -51,8 +44,7 @@ final class NovaTwoFactorResponder implements RespondsToMissingTwoFactor
     }
 
     /**
-     * Log the user out of the session but keep it, with their login pending
-     * at the challenge, and return them to this page afterwards.
+     * The session is kept, so the login can wait at Nova's challenge.
      */
     private function restartLoginAtChallenge(Request $request): void
     {

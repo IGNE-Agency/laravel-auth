@@ -36,17 +36,11 @@ final class AccountSuspensionFactory extends Factory
         return $this->state(['ends_at' => Date::now()->addDays(3)]);
     }
 
-    /**
-     * A suspension whose end has passed.
-     */
     public function ended(): static
     {
         return $this->state(['ends_at' => Date::now()->subMinute()]);
     }
 
-    /**
-     * A suspension an admin lifted.
-     */
     public function lifted(): static
     {
         return $this->state(['lifted_at' => Date::now()->subMinute()]);

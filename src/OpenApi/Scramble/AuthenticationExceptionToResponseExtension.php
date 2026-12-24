@@ -18,8 +18,7 @@ use Illuminate\Support\Str;
 use ReflectionClass;
 
 /**
- * Documents the package exceptions an app's own code throws, as their
- * {message, code} response.
+ * Documents the package exceptions an app's own code throws.
  */
 final class AuthenticationExceptionToResponseExtension extends ExceptionToResponseExtension
 {
@@ -55,8 +54,8 @@ final class AuthenticationExceptionToResponseExtension extends ExceptionToRespon
     }
 
     /**
-     * Instantiate the exception to read its code and status, when it takes no
-     * constructor arguments.
+     * Only an exception without constructor arguments can be instantiated to
+     * read its code and status.
      */
     private function instantiate(string $class): ?AuthenticationException
     {

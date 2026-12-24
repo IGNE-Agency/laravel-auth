@@ -59,10 +59,6 @@ final class SendEmailVerification
     }
 
     /**
-     * Build the notification in the current context's
-     * "email_verification.notification" option, constructed as
-     * (string $url, CarbonInterface $expiresAt).
-     *
      * @throws LogicException
      */
     private function notification(#[SensitiveParameter] string $url, CarbonInterface $expiresAt): Notification

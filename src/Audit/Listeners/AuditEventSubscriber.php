@@ -56,26 +56,11 @@ use Laravel\Fortify\Fortify;
 use LogicException;
 
 /**
- * Writes Laravel's, Fortify's and the package's security events to the audit
- * log, through the action configured in
- * "authentication.audit.actions.record_audit_log".
- *
- * Every entry gets the context of the HTTP request it happened in: the
- * channel, the factors the user proved ("authentication.methods"), the IP
- * address, the user agent and an id shared by the request's entries. The
- * actor is the request's authenticated user, or else the user the event is
- * about when they act themselves (such as logging in).
- *
- * It never stores credentials: a failed login keeps only the submitted
- * username, and sessions and access tokens are identified by the SHA-256
- * hash of their id. Logins restored from a "remember me" cookie are skipped,
- * and a token client's logout is recorded from the revoked access token.
+ * Writes security events to the audit log. It never stores credentials:
+ * sessions and access tokens are identified by a hash of their id.
  */
 final class AuditEventSubscriber
 {
-    /**
-     * The request attribute that holds the id the request's entries share.
-     */
     public const string REQUEST_ID_ATTRIBUTE = 'authentication.audit.request_id';
 
     public function __construct(private readonly Container $container) {}
@@ -139,8 +124,7 @@ final class AuditEventSubscriber
     }
 
     /**
-     * Record the failed attempt with the submitted username only, never the
-     * other credentials.
+     * Only the submitted username is kept, never the other credentials.
      */
     public function handleFailed(Failed $event): void
     {
@@ -158,8 +142,8 @@ final class AuditEventSubscriber
     }
 
     /**
-     * Record a logout of a session. A token client's logout has no user on
-     * the session guard; it is recorded from the revoked access token.
+     * A token client's logout has no user on the session guard; it is
+     * recorded from the revoked access token.
      */
     public function handleLogout(Logout $event): void
     {
@@ -192,10 +176,6 @@ final class AuditEventSubscriber
         $this->record(AuditEvent::PasswordResetRequested, subject: $this->authenticatable($event->user), actor: $this->actorOr(null));
     }
 
-    /**
-     * Record Fortify's two-factor and password events, which carry only the
-     * user.
-     */
     public function handleUserEvent(TwoFactorAuthenticationEvent|RecoveryCodeReplaced|RecoveryCodesGenerated|PasswordUpdatedViaController $event): void
     {
         $auditEvent = match (true) {
@@ -276,8 +256,7 @@ final class AuditEventSubscriber
     }
 
     /**
-     * Record a revoked access token; one revoked by a logout is the token
-     * client's logout.
+     * An access token revoked by a logout is the token client's logout.
      */
     public function handleAccessTokenRevoked(AccessTokenRevoked $event): void
     {
@@ -364,18 +343,12 @@ final class AuditEventSubscriber
         $this->record(AuditEvent::AccountDeleted, subject: $event->user, actor: $event->user);
     }
 
-    /**
-     * Get the hash that identifies a session or access token in the log.
-     */
     public static function hashCredential(string $id): string
     {
         return hash('sha256', $id);
     }
 
     /**
-     * Write the entry, with the context of the current request, unless the
-     * audit log is disabled.
-     *
      * @param  array<string, mixed>  $metadata
      */
     private function record(
@@ -420,9 +393,7 @@ final class AuditEventSubscriber
     }
 
     /**
-     * Get the authenticated user of the current request, or the fallback when
-     * nobody is authenticated (yet). Asking the guard if it has a user does
-     * not authenticate the request.
+     * Asking the guard if it has a user does not authenticate the request.
      */
     private function actorOr(?Authenticatable $fallback): ?Authenticatable
     {
