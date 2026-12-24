@@ -11,6 +11,8 @@ use Igne\Auth\EmailTokens\Actions\ConsumeEmailToken;
 use Igne\Auth\EmailTokens\ConsumeEmailTokenResult;
 use Igne\Auth\EmailTokens\EmailTokenPurpose;
 use Igne\Auth\Feature;
+use Igne\Auth\Lockout\Lockout;
+use Igne\Auth\Lockout\LockoutMethod;
 use Igne\Auth\MagicLinks\Contracts\MagicLinkAuthenticatable;
 use Igne\Auth\Passwords\Contracts\PasswordAuthenticatable;
 use Igne\Auth\TwoFactor\Contracts\TwoFactorAuthenticatable;
@@ -20,7 +22,8 @@ use SensitiveParameter;
 
 /**
  * Confirms the identity of a logged-in user before a sensitive action, with
- * the strongest factor they have.
+ * the strongest factor they have. Wrong answers count towards the same lock
+ * as at login, so a stolen session can't guess the password or code.
  */
 final class ConfirmIdentity
 {
@@ -29,6 +32,7 @@ final class ConfirmIdentity
         private readonly ConsumeEmailToken $consumeEmailToken,
         private readonly TwoFactorAuthenticationProvider $twoFactor,
         private readonly Contexts $contexts,
+        private readonly Lockout $lockout,
     ) {}
 
     public function __invoke(mixed $user, #[SensitiveParameter] ?string $password = null): bool
@@ -38,7 +42,7 @@ final class ConfirmIdentity
         }
 
         return match ($this->methodFor($user)) {
-            AuthenticationMethod::Password => $user instanceof PasswordAuthenticatable && $this->users->resolve()->validateCredentials($user, ['password' => $password]),
+            AuthenticationMethod::Password => $user instanceof PasswordAuthenticatable && $this->verifyPassword($user, $password),
             AuthenticationMethod::Totp => $user instanceof TwoFactorAuthenticatable && $this->verifyTwoFactorCode($user, $password),
             AuthenticationMethod::MagicLink => $user instanceof MagicLinkAuthenticatable && $this->consumeConfirmationCode($user, $password),
             default => false,
@@ -63,19 +67,45 @@ final class ConfirmIdentity
     }
 
     /**
+     * A right password doesn't start the count over: like a login on a known
+     * device, it would open the lock for new devices.
+     */
+    private function verifyPassword(PasswordAuthenticatable $user, #[SensitiveParameter] string $password): bool
+    {
+        if ($this->lockout->lockedUntil($user, LockoutMethod::Password) !== null) {
+            return false;
+        }
+
+        if ($this->users->resolve()->validateCredentials($user, ['password' => $password])) {
+            return true;
+        }
+
+        $this->lockout->recordFailure($user, LockoutMethod::Password);
+
+        return false;
+    }
+
+    /**
      * Fortify's provider rejects a code that was used before.
      */
     private function verifyTwoFactorCode(TwoFactorAuthenticatable $user, #[SensitiveParameter] string $code): bool
     {
-        $encryptedSecret = data_get($user, 'two_factor_secret');
-
-        if (! is_string($encryptedSecret) || $encryptedSecret === '') {
+        if ($this->lockout->lockedUntil($user, LockoutMethod::TwoFactor) !== null) {
             return false;
         }
 
-        $secret = Fortify::currentEncrypter()->decrypt($encryptedSecret);
+        $encryptedSecret = data_get($user, 'two_factor_secret');
+        $secret = is_string($encryptedSecret) && $encryptedSecret !== '' ? Fortify::currentEncrypter()->decrypt($encryptedSecret) : null;
 
-        return is_string($secret) && (bool) $this->twoFactor->verify($secret, $code);
+        if (is_string($secret) && $this->twoFactor->verify($secret, $code)) {
+            $this->lockout->reset($user, LockoutMethod::TwoFactor);
+
+            return true;
+        }
+
+        $this->lockout->recordFailure($user, LockoutMethod::TwoFactor);
+
+        return false;
     }
 
     private function consumeConfirmationCode(MagicLinkAuthenticatable $user, #[SensitiveParameter] string $code): bool
