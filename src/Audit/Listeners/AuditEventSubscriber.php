@@ -9,6 +9,7 @@ use Igne\Auth\AccountDeletion\Events\AccountDeleted;
 use Igne\Auth\Audit\Actions\RecordAuditLogAction;
 use Igne\Auth\Audit\AuditEntry;
 use Igne\Auth\Audit\AuditEvent;
+use Igne\Auth\Audit\Models\AuditLog;
 use Igne\Auth\Authentication\AuthenticationMethod;
 use Igne\Auth\EmailChange\Events\EmailChangeCancelled;
 use Igne\Auth\EmailChange\Events\EmailChanged;
@@ -123,9 +124,6 @@ final class AuditEventSubscriber
         );
     }
 
-    /**
-     * Only the submitted username is kept, never the other credentials.
-     */
     public function handleFailed(Failed $event): void
     {
         $this->record(
@@ -455,11 +453,11 @@ final class AuditEventSubscriber
     }
 
     /**
-     * @return array{username?: string}
+     * @return array{username_hash?: string}
      */
     private function usernameMetadata(mixed $username): array
     {
-        return is_string($username) && $username !== '' ? ['username' => Str::limit($username, 255, '')] : [];
+        return is_string($username) && trim($username) !== '' ? ['username_hash' => AuditLog::usernameHash($username)] : [];
     }
 
     private function authenticatable(mixed $user): ?Authenticatable
