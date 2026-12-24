@@ -13,7 +13,7 @@ use LogicException;
 
 /**
  * Generates one recovery code for Fortify, with the current context's
- * "two_factor.recovery_codes" generator and length.
+ * generator.
  */
 final class GenerateRecoveryCode
 {

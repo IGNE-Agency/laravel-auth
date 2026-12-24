@@ -9,11 +9,6 @@ use Dedoc\Scramble\Scramble;
 use Igne\Auth\AccountDeletion\EnsureDeletesAccountsIsBound;
 use Igne\Auth\Audit\Listeners\AuditEventSubscriber;
 use Igne\Auth\Audit\Models\AuditLog;
-use Igne\Auth\Authentication\Actions\ResetPassword;
-use Igne\Auth\Authentication\Actions\UpdatePassword;
-use Igne\Auth\Authentication\AuthenticateCredentials;
-use Igne\Auth\Authentication\ConfirmIdentity;
-use Igne\Auth\Authentication\UserProviderResolver;
 use Igne\Auth\Contexts\Context;
 use Igne\Auth\Contexts\Contexts;
 use Igne\Auth\Contexts\ContextSwitch;
@@ -21,43 +16,46 @@ use Igne\Auth\Contexts\Listeners\ResetContext;
 use Igne\Auth\Contexts\Listeners\SwitchContext;
 use Igne\Auth\EmailChange\Listeners\FlagEmailChangeRevertTokens;
 use Igne\Auth\EmailTokens\Models\EmailToken;
-use Igne\Auth\EmailVerification\Http\Responses\EmailVerificationSentResponse;
-use Igne\Auth\Events\AuthenticationMethodLockedOut;
-use Igne\Auth\Events\LoggedInOnNewDevice;
-use Igne\Auth\Events\TwoFactorAuthenticationReset;
 use Igne\Auth\Http\Middleware\AcceptJson;
-use Igne\Auth\Http\Middleware\ConcealPasswordResetOutcome;
-use Igne\Auth\Http\Middleware\EnsureIdentityConfirmed;
-use Igne\Auth\Http\Middleware\EnsurePasswordAuthenticatable;
-use Igne\Auth\Http\Requests\LoginRequest;
-use Igne\Auth\Http\Requests\TwoFactorLoginRequest;
-use Igne\Auth\Http\Responses\LoginResponse;
-use Igne\Auth\Http\Responses\LogoutResponse;
-use Igne\Auth\Http\Responses\RecordIdentityConfirmation;
-use Igne\Auth\Http\Responses\TwoFactorLoginResponse;
-use Igne\Auth\Lockout\KnownDevices;
+use Igne\Auth\Http\RateLimiters;
+use Igne\Auth\IdentityConfirmation\ConfirmIdentity;
+use Igne\Auth\IdentityConfirmation\Http\Middleware\EnsureIdentityConfirmed;
+use Igne\Auth\IdentityConfirmation\Http\Responses\RecordIdentityConfirmation;
+use Igne\Auth\KnownDevices\Events\LoggedInOnNewDevice;
+use Igne\Auth\KnownDevices\KnownDevices;
+use Igne\Auth\KnownDevices\Listeners\RememberLoginDevice;
+use Igne\Auth\Lockout\Events\AuthenticationMethodLockedOut;
 use Igne\Auth\Lockout\Listeners\RecordTwoFactorFailure;
-use Igne\Auth\Lockout\Listeners\RememberLoginDevice;
 use Igne\Auth\Lockout\Listeners\ResetPasswordLockout;
 use Igne\Auth\Lockout\Listeners\ResetTwoFactorLockout;
 use Igne\Auth\Lockout\Listeners\SendLockoutNotification;
 use Igne\Auth\Lockout\LockoutSettings;
-use Igne\Auth\MagicLinks\Http\Responses\MagicLinkRequestedResponse;
+use Igne\Auth\Login\AuthenticateCredentials;
+use Igne\Auth\Login\Http\Requests\LoginRequest;
+use Igne\Auth\Login\Http\Responses\LoginResponse;
+use Igne\Auth\Login\Http\Responses\LogoutResponse;
 use Igne\Auth\NewDeviceNotification\Listeners\SendNewDeviceNotification;
-use Igne\Auth\Nova\NovaIntegration;
 use Igne\Auth\OpenApi\Scramble\ScrambleIntegration;
-use Igne\Auth\Registration\Http\Responses\RegistrationRequestedResponse;
+use Igne\Auth\Passwords\Actions\ResetPassword;
+use Igne\Auth\Passwords\Actions\UpdatePassword;
+use Igne\Auth\Passwords\Http\Middleware\ConcealPasswordResetOutcome;
+use Igne\Auth\Passwords\Http\Middleware\EnsurePasswordAuthenticatable;
 use Igne\Auth\Sessions\HeaderSessionFactory;
 use Igne\Auth\Sessions\Http\Middleware\StartHeaderSession;
 use Igne\Auth\Sessions\Listeners\RevokeOtherSessionsAfterPasswordUpdate;
 use Igne\Auth\Sessions\Listeners\RevokeSessionsAfterPasswordReset;
+use Igne\Auth\Suspension\Models\AccountSuspension;
+use Igne\Auth\Tokens\AccessTokenIdleTimeout;
 use Igne\Auth\Tokens\Contracts\IssuesAccessTokens;
 use Igne\Auth\TwoFactor\Console\ResetTwoFactorAuthenticationCommand;
 use Igne\Auth\TwoFactor\DeviceTrust;
 use Igne\Auth\TwoFactor\DeviceTrustLifetime;
+use Igne\Auth\TwoFactor\Events\TwoFactorAuthenticationReset;
 use Igne\Auth\TwoFactor\GenerateRecoveryCode;
 use Igne\Auth\TwoFactor\Http\Middleware\EnsureTwoFactorAuthenticated;
 use Igne\Auth\TwoFactor\Http\Middleware\PrepareTwoFactorStepUp;
+use Igne\Auth\TwoFactor\Http\Requests\TwoFactorLoginRequest;
+use Igne\Auth\TwoFactor\Http\Responses\TwoFactorLoginResponse;
 use Igne\Auth\TwoFactor\Listeners\IssueDeviceTrust;
 use Igne\Auth\TwoFactor\Listeners\RememberRecoveryCodeUse;
 use Igne\Auth\TwoFactor\Listeners\RevokeDeviceTrust;
@@ -65,10 +63,8 @@ use Igne\Auth\TwoFactor\Listeners\SendTwoFactorAuthenticationResetNotification;
 use Igne\Auth\TwoFactor\Models\TrustedDevice;
 use Igne\Auth\TwoFactor\RedirectIfTwoFactorAuthenticatable;
 use Igne\Auth\TwoFactor\TwoFactorEnforcement;
-use Illuminate\Auth\Events\Lockout;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\PasswordReset;
-use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Config\Repository;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Container\Container;
@@ -79,19 +75,16 @@ use Illuminate\Contracts\Foundation\CachesRoutes;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Foundation\Application as FoundationApplication;
 use Illuminate\Foundation\Http\Events\RequestHandled;
-use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Events\RouteMatched;
 use Illuminate\Routing\Router;
 use Illuminate\Session\Middleware\StartSession;
-use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
-use Illuminate\Support\Str;
+use Illuminate\Translation\Translator;
 use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
 use Laravel\Fortify\Contracts\LogoutResponse as LogoutResponseContract;
 use Laravel\Fortify\Contracts\PasswordConfirmedResponse;
@@ -107,7 +100,6 @@ use Laravel\Fortify\Events\ValidTwoFactorAuthenticationCodeProvided;
 use Laravel\Fortify\Fortify;
 use Laravel\Fortify\Http\Requests\LoginRequest as FortifyLoginRequest;
 use Laravel\Fortify\Http\Requests\TwoFactorLoginRequest as FortifyTwoFactorLoginRequest;
-use Laravel\Nova\NovaCoreServiceProvider;
 use Laravel\Sanctum\PersonalAccessToken;
 use Laravel\Sanctum\Sanctum;
 use LogicException;
@@ -150,13 +142,15 @@ final class AuthenticationServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configurePublishing();
-        $this->loadTranslationsFrom(self::path('lang'), 'authentication');
+        $this->configureTranslations();
 
         $this->configureContexts();
         $this->configureFortify();
         $this->configureTokens();
         $this->configureTwoFactor();
+        $this->configureGates();
         $this->configureLockout();
+        $this->configureKnownDevices();
         $this->configureSessions();
         $this->configureEmailChange();
         $this->configureAudit();
@@ -165,7 +159,6 @@ final class AuthenticationServiceProvider extends ServiceProvider
         $this->configureRoutes();
         $this->configureCommands();
         $this->configureSchedule();
-        $this->configureNova();
         $this->configureOpenApi();
     }
 
@@ -189,10 +182,32 @@ final class AuthenticationServiceProvider extends ServiceProvider
     }
 
     /**
-     * Switch Fortify, Sanctum and the session to the context of every matched
-     * route, put the config back after the request, and check the contexts
-     * and the bindings their features need once every provider (Nova's
-     * integration included) booted.
+     * Laravel's "auth" group gets the package's lines only for the locales
+     * the app doesn't translate that group for itself.
+     */
+    private function configureTranslations(): void
+    {
+        $this->loadTranslationsFrom(self::path('lang'), 'authentication');
+
+        $this->callAfterResolving('translator', function (Translator $translator): void {
+            foreach (glob(self::path('lang/*/auth.php')) ?: [] as $file) {
+                $locale = basename(dirname($file));
+
+                if (file_exists($this->app->langPath("{$locale}/auth.php"))) {
+                    continue;
+                }
+
+                /** @var array<string, string> $lines */
+                $lines = require $file;
+                $translator->load('*', 'auth', $locale);
+                $translator->addLines(Arr::prependKeysWith($lines, 'auth.'), $locale);
+            }
+        });
+    }
+
+    /**
+     * The contexts are checked once every provider booted, so integrations
+     * can add theirs first.
      */
     private function configureContexts(): void
     {
@@ -207,7 +222,6 @@ final class AuthenticationServiceProvider extends ServiceProvider
     }
 
     /**
-     * Point Fortify at the package's credential check, actions and responses.
      * Apps override the actions with the same Fortify calls in their own
      * providers, which boot after this one.
      */
@@ -232,35 +246,15 @@ final class AuthenticationServiceProvider extends ServiceProvider
         $this->app->scoped(LogoutResponseContract::class, LogoutResponse::class);
         $this->app->scoped(TwoFactorLoginResponseContract::class, TwoFactorLoginResponse::class);
 
-        // Also when the app or Nova binds its own confirmation response.
+        // Also wraps a confirmation response the app or an integration binds.
         $this->app->extend(PasswordConfirmedResponse::class, static fn (Responsable $response): RecordIdentityConfirmation => new RecordIdentityConfirmation($response));
     }
 
-    /**
-     * Reject Sanctum tokens that were not used for longer than
-     * "authentication.expiration.access_token.idle_minutes".
-     */
     private function configureTokens(): void
     {
-        Sanctum::authenticateAccessTokensUsing(static function (PersonalAccessToken $token, bool $isValid): bool {
-            if (! $isValid || config('authentication.expiration.access_token.idle_minutes') === null) {
-                return $isValid;
-            }
-
-            $idleMinutes = config()->integer('authentication.expiration.access_token.idle_minutes');
-            $lastActivity = $token->last_used_at ?? $token->created_at;
-
-            return $lastActivity !== null && $lastActivity->greaterThan(Date::now()->subMinutes($idleMinutes));
-        });
+        Sanctum::authenticateAccessTokensUsing(static fn (PersonalAccessToken $token, bool $isValid): bool => $isValid && ! AccessTokenIdleTimeout::isIdle($token->last_used_at, $token->created_at));
     }
 
-    /**
-     * Validate the lockout settings, count wrong two-factor codes towards the
-     * lockout, start the password lockout over after a password reset, tell
-     * users when a method locks for their account, remember the devices they
-     * log in on, and tell them about a login on a new device where the
-     * context asks for it.
-     */
     private function configureLockout(): void
     {
         LockoutSettings::fromConfig($this->app->make('config'));
@@ -270,24 +264,31 @@ final class AuthenticationServiceProvider extends ServiceProvider
         $events->listen(TwoFactorAuthenticationFailed::class, RecordTwoFactorFailure::class);
         $events->listen(ValidTwoFactorAuthenticationCodeProvided::class, ResetTwoFactorLockout::class);
         $events->listen(PasswordReset::class, ResetPasswordLockout::class);
+    }
+
+    private function configureKnownDevices(): void
+    {
+        $events = $this->app->make(Dispatcher::class);
         $events->listen(Login::class, RememberLoginDevice::class);
         $events->listen(LoggedInOnNewDevice::class, SendNewDeviceNotification::class);
     }
 
-    /**
-     * Validate the device trust settings, hook the device trust into Fortify's
-     * and the package's events, and exempt the package's own routes from the
-     * checks they serve.
-     */
     private function configureTwoFactor(): void
+    {
+        $events = $this->app->make(Dispatcher::class);
+        $events->listen(TwoFactorAuthenticationReset::class, SendTwoFactorAuthenticationResetNotification::class);
+
+        $this->configureDeviceTrust($events);
+        $this->configureTwoFactorEnforcement();
+    }
+
+    private function configureDeviceTrust(Dispatcher $events): void
     {
         DeviceTrustLifetime::fromConfig($this->app->make('config'));
 
-        $events = $this->app->make(Dispatcher::class);
         $events->listen([ValidTwoFactorAuthenticationCodeProvided::class, TwoFactorAuthenticationConfirmed::class], IssueDeviceTrust::class);
         $events->listen(RecoveryCodeReplaced::class, RememberRecoveryCodeUse::class);
         $events->listen([TwoFactorAuthenticationDisabled::class, PasswordUpdatedViaController::class], RevokeDeviceTrust::class);
-        $events->listen(TwoFactorAuthenticationReset::class, SendTwoFactorAuthenticationResetNotification::class);
 
         // Trust that is bound to an access token ends with the token. The app
         // may swap Sanctum's token model while it boots.
@@ -302,20 +303,14 @@ final class AuthenticationServiceProvider extends ServiceProvider
                 Container::getInstance()->make(DeviceTrust::class)->forgetAccessToken((string) $tokenId);
             });
         });
+    }
 
-        // Apps allow resetting the two-factor authentication of others by
-        // defining this gate themselves.
-        if (! Gate::has('resetTwoFactorAuthentication')) {
-            Gate::define('resetTwoFactorAuthentication', static fn (mixed $user, mixed $target = null): bool => false);
-        }
-
-        // The same for suspending accounts and logging users out everywhere.
-        foreach (['suspendAccount', 'logOutEverywhere'] as $ability) {
-            if (! Gate::has($ability)) {
-                Gate::define($ability, static fn (mixed $user, mixed $target = null): bool => false);
-            }
-        }
-
+    /**
+     * The routes that log in and set two-factor authentication up are exempt,
+     * so enforcement can't lock users out of them.
+     */
+    private function configureTwoFactorEnforcement(): void
+    {
         $enforcement = $this->app->make(TwoFactorEnforcement::class);
 
         foreach ($this->app->make(Contexts::class)->configured() as $context) {
@@ -333,9 +328,17 @@ final class AuthenticationServiceProvider extends ServiceProvider
     }
 
     /**
-     * Log a user out everywhere after a password reset, and elsewhere after a
-     * password change.
+     * The admin gates deny everyone until the app defines them.
      */
+    private function configureGates(): void
+    {
+        foreach (['resetTwoFactorAuthentication', 'suspendAccount', 'logOutEverywhere'] as $ability) {
+            if (! Gate::has($ability)) {
+                Gate::define($ability, static fn (mixed $user, mixed $target = null): bool => false);
+            }
+        }
+    }
+
     private function configureSessions(): void
     {
         $events = $this->app->make(Dispatcher::class);
@@ -344,8 +347,8 @@ final class AuthenticationServiceProvider extends ServiceProvider
     }
 
     /**
-     * Note a change of two-factor authentication on the user's open "this
-     * wasn't me" links, so using one resets it.
+     * So using an open "this wasn't me" link also resets two-factor
+     * authentication.
      */
     private function configureEmailChange(): void
     {
@@ -358,20 +361,14 @@ final class AuthenticationServiceProvider extends ServiceProvider
     }
 
     /**
-     * Write the security events to the audit log. The subscriber listens
-     * after the package's own listeners, so it sees the factors they record.
+     * The subscriber listens after the package's own listeners, so it sees
+     * the factors they record.
      */
     private function configureAudit(): void
     {
         $this->app->make(Dispatcher::class)->subscribe(AuditEventSubscriber::class);
     }
 
-    /**
-     * Register the middleware aliases. The header session runs right after
-     * where a cookie session would start, before authentication and
-     * throttling; the two-factor enforcement runs in the "web" and "api"
-     * groups, right after authentication.
-     */
     private function configureMiddleware(): void
     {
         $router = $this->app->make(Router::class);
@@ -397,162 +394,7 @@ final class AuthenticationServiceProvider extends ServiceProvider
 
     private function configureRateLimiting(): void
     {
-        // The login route's own limits, whatever Fortify's "limiters.login"
-        // says: with Fortify's published config, Fortify leaves the login
-        // throttle to a route middleware that the package's routes would not
-        // have otherwise. "per_email" caps the guesses at one account from
-        // any number of IP addresses; a device the account logged in on
-        // before skips it, so it can't lock the owner out. The keys hash the
-        // email address, so they never hold personal data.
-        RateLimiter::for('authentication.login', static function (Request $request): array {
-            $username = $request->input(Fortify::username());
-            $emailKey = hash('sha256', is_string($username) ? Str::lower(trim($username)) : '');
-            $lockoutResponse = static function (Request $request, array $headers): never {
-                event(new Lockout($request));
-
-                throw new ThrottleRequestsException('Too Many Attempts.', null, $headers);
-            };
-
-            $limits = [self::limit('login.per_email_and_ip')->by(self::contextThrottleKey().$emailKey.'|'.$request->ip())->response($lockoutResponse)];
-
-            if (! self::comesFromKnownDevice($request, $username)) {
-                $limits[] = self::limit('login.per_email')->by(self::contextThrottleKey().'email:'.$emailKey)->response($lockoutResponse);
-            }
-
-            return $limits;
-        });
-
-        RateLimiter::for('authentication.password-confirmation', static fn (Request $request): Limit => self::limit('password_confirmation.per_user')->by(self::userThrottleKey($request)));
-
-        RateLimiter::for('authentication.password-update', static fn (Request $request): Limit => self::limit('password_update.per_user')->by(self::userThrottleKey($request)));
-
-        RateLimiter::for('authentication-password-reset', static function (Request $request): array {
-            $email = $request->input(Fortify::email());
-
-            return [
-                self::limit('password_reset.per_ip')->by(self::contextThrottleKey().'ip:'.$request->ip()),
-                self::limit('password_reset.per_email')->by(self::contextThrottleKey().'email:'.(is_string($email) ? Str::lower($email) : '')),
-            ];
-        });
-
-        // A throttled magic link request gets the same answer as any other,
-        // so the limit doesn't reveal that the address was used before.
-        RateLimiter::for('authentication-magic-link', static function (Request $request): array {
-            $username = $request->input(Fortify::username());
-            $concealedResponse = static fn (Request $request): Response => (new MagicLinkRequestedResponse)->toResponse($request);
-
-            return [
-                self::limit('magic_link.requests_per_ip')->by(self::contextThrottleKey().'ip:'.$request->ip())->response($concealedResponse),
-                self::limit('magic_link.requests_per_email')
-                    ->by(self::contextThrottleKey().'email:'.(is_string($username) ? Str::lower(trim($username)) : ''))
-                    ->response($concealedResponse),
-            ];
-        });
-
-        // A throttled sign-up or verification resend gets the same answer as
-        // any other, so the limit doesn't reveal that the address was used.
-        RateLimiter::for('authentication-registration', static function (Request $request): array {
-            $username = $request->input(Fortify::username());
-            $concealedResponse = static fn (Request $request): Response => (new RegistrationRequestedResponse)->toResponse($request);
-
-            return [
-                self::limit('registration.per_ip')->by(self::contextThrottleKey().'ip:'.$request->ip())->response($concealedResponse),
-                self::limit('registration.per_email')
-                    ->by(self::contextThrottleKey().'email:'.(is_string($username) ? Str::lower(trim($username)) : ''))
-                    ->response($concealedResponse),
-            ];
-        });
-
-        RateLimiter::for('authentication-email-verification', static function (Request $request): array {
-            $username = $request->input(Fortify::username());
-            $concealedResponse = static fn (Request $request): Response => (new EmailVerificationSentResponse)->toResponse($request);
-
-            return [
-                self::limit('email_verification.resends_per_ip')->by(self::contextThrottleKey().'ip:'.$request->ip())->response($concealedResponse),
-                self::limit('email_verification.resends_per_email')
-                    ->by(self::contextThrottleKey().'email:'.(is_string($username) ? Str::lower(trim($username)) : ''))
-                    ->response($concealedResponse),
-            ];
-        });
-
-        RateLimiter::for('authentication-email-change', static fn (Request $request): Limit => self::limit('email_change.requests_per_user')->by(self::userThrottleKey($request)));
-
-        RateLimiter::for('authentication-email-change-link', static fn (Request $request): Limit => self::limit('email_change.links_per_ip')->by(self::contextThrottleKey().'ip:'.$request->ip()));
-
-        // Per pending challenge (the challenged user), or per IP address
-        // without one.
-        RateLimiter::for('authentication-two-factor', static function (Request $request): Limit {
-            $challengedUserId = $request->hasSession() ? $request->session()->get('login.id') : null;
-
-            return self::limit('two_factor.per_challenge')->by(self::contextThrottleKey().(is_scalar($challengedUserId) ? 'user:'.$challengedUserId : 'ip:'.$request->ip()));
-        });
-
-        RateLimiter::for('authentication-confirmation-code', static function (Request $request): array {
-            return [
-                self::limit('confirmation_code.requests_per_ip')->by(self::contextThrottleKey().'ip:'.$request->ip()),
-                self::limit('confirmation_code.requests_per_user')->by(self::userThrottleKey($request)),
-            ];
-        });
-    }
-
-    /**
-     * Determine whether a login comes from a device the account logged in on
-     * with its password before. The user is only looked up when the request
-     * carries a device token.
-     */
-    private static function comesFromKnownDevice(Request $request, mixed $username): bool
-    {
-        $container = Container::getInstance();
-        $knownDevices = $container->make(KnownDevices::class);
-
-        if (! is_string($username) || ! $knownDevices->hasDeviceToken($request)) {
-            return false;
-        }
-
-        $user = $container->make(UserProviderResolver::class)->findByUsername($username);
-
-        return $user !== null && $knownDevices->isKnown($request, $user);
-    }
-
-    /**
-     * Key a limit by the authenticated user (their model and identifier), or
-     * by the IP address without one.
-     */
-    private static function userThrottleKey(Request $request): string
-    {
-        $user = $request->user();
-        $userId = $user?->getAuthIdentifier();
-
-        if ($user === null || ! is_scalar($userId)) {
-            return self::contextThrottleKey().'ip:'.$request->ip();
-        }
-
-        return self::contextThrottleKey().'user:'.self::morphClassOf($user).':'.$userId;
-    }
-
-    private static function morphClassOf(object $user): string
-    {
-        return $user instanceof Model ? $user->getMorphClass() : $user::class;
-    }
-
-    /**
-     * Start a limit's key with the current context, so the contexts count
-     * apart.
-     */
-    private static function contextThrottleKey(): string
-    {
-        return Container::getInstance()->make(Contexts::class)->current()->name.'|';
-    }
-
-    /**
-     * Get a limit from "authentication.rate_limiting.{feature}.{dimension}".
-     */
-    private static function limit(string $key): Limit
-    {
-        return Limit::perSecond(
-            config()->integer("authentication.rate_limiting.{$key}.max"),
-            config()->integer("authentication.rate_limiting.{$key}.per_seconds"),
-        );
+        RateLimiters::register();
     }
 
     private function configureRoutes(): void
@@ -595,27 +437,11 @@ final class AuthenticationServiceProvider extends ServiceProvider
                 config()->string('authentication.email_tokens.model', EmailToken::class),
                 ...array_map(static fn (Context $context): string => $context->stringOption(Feature::TwoFactor, 'model', TrustedDevice::class), $contexts),
                 config()->string('authentication.audit.model', AuditLog::class),
+                AccountSuspension::class,
             ]))])->daily();
         });
     }
 
-    /**
-     * Let Nova's own screens handle two-factor authentication, when the app
-     * runs Nova.
-     */
-    private function configureNova(): void
-    {
-        if (! class_exists(NovaCoreServiceProvider::class) || ! $this->app instanceof FoundationApplication || ! $this->app->providerIsLoaded(NovaCoreServiceProvider::class)) {
-            return;
-        }
-
-        $this->app->make(NovaIntegration::class)->boot();
-    }
-
-    /**
-     * Document the package routes in the app's Scramble spec, when the app
-     * uses Scramble.
-     */
     private function configureOpenApi(): void
     {
         if (! class_exists(Scramble::class)) {

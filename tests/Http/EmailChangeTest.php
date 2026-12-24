@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-use Igne\Auth\Authentication\Notifications\ResetPasswordNotification;
 use Igne\Auth\EmailChange\Actions\RequestEmailChange;
+use Igne\Auth\EmailChange\Events\EmailChangeCancelled;
+use Igne\Auth\EmailChange\Events\EmailChanged;
+use Igne\Auth\EmailChange\Events\EmailChangeRequested;
+use Igne\Auth\EmailChange\Events\EmailChangeReverted;
 use Igne\Auth\EmailChange\Notifications\ConfirmEmailChangeNotification;
 use Igne\Auth\EmailChange\Notifications\EmailChangeRequestedNotification;
 use Igne\Auth\EmailTokens\EmailTokenPurpose;
 use Igne\Auth\EmailTokens\Models\EmailToken;
-use Igne\Auth\Events\EmailChangeCancelled;
-use Igne\Auth\Events\EmailChanged;
-use Igne\Auth\Events\EmailChangeRequested;
-use Igne\Auth\Events\EmailChangeReverted;
+use Igne\Auth\Passwords\Notifications\ResetPasswordNotification;
 use Igne\Auth\Tests\Fixtures\User;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Event;

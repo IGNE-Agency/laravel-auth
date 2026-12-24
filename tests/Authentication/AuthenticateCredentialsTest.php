@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Igne\Auth\Authentication\AuthenticateCredentials;
 use Igne\Auth\Authentication\AuthenticationMethod;
 use Igne\Auth\EmailTokens\Models\EmailToken;
+use Igne\Auth\Login\AuthenticateCredentials;
 use Igne\Auth\Tests\Fixtures\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;

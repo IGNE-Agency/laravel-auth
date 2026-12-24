@@ -12,8 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The user must set up or pass two-factor authentication before the request
- * can continue. The responder registered for the request renders it; by
- * default that is a JSON 403 {message, code}.
+ * can continue. The responder registered for the request renders it.
  */
 abstract class MissingTwoFactorAuthenticationException extends AuthenticationException
 {

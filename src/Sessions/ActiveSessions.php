@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace Igne\Auth\Sessions;
 
 use Igne\Auth\Authentication\UserProviderResolver;
-use Igne\Auth\Events\SessionRevoked;
 use Igne\Auth\Http\Channel;
 use Igne\Auth\Http\DeviceName;
-use Igne\Auth\Http\Exceptions\CurrentSessionException;
+use Igne\Auth\Sessions\Events\SessionRevoked;
+use Igne\Auth\Sessions\Exceptions\CurrentSessionException;
 use Igne\Auth\Tokens\AccessToken;
+use Igne\Auth\Tokens\AccessTokenIdleTimeout;
 use Igne\Auth\Tokens\Contracts\IssuesAccessTokens;
 use Illuminate\Config\Repository;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -24,12 +25,7 @@ use LogicException;
 use stdClass;
 
 /**
- * The places a user is logged in, and ending them: web sessions from the
- * session table (only with the "database" session driver), plus access
- * tokens from the token issuer.
- *
- * Revoking a web session also cycles the user's remember token, so a browser
- * that ticked "remember me" can't log back in with its cookie.
+ * The web sessions and access tokens a user is logged in with.
  */
 final class ActiveSessions
 {
@@ -45,17 +41,13 @@ final class ActiveSessions
         private readonly Dispatcher $events,
     ) {}
 
-    /**
-     * Get the hash that identifies a web session: the SHA-256 of its id.
-     */
     public static function hashSessionId(string $sessionId): string
     {
         return hash('sha256', $sessionId);
     }
 
     /**
-     * Get the hash of the cookie session the request runs in, if any. A
-     * token-mode request's header session is not a web session.
+     * A token-mode request's header session is not a web session.
      */
     public static function currentSessionHash(Request $request): ?string
     {
@@ -67,9 +59,6 @@ final class ActiveSessions
     }
 
     /**
-     * List the user's active web sessions and access tokens: the one the
-     * request comes from first, then the most recently active.
-     *
      * @return Collection<int, ActiveSession>
      */
     public function of(Request $request, Authenticatable $user): Collection
@@ -77,30 +66,8 @@ final class ActiveSessions
         $currentSessionHash = self::currentSessionHash($request);
         $currentTokenId = $this->tokens->currentTokenId($user);
 
-        $webSessions = $this->webSessions($user)->map(static function (stdClass $row) use ($currentSessionHash): ActiveSession {
-            $hash = self::hashSessionId(self::sessionIdOf($row));
-            $ipAddress = data_get($row, 'ip_address');
-            $userAgent = data_get($row, 'user_agent');
-            $lastActivity = data_get($row, 'last_activity');
-
-            return new ActiveSession(
-                id: self::SESSION_PREFIX.$hash,
-                type: Channel::Session,
-                name: DeviceName::fromUserAgent(is_string($userAgent) ? $userAgent : null),
-                ipAddress: is_string($ipAddress) ? $ipAddress : null,
-                lastActiveAt: is_numeric($lastActivity) ? Date::createFromTimestamp($lastActivity) : null,
-                isCurrent: $hash === $currentSessionHash,
-            );
-        });
-
-        $tokens = $this->activeTokens($user)->map(static fn (AccessToken $token): ActiveSession => new ActiveSession(
-            id: self::TOKEN_PREFIX.$token->id,
-            type: Channel::Token,
-            name: $token->name,
-            ipAddress: null,
-            lastActiveAt: $token->lastUsedAt ?? $token->createdAt,
-            isCurrent: $token->id === $currentTokenId,
-        ));
+        $webSessions = $this->webSessions($user)->map(static fn (stdClass $row): ActiveSession => self::fromSessionRow($row, $currentSessionHash));
+        $tokens = $this->activeTokens($user)->map(static fn (AccessToken $token): ActiveSession => self::fromAccessToken($token, $currentTokenId));
 
         return $webSessions->toBase()
             ->concat($tokens)
@@ -111,10 +78,36 @@ final class ActiveSessions
             ->values();
     }
 
+    private static function fromSessionRow(stdClass $row, ?string $currentSessionHash): ActiveSession
+    {
+        $hash = self::hashSessionId(self::sessionIdOf($row));
+        $ipAddress = data_get($row, 'ip_address');
+        $userAgent = data_get($row, 'user_agent');
+        $lastActivity = data_get($row, 'last_activity');
+
+        return new ActiveSession(
+            id: self::SESSION_PREFIX.$hash,
+            type: Channel::Session,
+            name: DeviceName::fromUserAgent(is_string($userAgent) ? $userAgent : null),
+            ipAddress: is_string($ipAddress) ? $ipAddress : null,
+            lastActiveAt: is_numeric($lastActivity) ? Date::createFromTimestamp($lastActivity) : null,
+            isCurrent: $hash === $currentSessionHash,
+        );
+    }
+
+    private static function fromAccessToken(AccessToken $token, ?string $currentTokenId): ActiveSession
+    {
+        return new ActiveSession(
+            id: self::TOKEN_PREFIX.$token->id,
+            type: Channel::Token,
+            name: $token->name,
+            ipAddress: null,
+            lastActiveAt: $token->lastUsedAt ?? $token->createdAt,
+            isCurrent: $token->id === $currentTokenId,
+        );
+    }
+
     /**
-     * Revoke one web session or access token of the user, by the id the list
-     * gives it.
-     *
      * @return bool whether the user had it
      *
      * @throws CurrentSessionException when it is the one the request comes from
@@ -132,10 +125,6 @@ final class ActiveSessions
         return false;
     }
 
-    /**
-     * Revoke every web session and access token of the user, except the one
-     * the request comes from.
-     */
     public function revokeOthers(Request $request, Authenticatable $user, string $reason = 'revoked'): void
     {
         $currentSessionHash = self::currentSessionHash($request);
@@ -153,10 +142,6 @@ final class ActiveSessions
         $this->cycleRememberToken($user);
     }
 
-    /**
-     * Revoke every web session and access token of the user, the one the
-     * request comes from too, so the user is logged out everywhere.
-     */
     public function revokeAll(Authenticatable $user, string $reason): void
     {
         if ($this->config->get('session.driver') === 'database') {
@@ -215,8 +200,8 @@ final class ActiveSessions
     }
 
     /**
-     * Get the user's web sessions that have not expired. Only the "database"
-     * session driver stores them where they can be listed.
+     * Only the "database" session driver stores sessions where they can be
+     * listed.
      *
      * @return Collection<int, stdClass>
      */
@@ -235,28 +220,18 @@ final class ActiveSessions
     }
 
     /**
-     * Get the user's access tokens that can still authenticate: not expired,
-     * and not idle for longer than "authentication.expiration.access_token.idle_minutes".
-     *
      * @return Collection<int, AccessToken>
      */
     private function activeTokens(Authenticatable $user): Collection
     {
-        $idleCutoff = $this->config->get('authentication.expiration.access_token.idle_minutes') === null
-            ? null
-            : Date::now()->subMinutes($this->config->integer('authentication.expiration.access_token.idle_minutes'));
-
-        return $this->tokens->list($user)->filter(static function (AccessToken $token) use ($idleCutoff): bool {
-            $lastActivity = $token->lastUsedAt ?? $token->createdAt;
-
-            return ($token->expiresAt === null || $token->expiresAt->isFuture())
-                && ($idleCutoff === null || ($lastActivity !== null && $lastActivity->greaterThan($idleCutoff)));
-        })->values();
+        return $this->tokens->list($user)
+            ->filter(static fn (AccessToken $token): bool => ($token->expiresAt === null || $token->expiresAt->isFuture())
+                && ! AccessTokenIdleTimeout::isIdle($token->lastUsedAt, $token->createdAt))
+            ->values();
     }
 
     /**
-     * Give the user a new remember token, so no "remember me" cookie logs a
-     * revoked browser back in. Users without one are left alone.
+     * So no "remember me" cookie logs a revoked browser back in.
      */
     private function cycleRememberToken(Authenticatable $user): void
     {
@@ -275,9 +250,6 @@ final class ActiveSessions
             ->table($this->config->string('session.table', 'sessions'));
     }
 
-    /**
-     * Get the id of a row of the session table.
-     */
     private static function sessionIdOf(stdClass $row): string
     {
         $sessionId = data_get($row, 'id');

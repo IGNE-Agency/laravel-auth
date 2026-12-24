@@ -12,18 +12,14 @@ use Illuminate\Session\Store;
 use Illuminate\Support\Arr;
 
 /**
- * Builds the session of a token-mode request. Its ID comes from a header
- * instead of a cookie:
- *
- * - after login, the bearer token (an HMAC of it, never the token itself);
- * - before login, the challenge header ("X-Auth-Challenge");
- * - otherwise, a fresh random ID.
+ * Builds the session of a token-mode request, whose ID comes from a header
+ * instead of a cookie. After login the ID is an HMAC of the bearer token,
+ * never the token itself.
  */
 final class HeaderSessionFactory
 {
     /**
-     * The name of every header session, which tells it apart from a cookie
-     * session.
+     * Tells a header session apart from a cookie session.
      */
     public const string SESSION_NAME = 'authentication_header_session';
 
@@ -33,7 +29,7 @@ final class HeaderSessionFactory
     ) {}
 
     /**
-     * Build the header session for the request. The session is not started.
+     * The session is not started.
      */
     public function forRequest(Request $request): Store
     {
@@ -52,43 +48,32 @@ final class HeaderSessionFactory
     }
 
     /**
-     * Build the header session of an access token, for a request that
-     * doesn't send it yet: the login that issued it. The session is not
-     * started.
+     * For the login that issued the token, which doesn't send it yet. The
+     * session is not started.
      */
     public function forToken(string $bearerToken): Store
     {
         return $this->make($this->idForToken($bearerToken), $this->minutes('minutes'));
     }
 
-    /**
-     * Determine whether the session is a header session.
-     */
     public static function isHeaderSession(Session $session): bool
     {
         return $session->getName() === self::SESSION_NAME;
     }
 
-    /**
-     * Get the session ID that belongs to a bearer token.
-     */
     public function idForToken(string $bearerToken): string
     {
         return substr(hash_hmac('sha256', $bearerToken, $this->config->string('app.key')), 0, 40);
     }
 
-    /**
-     * Get the name of the header that carries the ID of a challenge session.
-     */
     public function challengeHeader(): string
     {
         return $this->config->string('authentication.header_sessions.challenge_header', 'X-Auth-Challenge');
     }
 
     /**
-     * Store the session after the request. A session without data is not
-     * stored, and an ID the request moved away from is destroyed, so an
-     * incoming challenge ID can't be used twice.
+     * An ID the request moved away from is destroyed, so an incoming
+     * challenge ID can't be used twice.
      */
     public function persist(Store $session, string $incomingId): void
     {
@@ -104,8 +89,7 @@ final class HeaderSessionFactory
     }
 
     /**
-     * Build a session with the given ID. An invalid or missing ID gets a fresh
-     * random one.
+     * An invalid or missing ID gets a fresh random one.
      */
     private function make(?string $id, int $minutes): Store
     {

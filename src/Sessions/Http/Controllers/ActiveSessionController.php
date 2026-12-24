@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Igne\Auth\Sessions\Http\Controllers;
 
-use Igne\Auth\Http\Exceptions\CurrentSessionException;
 use Igne\Auth\Sessions\ActiveSessions;
+use Igne\Auth\Sessions\Exceptions\CurrentSessionException;
 use Igne\Auth\Sessions\Http\Resources\ActiveSessionResource;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\Request;
@@ -14,9 +14,8 @@ use Illuminate\Http\Response;
 use LogicException;
 
 /**
- * Lists and revokes the authenticated user's web sessions and access tokens.
- * The session or access token the request comes from stays: logging out ends
- * it.
+ * The session or access token the request comes from can't be revoked here:
+ * logging out ends it.
  */
 final class ActiveSessionController
 {

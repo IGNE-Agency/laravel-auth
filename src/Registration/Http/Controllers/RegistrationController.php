@@ -24,14 +24,10 @@ use Laravel\Fortify\Contracts\CreatesNewUsers;
 use LogicException;
 
 /**
- * Signs a user up with the app's CreatesNewUsers action. The answer is the
- * same 202 for every valid request, and the work takes a fixed minimum time,
- * so neither reveals whether the address already has an account.
- *
- * An address that has an account never reaches CreatesNewUsers; it gets a
- * mail that says so. A sign-up that loses a race on the unique email column
- * answers the same. A new user gets no session: they get a verification
- * link, which logs them in.
+ * Signs a user up with the app's CreatesNewUsers action. Every valid request
+ * gets the same answer, also one that loses a race on the unique email
+ * column, and the work takes a fixed minimum time, so neither reveals whether
+ * the address already has an account.
  */
 final class RegistrationController
 {
@@ -90,9 +86,6 @@ final class RegistrationController
     }
 
     /**
-     * Send the notification in the current context's
-     * "registration.account_exists_notification" option (null sends none).
-     *
      * @throws LogicException
      */
     private function sendAccountExistsNotification(Authenticatable $user): void

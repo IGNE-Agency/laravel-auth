@@ -286,9 +286,6 @@ final class AuthenticationOperations
         };
     }
 
-    /**
-     * A 200 response with a "data" list of the schema.
-     */
     private function list(string $description, Type $item): Response
     {
         return Response::make(200)
@@ -309,7 +306,7 @@ final class AuthenticationOperations
 
         return new OperationSchema(
             summary: 'Pass the two-factor challenge',
-            description: 'Send a code from the authenticator app ("code") or a recovery code ("recovery_code"). A challenge works once. A recovery code never trusts the device for longer ("remember_device"). After too many wrong codes in a row (codes and recovery codes together), the challenge answers 429 with Retry-After for every code until the lock ends.',
+            description: 'Send a code from the authenticator app ("code") or a recovery code ("recovery_code"). A challenge works once. A recovery code never trusts the device for longer ("remember_device"). After too many wrong codes in a row (codes and recovery codes together), the challenge answers 429 with Retry-After for every code until the lock ends. A login that waits for the challenge ends when the password changes (422, log in again) or the account is suspended (403 "account_suspended").',
             requestBody: $this->object([
                 'code' => new StringType,
                 'recovery_code' => new StringType,
@@ -334,6 +331,7 @@ final class AuthenticationOperations
                 ),
             ],
             validatesInput: true,
+            errorCodes: [ErrorCode::AccountSuspended],
             sessionDescription: 'After a login that answered "two_factor": true, send the session cookie. A logged-in user whose browser is not trusted (403 "two_factor_required") steps up with their session. "remember_device" trusts the browser for longer than the session, with the '.$this->deviceCookie().' cookie. After a login it sets the '.$this->knownDeviceCookie().' cookie.',
             tokenDescription: 'After a login that answered "two_factor": true, send the "challenge" in the '.$this->challengeHeader().' header. A logged-in user whose access token is not trusted (403 "two_factor_required") steps up with that token. "remember_device" trusts the device for longer than the access token, with the "device_token" of the answer.',
         );
@@ -379,9 +377,6 @@ final class AuthenticationOperations
         return 'the device token for the '.$this->knownDeviceHeader().' header, which keeps the password lockout and the per-email login limit from stopping this device, and its next logins from counting as ones on a new device. Replace the stored one with it.';
     }
 
-    /**
-     * The body of a login: the login route's and the verification link's.
-     */
     private function loginResponseBody(): ObjectType
     {
         return (new ObjectType)

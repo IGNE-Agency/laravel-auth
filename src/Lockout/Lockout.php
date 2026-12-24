@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Igne\Auth\Lockout;
 
 use Carbon\CarbonInterface;
-use Igne\Auth\Events\AuthenticationMethodLockedOut;
+use Igne\Auth\Lockout\Events\AuthenticationMethodLockedOut;
 use Illuminate\Config\Repository;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
@@ -16,16 +16,12 @@ use Illuminate\Support\Facades\Date;
 use LogicException;
 
 /**
- * Locks a method for an account after "authentication.lockout.max_failures"
- * failures in a row. The first lock lasts "authentication.lockout.minutes";
- * each further lock lasts twice as long as the one before. A success resets
- * the failures and the escalation, and so does time: the failures count for
- * "authentication.lockout.reset_after_minutes" after the first one, and the
- * escalation is kept that long after a lock ends.
+ * Locks a method for an account after too many failures in a row, longer
+ * with every further lock.
  *
  * Unlike a rate limit, the count is carried across codes and challenges, so
- * requesting a new code doesn't start over. The counters live in the cache
- * store "authentication.lockout.cache_store", which must outlive a deploy.
+ * requesting a new code doesn't start over. The counters' cache store must
+ * outlive a deploy.
  */
 final class Lockout
 {
@@ -35,9 +31,6 @@ final class Lockout
         private readonly Dispatcher $events,
     ) {}
 
-    /**
-     * Get when the method unlocks for the user, or null when it isn't locked.
-     */
     public function lockedUntil(Authenticatable $user, LockoutMethod $method): ?CarbonInterface
     {
         $until = $this->cache()->get($this->key($user, $method, 'until'));
@@ -49,10 +42,6 @@ final class Lockout
         return Date::createFromTimestamp($until);
     }
 
-    /**
-     * Count a failure. The failure that reaches the maximum locks the method,
-     * starts the count over and fires AuthenticationMethodLockedOut.
-     */
     public function recordFailure(Authenticatable $user, LockoutMethod $method): void
     {
         $cache = $this->cache();
@@ -84,9 +73,6 @@ final class Lockout
         $this->events->dispatch(new AuthenticationMethodLockedOut($user, $method, $lockedUntil));
     }
 
-    /**
-     * Start over after a success: forget the failures and the escalation.
-     */
     public function reset(Authenticatable $user, LockoutMethod $method): void
     {
         $cache = $this->cache();

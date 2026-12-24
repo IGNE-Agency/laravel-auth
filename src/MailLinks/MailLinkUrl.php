@@ -10,8 +10,7 @@ use LogicException;
 use SensitiveParameter;
 
 /**
- * Builds the link a mail of a feature offers, from the current context's
- * "mail_links.{feature}.url". The frontend page it opens
+ * Builds the link a mail of a feature offers. The frontend page it opens
  * finishes the flow with a POST; following the link never changes anything
  * by itself.
  */
@@ -20,10 +19,6 @@ final class MailLinkUrl
     public function __construct(private readonly Contexts $contexts) {}
 
     /**
-     * Get the link with the placeholders that the context's
-     * "mail_links.{feature}.placeholders" lists filled in, or
-     * null when the feature has no link URL.
-     *
      * @param  array<string, string>  $values  the values the feature offers, by placeholder name
      * @param  string  $urlKey  the key of the URL, for a feature with more than one link
      *

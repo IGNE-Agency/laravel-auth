@@ -8,7 +8,7 @@ use LogicException;
 
 /**
  * The audit log is append-only: its entries can't be changed or deleted
- * through the model. Old entries are pruned with "model:prune".
+ * through the model.
  */
 final class AuditLogIsImmutableException extends LogicException
 {

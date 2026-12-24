@@ -12,9 +12,7 @@ use Illuminate\Notifications\Notification;
 
 /**
  * The default mail that tells a user their account logged in on a new
- * device. Apps send their own by setting the "new_device_notification"
- * feature's "notification" option to a notification with the same
- * constructor.
+ * device.
  */
 class NewDeviceNotification extends Notification implements ShouldQueue
 {
@@ -36,11 +34,11 @@ class NewDeviceNotification extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject(__('authentication::messages.new_device_mail.subject'))
-            ->line(__('authentication::messages.new_device_mail.logged_in', [
+            ->subject(__('authentication::mails.new_device.subject'))
+            ->line(__('authentication::mails.new_device.logged_in', [
                 'device' => $this->deviceName,
                 'date' => $this->loggedInAt->toDayDateTimeString(),
             ]))
-            ->line(__('authentication::messages.new_device_mail.unexpected'));
+            ->line(__('authentication::mails.new_device.unexpected'));
     }
 }

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Igne\Auth\Events\TwoFactorAuthenticationReset;
 use Igne\Auth\Tests\Fixtures\User;
 use Igne\Auth\TwoFactor\Actions\ResetTwoFactorAuthentication;
+use Igne\Auth\TwoFactor\Events\TwoFactorAuthenticationReset;
 use Igne\Auth\TwoFactor\Models\TrustedDevice;
 use Igne\Auth\TwoFactor\Notifications\TwoFactorAuthenticationResetNotification;
 use Illuminate\Support\Facades\DB;

@@ -22,16 +22,16 @@ The words IGNE projects use for authentication and authorization, what this pack
 | Concept | Today | How |
 |---|---|---|
 | Identity and authenticators | Built | The authenticatable model declares its login methods with contracts: `PasswordAuthenticatable` for a password, `MagicLinkAuthenticatable` for emailed magic links. Both run through one credential check on `Fortify::authenticateUsing`. |
-| Two-factor authentication | Built | `TwoFactorAuthenticatable` gets Fortify's TOTP, asked again per device, with a configurable trust lifetime and automatic enforcement. |
+| Two-factor authentication | Built | `TwoFactorAuthenticatable` gets Fortify's TOTP, asked again per device, with automatic enforcement. |
 | Sessions and tokens | Built | SPA cookie sessions, access tokens with absolute and idle lifetimes, and header sessions that let token clients run Fortify's session-based flows. |
 | Devices and sessions self-service | Built | Users list and revoke their trusted devices, cookie sessions and access tokens. |
 | Audit Log | Built | An append-only `audit_logs` table, written from Laravel's, Fortify's and the package's events. |
-| OpenAPI | Built | Explicit schemas for every package route in the app's Scramble document. The package's own tests snapshot them and validate every response against them. |
+| OpenAPI | Built | Explicit schemas for every package route in the app's Scramble document; see [OpenAPI](openapi.md). |
 | Provider | Default only | The package reads the user model from the guard's provider. Every project starts with one provider: `User`. |
 | Space, Role, Permission | Later | Concepts only. |
 | Scope | Later | Concept only. Access tokens get every Sanctum ability (`*`), and nothing checks them. |
 | SSO and external identities | Later | Concept only. |
-| Passport as token issuer | Later | Concept only. The token issuer contract leaves room for it; see [Passport](clients.md#passport). |
+| Passport as token issuer | Later | Concept only. The token issuer contract leaves room for it; see [Access tokens](features/login.md#access-tokens). |
 
 When a feature needs a concept marked "later", use its name from this page instead of inventing a new one.
 
@@ -79,13 +79,13 @@ In a project on this package:
 3. **Route authorization:** the `can:` middleware or a Gate check.
 4. **Policy / handler:** a Laravel policy for the model.
 5. **Query scope:** an Eloquent scope on list queries.
-6. **Audit log:** the package records its own security events. See [Audit log](audit-log.md).
+6. **Audit log:** the package records its own security events. See [Audit log](features/audit-log.md).
 
 ## Package rules
 
 - **Declare login methods with the contracts** on the authenticatable model. Narrow them by overriding `canAuthenticateWithPassword()`, `canAuthenticateWithMagicLink()` or `requiresTwoFactorAuthentication()`, not with a column or an enum: a login method is a capability, not data.
 - **One login path.** Every login runs through `Fortify::authenticateUsing`. A second path would skip the throttle, the two-factor challenge and the audit log.
-- **Protected routes live in the `web` or `api` group**, so the two-factor enforcement applies. A route skips it only deliberately: through `TwoFactorEnforcement`, the `contexts.default.features.two_factor.except` and `contexts.default.features.two_factor.except_setup` config, or `->withoutMiddleware()`.
+- **Protected routes live in the `web` or `api` group**, so the two-factor enforcement applies. A route skips it only deliberately; see [Enforcement](features/two-factor-authentication.md#enforcement).
 - **Everything sent to users goes through notifications** that the config names, so every project can override them.
 - **Security-relevant actions are recorded** through the package's events and the audit log.
-- **Headless.** The package ships no views. Screens belong to the frontends; admin panels such as Nova are adapters.
+- **Headless.** The package ships no views. Screens belong to the frontends; admin panels are adapters.

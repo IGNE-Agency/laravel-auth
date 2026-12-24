@@ -29,9 +29,6 @@ final class RegisterRequest extends FormRequest
         ];
     }
 
-    /**
-     * Get the validated username.
-     */
     public function username(): string
     {
         return $this->string(Fortify::username())->toString();

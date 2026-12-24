@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use Igne\Auth\EmailTokens\Models\EmailToken;
-use Igne\Auth\Events\AccountSuspended;
-use Igne\Auth\Events\AccountSuspensionLifted;
 use Igne\Auth\Suspension\Actions\LiftSuspension;
 use Igne\Auth\Suspension\Actions\SuspendAccount;
+use Igne\Auth\Suspension\Events\AccountSuspended;
+use Igne\Auth\Suspension\Events\AccountSuspensionLifted;
 use Igne\Auth\Suspension\Models\AccountSuspension;
 use Igne\Auth\Tests\Fixtures\User;
 use Illuminate\Support\Facades\Event;
@@ -150,4 +150,26 @@ describe('logging in', function (): void {
 
         $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'password'])->assertOk();
     });
+});
+
+describe('pruning', function (): void {
+    it('prunes the suspensions that are over for longer than "prune_after_days"', function (?int $pruneAfterDays, array $kept): void {
+        config(['authentication.expiration.account_suspension.prune_after_days' => $pruneAfterDays]);
+        $user = User::factory()->create();
+        $suspensions = collect([
+            'in force' => AccountSuspension::factory()->for($user, 'authenticatable')->create(),
+            'ended recently' => AccountSuspension::factory()->for($user, 'authenticatable')->create(['ends_at' => now()->subDays(10)]),
+            'lifted recently' => AccountSuspension::factory()->for($user, 'authenticatable')->create(['lifted_at' => now()->subDays(10)]),
+            'ended long ago' => AccountSuspension::factory()->for($user, 'authenticatable')->create(['ends_at' => now()->subDays(400)]),
+            'lifted long ago' => AccountSuspension::factory()->for($user, 'authenticatable')->create(['lifted_at' => now()->subDays(400)]),
+        ]);
+
+        $this->artisan('model:prune', ['--model' => [AccountSuspension::class]])->assertSuccessful();
+
+        expect(AccountSuspension::query()->pluck('id')->sort()->values()->all())
+            ->toBe($suspensions->only($kept)->pluck('id')->sort()->values()->all());
+    })->with([
+        'after a year' => [365, ['in force', 'ended recently', 'lifted recently']],
+        'never, without a limit' => [null, ['in force', 'ended recently', 'lifted recently', 'ended long ago', 'lifted long ago']],
+    ]);
 });

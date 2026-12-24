@@ -9,12 +9,7 @@ use Illuminate\Config\Repository;
 
 /**
  * How long a device stays trusted after the user verified two-factor
- * authentication on it, from "authentication.expiration.trusted_device" and
- * the context's "two_factor.device_trust.extend_on_use" option.
- *
- * Without "remember_device", trust lasts the session ("session") or a number
- * of days; with it, "remembered_days". No device stays trusted for more than
- * "max_days" after its last verification.
+ * authentication on it.
  */
 final readonly class DeviceTrustLifetime
 {
@@ -29,8 +24,6 @@ final readonly class DeviceTrustLifetime
     ) {}
 
     /**
-     * Read and validate the lifetime from the config.
-     *
      * @param  bool  $extendOnUse  whether using a remembered device extends its expiry
      *
      * @throws InvalidConfigurationException
@@ -54,8 +47,7 @@ final readonly class DeviceTrustLifetime
     }
 
     /**
-     * Get the days a verification trusts the device for, or null when it
-     * trusts the session (or access token) only.
+     * Null when the verification trusts the session or access token only.
      */
     public function daysFor(bool $remember): ?int
     {

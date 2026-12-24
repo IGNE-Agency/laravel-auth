@@ -8,9 +8,6 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Fortify;
 
-/**
- * A request for a magic link, by the username Fortify logs in with.
- */
 final class RequestMagicLinkRequest extends FormRequest
 {
     public function authorize(): bool
@@ -28,9 +25,6 @@ final class RequestMagicLinkRequest extends FormRequest
         ];
     }
 
-    /**
-     * Get the validated username.
-     */
     public function username(): string
     {
         return $this->string(Fortify::username())->toString();

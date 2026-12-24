@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Igne\Auth\Tests\Fixtures;
 
 use Carbon\CarbonInterface;
-use Igne\Auth\Authentication\AuthenticatesWithPassword;
-use Igne\Auth\Authentication\Contracts\PasswordAuthenticatable;
 use Igne\Auth\EmailVerification\Contracts\VerifiesEmail;
 use Igne\Auth\EmailVerification\InteractsWithEmailVerification;
 use Igne\Auth\MagicLinks\AuthenticatesWithMagicLink;
 use Igne\Auth\MagicLinks\Contracts\MagicLinkAuthenticatable;
+use Igne\Auth\Passwords\AuthenticatesWithPassword;
+use Igne\Auth\Passwords\Contracts\PasswordAuthenticatable;
 use Igne\Auth\Suspension\Contracts\CanBeSuspended;
 use Igne\Auth\Suspension\InteractsWithSuspensions;
 use Igne\Auth\TwoFactor\Contracts\TwoFactorAuthenticatable;

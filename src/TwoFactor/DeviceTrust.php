@@ -7,12 +7,12 @@ namespace Igne\Auth\TwoFactor;
 use Carbon\CarbonInterface;
 use DateTimeInterface;
 use Igne\Auth\Contexts\Contexts;
-use Igne\Auth\Events\DeviceTrusted;
-use Igne\Auth\Events\DeviceTrustRevoked;
 use Igne\Auth\Feature;
 use Igne\Auth\Http\DeviceName;
 use Igne\Auth\Tokens\Contracts\IssuesAccessTokens;
 use Igne\Auth\TwoFactor\Contracts\TwoFactorAuthenticatable;
+use Igne\Auth\TwoFactor\Events\DeviceTrusted;
+use Igne\Auth\TwoFactor\Events\DeviceTrustRevoked;
 use Igne\Auth\TwoFactor\Models\TrustedDevice;
 use Illuminate\Config\Repository;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -27,34 +27,18 @@ use LogicException;
 /**
  * Decides which devices skip the two-factor challenge, and trusts a device
  * once the user verified two-factor authentication on it.
- *
- * Trust lives in one of three places:
- *
- * - session mode, trust for the session: a flag in the cookie session;
- * - token mode, trust for the access token: a trusted device row bound to the
- *   token, deleted with it;
- * - otherwise, a remembered device: a trusted device row whose device token
- *   ("{id}|{secret}", of which only the secret's SHA-256 is stored) the client
- *   sends back as the "two_factor_device" cookie or the "X-Two-Factor-Device"
- *   header. A token client's device row is also bound to its access token, so
- *   its requests don't need the header.
  */
 final class DeviceTrust
 {
-    /**
-     * The session key of the flags that trust a cookie session, by context.
-     */
     public const string SESSION_KEY = 'authentication.two_factor_trust';
 
     /**
-     * The request attribute that marks a request in which the user used a
-     * recovery code. Trust from a recovery code is never remembered.
+     * Trust from a recovery code is never remembered.
      */
     public const string RECOVERY_CODE_ATTRIBUTE = 'authentication.two_factor.recovery_code_used';
 
     /**
-     * How often, at most, using a device updates its "last_used_at" and
-     * extends its expiry.
+     * Throttles the write that records a device's use on every trusted request.
      */
     private const int USE_RECORDING_INTERVAL_SECONDS = 60;
 
@@ -66,10 +50,6 @@ final class DeviceTrust
         private readonly Contexts $contexts,
     ) {}
 
-    /**
-     * Determine whether the request comes from a session, access token or
-     * device the user verified two-factor authentication on.
-     */
     public function isTrusted(Request $request, TwoFactorAuthenticatable $user): bool
     {
         if ($this->sessionIsTrusted($request, $user)) {
@@ -88,8 +68,8 @@ final class DeviceTrust
     }
 
     /**
-     * Determine whether the request comes from a remembered device of the
-     * user, which skips the two-factor challenge at login.
+     * At login there is no trusted session or access token yet, so only a
+     * remembered device counts.
      */
     public function isTrustedForLogin(Request $request, TwoFactorAuthenticatable $user): bool
     {
@@ -104,12 +84,6 @@ final class DeviceTrust
         return true;
     }
 
-    /**
-     * Trust the cookie session of a session-mode request after the user
-     * verified two-factor authentication: with a flag in the session, or with
-     * a device row and its cookie when trust outlasts the session. Users
-     * without the TwoFactorAuthenticatable contract get no trust.
-     */
     public function trustSession(Request $request, Authenticatable $user, bool $remember = false, bool $recoveryCodeUsed = false): void
     {
         if (! $user instanceof TwoFactorAuthenticatable) {
@@ -137,12 +111,7 @@ final class DeviceTrust
     }
 
     /**
-     * Trust an access token of a token-mode request after the user verified
-     * two-factor authentication. When trust outlasts the token, the device
-     * gets a device token, which is returned. Users without the
-     * TwoFactorAuthenticatable contract get no trust.
-     *
-     * @return string|null the device token for the "X-Two-Factor-Device" header, if one was made
+     * @return string|null the device token, when trust outlasts the access token
      */
     public function trustAccessToken(
         Request $request,
@@ -174,9 +143,8 @@ final class DeviceTrust
     }
 
     /**
-     * Bind the remembered device the request comes from to a new access token,
-     * after a login that skipped the challenge on it. The token's requests are
-     * then trusted without the device header.
+     * So the new access token's requests are trusted without sending the
+     * device token.
      */
     public function bindRememberedDevice(Request $request, Authenticatable $user, string $accessTokenId): void
     {
@@ -188,8 +156,7 @@ final class DeviceTrust
     }
 
     /**
-     * Revoke the trusted devices of the user. With a request, the session,
-     * access token and device that request comes from stay trusted.
+     * With a request, the trust that request comes from is kept.
      */
     public function revokeAll(Authenticatable $user, string $reason, ?Request $keepCurrentOf = null): void
     {
@@ -204,9 +171,6 @@ final class DeviceTrust
         );
     }
 
-    /**
-     * Revoke one trusted device of the user.
-     */
     public function revoke(TwoFactorAuthenticatable $user, TrustedDevice $device, string $reason): void
     {
         $device->delete();
@@ -215,10 +179,6 @@ final class DeviceTrust
     }
 
     /**
-     * Get the ids of the user's trusted devices the request comes from: the
-     * remembered device whose device token it sends, and the trust bound to
-     * the access token it was authenticated with.
-     *
      * @return list<string>
      */
     public function currentDeviceIds(Request $request, TwoFactorAuthenticatable $user): array
@@ -229,11 +189,6 @@ final class DeviceTrust
         ])));
     }
 
-    /**
-     * Forget the trust that was bound to a deleted access token: delete the
-     * trust that only lasted as long as the token, and unbind remembered
-     * devices.
-     */
     public function forgetAccessToken(string $accessTokenId): void
     {
         $model = $this->model();
@@ -242,9 +197,6 @@ final class DeviceTrust
         $model::query()->where('access_token_id', $accessTokenId)->update(['access_token_id' => null]);
     }
 
-    /**
-     * Get the configured lifetime of the trust.
-     */
     public function lifetime(): DeviceTrustLifetime
     {
         return DeviceTrustLifetime::fromConfig(
@@ -253,10 +205,6 @@ final class DeviceTrust
         );
     }
 
-    /**
-     * Determine whether the cookie session carries a flag for the user's
-     * current two-factor enrollment, verified at most "max_days" ago.
-     */
     private function sessionIsTrusted(Request $request, TwoFactorAuthenticatable $user): bool
     {
         if (! $request->hasSession()) {
@@ -274,10 +222,6 @@ final class DeviceTrust
             && $trust['verified_at'] > Date::now()->subDays($this->lifetime()->maxDays)->getTimestamp();
     }
 
-    /**
-     * Get the active remembered device of the user whose device token the
-     * request sends, as a cookie or a header.
-     */
     private function rememberedDevice(Request $request, TwoFactorAuthenticatable $user): ?TrustedDevice
     {
         foreach ([$request->cookie($this->cookieName()), $request->header($this->headerName())] as $deviceToken) {
@@ -301,10 +245,6 @@ final class DeviceTrust
         return null;
     }
 
-    /**
-     * Get the active trust bound to the access token the request was
-     * authenticated with.
-     */
     private function deviceOfCurrentAccessToken(TwoFactorAuthenticatable $user): ?TrustedDevice
     {
         $accessTokenId = $this->tokens->currentTokenId($user);
@@ -319,10 +259,6 @@ final class DeviceTrust
             ->first(static fn (TrustedDevice $device): bool => $device->isActive());
     }
 
-    /**
-     * Record that the device was used, at most once a minute, and extend its
-     * expiry when "extend_on_use" is on, up to "max_days" after its verification.
-     */
     private function recordUse(TrustedDevice $device): void
     {
         if ($device->last_used_at !== null && $device->last_used_at->greaterThan(Date::now()->subSeconds(self::USE_RECORDING_INTERVAL_SECONDS))) {
@@ -345,9 +281,7 @@ final class DeviceTrust
     }
 
     /**
-     * Create a device row with a device token.
-     *
-     * @return string the device token: "{id}|{secret}"
+     * @return string the device token
      */
     private function createDevice(Request $request, TwoFactorAuthenticatable $user, bool $remember, int $days, ?string $accessTokenId = null): string
     {
@@ -375,9 +309,8 @@ final class DeviceTrust
     }
 
     /**
-     * Get a fingerprint of the user's current two-factor enrollment, so a
-     * session flag stops counting once two-factor authentication is reset and
-     * set up again.
+     * A session flag stops counting once two-factor authentication is reset
+     * and set up again.
      */
     private function enrollmentOf(TwoFactorAuthenticatable $user): string
     {
@@ -393,26 +326,19 @@ final class DeviceTrust
         return hash('sha256', $marker);
     }
 
-    /**
-     * Get the session key of the flag in the current context.
-     */
     private function sessionKey(): string
     {
         return self::SESSION_KEY.'.'.$this->contexts->current()->name;
     }
 
     /**
-     * Get the user's morph class, so a flag never trusts a user of another
-     * model with the same identifier.
+     * So a flag never trusts a user of another model with the same identifier.
      */
     private static function userType(TwoFactorAuthenticatable $user): string
     {
         return $user instanceof Model ? $user->getMorphClass() : $user::class;
     }
 
-    /**
-     * Get the user's identifier, as the string the session flag stores.
-     */
     private static function userId(TwoFactorAuthenticatable $user): string
     {
         $userId = $user->getAuthIdentifier();

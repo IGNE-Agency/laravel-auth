@@ -6,12 +6,12 @@ namespace Igne\Auth\EmailChange\Actions;
 
 use Igne\Auth\Authentication\UserProviderResolver;
 use Igne\Auth\Contexts\Contexts;
+use Igne\Auth\EmailChange\Events\EmailChangeRequested;
 use Igne\Auth\EmailChange\Notifications\ConfirmEmailChangeNotification;
 use Igne\Auth\EmailChange\Notifications\EmailChangeRequestedNotification;
 use Igne\Auth\EmailTokens\Actions\IssueEmailToken;
 use Igne\Auth\EmailTokens\Contracts\HasEmailTokens;
 use Igne\Auth\EmailTokens\EmailTokenPurpose;
-use Igne\Auth\Events\EmailChangeRequested;
 use Igne\Auth\Feature;
 use Igne\Auth\MailLinks\MailLinkUrl;
 use Illuminate\Config\Repository;
@@ -27,9 +27,8 @@ use Laravel\Fortify\Fortify;
 use LogicException;
 
 /**
- * Starts a change of a user's email address. The new address gets a link
- * that confirms the change; the old one hears about it, with a link that
- * stops or undoes it. The address only changes once the new one confirms.
+ * Starts a change of a user's email address, which only changes once the new
+ * address confirms it.
  *
  * A new address that another account uses gets no link, but the answer and
  * the mail to the old address are the same, so the request never reveals
@@ -134,9 +133,6 @@ final class RequestEmailChange
     }
 
     /**
-     * Build the notification in the current context's "email_change.{key}"
-     * option, constructed with the default notification's arguments.
-     *
      * @param  class-string<Notification>  $default
      * @param  list<mixed>  $arguments
      *

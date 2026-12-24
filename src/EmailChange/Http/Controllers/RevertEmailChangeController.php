@@ -36,7 +36,7 @@ final class RevertEmailChangeController
         $user = $consumed?->user;
 
         if ($consumed === null || ! $user instanceof HasEmailTokens || ! $user instanceof Model) {
-            throw ValidationException::withMessages(['token' => __('authentication::messages.email_change_link_invalid')]);
+            throw ValidationException::withMessages(['token' => __('authentication::validation.email_change_link_invalid')]);
         }
 
         $outcome = $this->revertEmailChange->execute($user, $consumed->emailToken);

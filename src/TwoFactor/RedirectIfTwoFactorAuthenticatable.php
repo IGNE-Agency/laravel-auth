@@ -7,6 +7,7 @@ namespace Igne\Auth\TwoFactor;
 use Igne\Auth\Contexts\Contexts;
 use Igne\Auth\Http\Channel;
 use Igne\Auth\TwoFactor\Contracts\TwoFactorAuthenticatable;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\StatefulGuard;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,11 +19,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Fortify's login step that challenges users with two-factor authentication,
- * except on a remembered device. It is bound to Fortify's contract, so it
- * runs for the package's login route and for Nova's.
- *
- * In token mode the challenge answer carries "challenge": the ID of the header
- * session that holds the pending login, for the "X-Auth-Challenge" header.
+ * except on a remembered device.
  */
 class RedirectIfTwoFactorAuthenticatable extends FortifyRedirectIfTwoFactorAuthenticatable
 {
@@ -55,8 +52,7 @@ class RedirectIfTwoFactorAuthenticatable extends FortifyRedirectIfTwoFactorAuthe
     }
 
     /**
-     * Start the challenge. In token mode the pending login moves to a fresh
-     * header session, whose ID the client sends back as "X-Auth-Challenge".
+     * In token mode the pending login moves to a fresh header session.
      *
      * @param  Request  $request
      * @param  mixed  $user
@@ -70,7 +66,9 @@ class RedirectIfTwoFactorAuthenticatable extends FortifyRedirectIfTwoFactorAuthe
         }
 
         $response = parent::twoFactorChallengeResponse($request, $user);
-        PendingTwoFactorChallenge::belongTo($request->session(), $this->contexts->current());
+        if ($user instanceof Authenticatable) {
+            PendingTwoFactorChallenge::belongTo($request->session(), $this->contexts->current(), $user);
+        }
 
         if ($isTokenMode && $response instanceof JsonResponse) {
             $response->setData([
@@ -83,8 +81,7 @@ class RedirectIfTwoFactorAuthenticatable extends FortifyRedirectIfTwoFactorAuthe
     }
 
     /**
-     * Determine whether the user has two-factor authentication enabled, with
-     * the same rules as Fortify's own step.
+     * The same rules as Fortify's own step.
      */
     private function mustBeChallenged(mixed $user): bool
     {

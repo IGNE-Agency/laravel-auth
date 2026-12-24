@@ -27,9 +27,6 @@ final class SharedSchemas
 {
     public function __construct(private readonly Components $components) {}
 
-    /**
-     * The authenticated user, as the default user resource returns it.
-     */
     public function authenticatable(): Reference
     {
         if (! $this->components->hasSchema('Authenticatable')) {
@@ -53,9 +50,6 @@ final class SharedSchemas
         return $this->components->getSchemaReference('Authenticatable');
     }
 
-    /**
-     * A trusted device, as the device list returns it.
-     */
     public function trustedDevice(): Reference
     {
         if (! $this->components->hasSchema('TrustedDevice')) {
@@ -75,9 +69,6 @@ final class SharedSchemas
         return $this->components->getSchemaReference('TrustedDevice');
     }
 
-    /**
-     * A web session or access token, as the session list returns it.
-     */
     public function activeSession(): Reference
     {
         if (! $this->components->hasSchema('ActiveSession')) {
@@ -106,25 +97,17 @@ final class SharedSchemas
             ->setContent('application/json', Schema::fromType($this->messageObject()));
     }
 
-    /**
-     * A response without a body worth reading.
-     */
     public function empty(int $status, string $description): Response
     {
         return Response::make($status)->setDescription($description);
     }
 
-    /**
-     * 401: the request is not authenticated.
-     */
     public function unauthenticated(): Reference
     {
         return $this->response('Unauthenticated', fn (): Response => $this->message(401, 'Unauthenticated'));
     }
 
     /**
-     * 403: package errors with a stable "code".
-     *
      * @param  non-empty-list<ErrorCode>  $codes
      */
     public function forbidden(array $codes): Response
@@ -141,7 +124,7 @@ final class SharedSchemas
     }
 
     /**
-     * 422: validation failed, or the credentials were wrong.
+     * Also answers wrong credentials.
      */
     public function validationError(): Reference
     {
@@ -158,9 +141,6 @@ final class SharedSchemas
         });
     }
 
-    /**
-     * 423: the route needs a recent identity confirmation.
-     */
     public function identityConfirmationRequired(): Reference
     {
         return $this->response('IdentityConfirmationRequired', fn (): Response => Response::make(423)
@@ -172,9 +152,6 @@ final class SharedSchemas
             )));
     }
 
-    /**
-     * 429: too many attempts.
-     */
     public function tooManyRequests(): Reference
     {
         return $this->response('TooManyRequests', fn (): Response => $this->message(429, 'Too many attempts'));
@@ -203,8 +180,6 @@ final class SharedSchemas
     }
 
     /**
-     * Register a response component once and reference it.
-     *
      * @param  Closure(): Response  $build
      */
     private function response(string $name, Closure $build): Reference

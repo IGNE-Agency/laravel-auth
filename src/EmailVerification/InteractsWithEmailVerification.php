@@ -20,8 +20,7 @@ trait InteractsWithEmailVerification
     use InteractsWithEmailTokens, MustVerifyEmail;
 
     /**
-     * Send a verification link, in place of Laravel's signed-URL mail. Earlier
-     * unused links stop working.
+     * In place of Laravel's signed-URL mail.
      *
      * @throws LogicException when the model doesn't implement VerifiesEmail
      */

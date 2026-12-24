@@ -11,9 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use LogicException;
 
 /**
- * Writes an audit entry to the audit log model configured in
- * "authentication.audit.model". Extend it and set
- * "authentication.audit.actions.record_audit_log" to send entries elsewhere
+ * Writes an audit entry to the audit log. Extend it to send entries elsewhere
  * too, such as to a SIEM.
  */
 class RecordAuditLogAction

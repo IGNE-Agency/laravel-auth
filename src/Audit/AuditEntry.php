@@ -16,9 +16,9 @@ final readonly class AuditEntry
     /**
      * @param  Authenticatable|null  $actor  who acted, when known
      * @param  Authenticatable|null  $subject  the account the event is about
-     * @param  string|null  $channel  "session" or "token", for HTTP requests
+     * @param  string|null  $channel  null outside HTTP requests
      * @param  list<string>|null  $authMethods  the factors the user proved in the request
-     * @param  string|null  $credentialHash  the SHA-256 hash of the session or access token id
+     * @param  string|null  $credentialHash  the hash of the session or access token id
      * @param  string|null  $requestId  the same for every entry of one request
      * @param  array<string, mixed>  $metadata
      */

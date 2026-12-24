@@ -25,21 +25,19 @@ use Illuminate\Routing\Route;
 use Illuminate\Support\Str;
 
 /**
- * Documents the package routes with explicit schemas, and marks every route
- * behind "auth:sanctum" as authenticated by a bearer token or by the session
- * cookie plus the XSRF header.
+ * Documents the package routes with their explicit schemas and security
+ * requirements.
  */
 final class AuthenticationOperationTransformer implements OperationTransformer
 {
     /**
-     * The operation attribute that lists the component schemas the inferred
-     * documentation referenced before the explicit schemas replaced it.
+     * The component schemas the inferred documentation referenced before the
+     * explicit schemas replaced it.
      */
     public const string REPLACED_SCHEMAS_ATTRIBUTE = 'authentication.replaced_schemas';
 
     /**
-     * The operation attribute that holds its description for one
-     * authentication mode, by mode.
+     * The operation's description for each authentication mode.
      */
     public const string MODE_DESCRIPTIONS_ATTRIBUTE = 'authentication.mode_descriptions';
 
@@ -69,7 +67,19 @@ final class AuthenticationOperationTransformer implements OperationTransformer
         }
 
         $operation->setAttribute(self::REPLACED_SCHEMAS_ATTRIBUTE, $this->referencedSchemaNames($operation));
+        $this->describeOperation($operation, $definition);
+        $operation->parameters = $this->parametersOf($operation, $definition);
+        $operation->requestBodyObject = $definition->requestBody === null
+            ? null
+            : RequestBodyObject::make()->required()->setContent('application/json', Schema::fromType($definition->requestBody));
+        $operation->responses = [
+            ...$definition->responses,
+            ...$this->errorResponses($definition, $routeInfo->route, $middleware->all(), $schemas),
+        ];
+    }
 
+    private function describeOperation(Operation $operation, OperationSchema $definition): void
+    {
         $operation->summary($definition->summary);
         $operation->description(self::describe($definition->description, [
             'Session mode' => $definition->sessionDescription,
@@ -80,29 +90,33 @@ final class AuthenticationOperationTransformer implements OperationTransformer
             Channel::Token->value => self::describe($definition->description, [$definition->tokenDescription]),
         ]);
         $operation->setTags(['Authentication']);
+    }
+
+    /**
+     * The route's path parameters that the definition doesn't document,
+     * followed by the definition's own.
+     *
+     * @return list<Parameter|Reference>
+     */
+    private function parametersOf(Operation $operation, OperationSchema $definition): array
+    {
         $definedPathParameters = array_map(
             fn (Parameter $parameter): string => $parameter->name,
             array_filter($definition->parameters, fn (Parameter $parameter): bool => $parameter->in === 'path'),
         );
-        $operation->parameters = [
+
+        return [
             ...array_values(array_filter(
                 $operation->parameters,
                 fn (Parameter|Reference $parameter): bool => $parameter instanceof Parameter && $parameter->in === 'path' && ! in_array($parameter->name, $definedPathParameters, true),
             )),
             ...$definition->parameters,
         ];
-        $operation->requestBodyObject = $definition->requestBody === null
-            ? null
-            : RequestBodyObject::make()->required()->setContent('application/json', Schema::fromType($definition->requestBody));
-        $operation->responses = [
-            ...$definition->responses,
-            ...$this->errorResponses($definition, $routeInfo->route, $middleware->all(), $schemas),
-        ];
     }
 
     /**
-     * Get the name the route's operation is documented under: its name in the
-     * default context ("authentication.login" for "authentication.admin.login").
+     * Every context's route is documented under its name in the default
+     * context.
      */
     private function operationName(Route $route): ?string
     {
@@ -117,9 +131,6 @@ final class AuthenticationOperationTransformer implements OperationTransformer
     }
 
     /**
-     * Join the description that holds in both modes with the mode-specific
-     * ones, each as a paragraph, labelled by its key when it is a string.
-     *
      * @param  array<int|string, string>  $modeDescriptions
      */
     private static function describe(string $description, array $modeDescriptions): string
@@ -134,9 +145,6 @@ final class AuthenticationOperationTransformer implements OperationTransformer
     }
 
     /**
-     * Get the names of the component schemas the operation's request body and
-     * responses reference.
-     *
      * @return list<string>
      */
     private function referencedSchemaNames(Operation $operation): array
@@ -152,9 +160,6 @@ final class AuthenticationOperationTransformer implements OperationTransformer
     }
 
     /**
-     * Get the error responses that follow from the route's middleware and
-     * request body.
-     *
      * @param  array<int|string, string>  $middleware
      * @return list<Response|Reference>
      */
@@ -173,9 +178,6 @@ final class AuthenticationOperationTransformer implements OperationTransformer
     }
 
     /**
-     * Get the codes the two-factor enforcement can answer an authenticated
-     * route with.
-     *
      * @return list<ErrorCode>
      */
     private function twoFactorErrorCodes(Route $route): array
