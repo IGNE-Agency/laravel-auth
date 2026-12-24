@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Igne\Auth\Login;
 
 use Igne\Auth\Authentication\AuthenticationMethod;
+use Igne\Auth\Authentication\TimeboxedCheck;
 use Igne\Auth\Authentication\UserProviderResolver;
 use Igne\Auth\Contexts\Contexts;
 use Igne\Auth\EmailTokens\Actions\ConsumeEmailToken;
@@ -25,26 +26,14 @@ use Illuminate\Config\Repository;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Http\Request;
-use Illuminate\Support\Timebox;
 use Laravel\Fortify\Fortify;
 use SensitiveParameter;
 
 /**
- * Checks the login credentials. It is registered with
- * Fortify::authenticateUsing(), so it replaces Fortify's own credential check
- * for the package routes and for Nova.
- *
- * The "password" field holds the user's password or the code from a magic
- * link mail. The password is checked for users that can log in with one; when
- * that does not authenticate, the code is consumed for users that can log in
- * with magic links, when the current context offers them. Instead of the
- * username and password, the request may hold the "token" from the link in
- * a magic link mail.
- *
- * Wrong passwords count towards the password lockout. While it is locked,
- * the password isn't checked on a device the account never logged in on
- * with it, and the login fails like a wrong password does; the lockout mail
- * tells the user. Known devices neither count nor get stopped.
+ * Checks the login credentials in place of Fortify's own check
+ * (Fortify::authenticateUsing()). The "password" field holds the user's
+ * password or a magic link code; instead of a username and password, the
+ * request may hold the "token" from a magic link mail.
  *
  * Fortify calls the callback twice for one login, so the outcome is memoized
  * on the request, and a magic link is consumed only once.
@@ -66,7 +55,7 @@ final class AuthenticateCredentials
         private readonly UserProviderResolver $users,
         private readonly Repository $config,
         private readonly Container $container,
-        private readonly Timebox $timebox,
+        private readonly TimeboxedCheck $timeboxedCheck,
         private readonly Contexts $contexts,
         private readonly ConsumeEmailToken $consumeEmailToken,
         private readonly MarkEmailVerified $markEmailVerified,
@@ -86,18 +75,37 @@ final class AuthenticateCredentials
 
         $authenticated = $this->authenticate($request);
 
-        if ($authenticated !== null) {
-            ($this->ensureNotSuspended)($authenticated[0]);
-            $this->ensureEmailVerified(...$authenticated);
+        if ($authenticated === null) {
+            $request->attributes->set(self::USER_ATTRIBUTE, null);
+
+            return null;
         }
 
-        $request->attributes->set(self::USER_ATTRIBUTE, $authenticated[0] ?? null);
+        [$user, $method] = $authenticated;
 
-        if ($authenticated !== null) {
-            $this->recordMethod($request, $authenticated[1]);
+        ($this->ensureNotSuspended)($user);
+        $this->ensureEmailVerified($user, $method);
+        $this->remember($request, $user, $method);
+
+        return $user;
+    }
+
+    /**
+     * Remember the user and the factor they proved, so the next call answers
+     * with this user. Fortify passes its LoginRequest, a copy of the current
+     * request, so the current request gets the factor too: the two-factor
+     * listeners and the audit log read it from there.
+     */
+    public function remember(Request $request, Authenticatable $user, AuthenticationMethod $method): void
+    {
+        $request->attributes->set(self::USER_ATTRIBUTE, $user);
+        $request->attributes->set(self::METHODS_ATTRIBUTE, [$method]);
+
+        $currentRequest = $this->container->bound('request') ? $this->container->make('request') : null;
+
+        if ($currentRequest instanceof Request && $currentRequest !== $request) {
+            $currentRequest->attributes->set(self::METHODS_ATTRIBUTE, [$method]);
         }
-
-        return $authenticated[0] ?? null;
     }
 
     /**
@@ -125,35 +133,8 @@ final class AuthenticateCredentials
     }
 
     /**
-     * Record the proved factor in the "authentication.methods" attribute.
-     * Fortify passes its LoginRequest, a copy of the current request, so the
-     * current request gets it too: the two-factor listeners and the audit log
-     * read it from there.
-     */
-    private function recordMethod(Request $request, AuthenticationMethod $method): void
-    {
-        $this->setOnRequests($request, self::METHODS_ATTRIBUTE, [$method]);
-    }
-
-    /**
-     * Set an attribute on the given request and on the current request, which
-     * the login answer gets.
-     */
-    private function setOnRequests(Request $request, string $attribute, mixed $value): void
-    {
-        $request->attributes->set($attribute, $value);
-
-        $currentRequest = $this->container->bound('request') ? $this->container->make('request') : null;
-
-        if ($currentRequest instanceof Request && $currentRequest !== $request) {
-            $currentRequest->attributes->set($attribute, $value);
-        }
-    }
-
-    /**
-     * Find the user and check the submitted secret. The check takes a fixed
-     * minimum time, like Laravel's own guard, so the response time does not
-     * reveal whether the user exists.
+     * Find the user and check what they submitted: the token from a magic
+     * link mail, or a username with a password or magic link code.
      *
      * @return array{Authenticatable, AuthenticationMethod}|null
      */
@@ -162,17 +143,11 @@ final class AuthenticateCredentials
         $token = $request->input('token');
 
         if (is_string($token) && $token !== '') {
-            return $this->timebox->call(function (Timebox $timebox) use ($request, $token): ?array {
+            return $this->timeboxedCheck->run(function () use ($request, $token): ?array {
                 $user = $this->authenticateWithMagicLinkToken($request, $token);
 
-                if ($user === null) {
-                    return null;
-                }
-
-                $timebox->returnEarly();
-
-                return [$user, AuthenticationMethod::MagicLink];
-            }, $this->config->integer('auth.timebox_duration', 200000));
+                return $user === null ? null : [$user, AuthenticationMethod::MagicLink];
+            });
         }
 
         $username = $request->input(Fortify::username());
@@ -182,40 +157,44 @@ final class AuthenticateCredentials
             return null;
         }
 
-        return $this->timebox->call(function (Timebox $timebox) use ($request, $username, $secret): ?array {
+        return $this->timeboxedCheck->run(function () use ($request, $username, $secret): ?array {
             $user = $this->users->findByUsername($username);
+            $method = $user === null ? null : $this->methodProvedBy($request, $user, $secret);
 
-            if ($user === null) {
-                return null;
-            }
+            return $user === null || $method === null ? null : [$user, $method];
+        });
+    }
 
-            $passwordCounts = $this->usesPassword($user) && ! $this->knownDevices->isKnown($request, $user);
-            $passwordLocked = $passwordCounts && $this->lockout->lockedUntil($user, LockoutMethod::Password) !== null;
+    /**
+     * Get the factor the secret proves: the password, unless the password
+     * lockout stops it, else a magic link code. A wrong password counts
+     * towards the lockout, except on a device the account logged in on
+     * before.
+     */
+    private function methodProvedBy(Request $request, Authenticatable $user, #[SensitiveParameter] string $secret): ?AuthenticationMethod
+    {
+        $passwordCounts = $this->usesPassword($user) && ! $this->knownDevices->isKnown($request, $user);
+        $passwordLocked = $passwordCounts && $this->lockout->lockedUntil($user, LockoutMethod::Password) !== null;
 
-            $method = match (true) {
-                ! $passwordLocked && $this->authenticateWithPassword($user, $secret) => AuthenticationMethod::Password,
-                $this->authenticateWithMagicLink($request, $user, $secret) => AuthenticationMethod::MagicLink,
-                default => null,
-            };
-
-            if ($method === null) {
-                if ($passwordCounts && ! $passwordLocked) {
-                    $this->lockout->recordFailure($user, LockoutMethod::Password);
-                }
-
-                return null;
-            }
-
-            // A known device's login neither counts nor starts the count
-            // over, so it doesn't open the lock for new devices.
-            if ($method === AuthenticationMethod::Password && $passwordCounts) {
+        if (! $passwordLocked && $this->authenticateWithPassword($user, $secret)) {
+            // A known device's login doesn't start the count over, so it
+            // doesn't open the lock for new devices.
+            if ($passwordCounts) {
                 $this->lockout->reset($user, LockoutMethod::Password);
             }
 
-            $timebox->returnEarly();
+            return AuthenticationMethod::Password;
+        }
 
-            return [$user, $method];
-        }, $this->config->integer('auth.timebox_duration', 200000));
+        if ($this->authenticateWithMagicLink($request, $user, $secret)) {
+            return AuthenticationMethod::MagicLink;
+        }
+
+        if ($passwordCounts && ! $passwordLocked) {
+            $this->lockout->recordFailure($user, LockoutMethod::Password);
+        }
+
+        return null;
     }
 
     /**

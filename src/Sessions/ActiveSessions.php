@@ -10,6 +10,7 @@ use Igne\Auth\Http\DeviceName;
 use Igne\Auth\Sessions\Events\SessionRevoked;
 use Igne\Auth\Sessions\Exceptions\CurrentSessionException;
 use Igne\Auth\Tokens\AccessToken;
+use Igne\Auth\Tokens\AccessTokenIdleTimeout;
 use Igne\Auth\Tokens\Contracts\IssuesAccessTokens;
 use Illuminate\Config\Repository;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -235,23 +236,16 @@ final class ActiveSessions
     }
 
     /**
-     * Get the user's access tokens that can still authenticate: not expired,
-     * and not idle for longer than "authentication.expiration.access_token.idle_minutes".
+     * Get the user's access tokens that can still authenticate.
      *
      * @return Collection<int, AccessToken>
      */
     private function activeTokens(Authenticatable $user): Collection
     {
-        $idleCutoff = $this->config->get('authentication.expiration.access_token.idle_minutes') === null
-            ? null
-            : Date::now()->subMinutes($this->config->integer('authentication.expiration.access_token.idle_minutes'));
-
-        return $this->tokens->list($user)->filter(static function (AccessToken $token) use ($idleCutoff): bool {
-            $lastActivity = $token->lastUsedAt ?? $token->createdAt;
-
-            return ($token->expiresAt === null || $token->expiresAt->isFuture())
-                && ($idleCutoff === null || ($lastActivity !== null && $lastActivity->greaterThan($idleCutoff)));
-        })->values();
+        return $this->tokens->list($user)
+            ->filter(static fn (AccessToken $token): bool => ($token->expiresAt === null || $token->expiresAt->isFuture())
+                && ! AccessTokenIdleTimeout::isIdle($token->lastUsedAt, $token->createdAt))
+            ->values();
     }
 
     /**
