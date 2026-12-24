@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Str;
 
 /**
  * An entry of the append-only security audit log.
@@ -47,6 +48,16 @@ class AuditLog extends Model
     public $timestamps = false;
 
     protected $table = 'audit_logs';
+
+    /**
+     * Entries keep a submitted username only as this keyed hash, so they hold
+     * no personal data and no password pasted into the username field, while
+     * the entries for an address can still be found.
+     */
+    public static function usernameHash(string $username): string
+    {
+        return hash_hmac('sha256', Str::lower(trim($username)), config()->string('app.key'));
+    }
 
     /**
      * Who acted, when known.

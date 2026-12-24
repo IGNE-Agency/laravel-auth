@@ -136,25 +136,25 @@ it('records a login with a recovery code', function (): void {
         ->and(auditEntry(AuditEvent::TwoFactorSucceeded)->auth_methods)->toBe(['recovery_code']);
 });
 
-it('records a failed login with the submitted username only', function (): void {
+it('records a failed login with a hash of the submitted username only', function (): void {
     $user = User::factory()->create();
 
     $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'not-the-secret-password'])->assertUnprocessable()->assertMatchesOpenApi('authentication.login');
 
     $failed = auditEntry(AuditEvent::LoginFailed);
-    expect($failed->metadata)->toBe(['username' => $user->email])
+    expect($failed->metadata)->toBe(['username_hash' => AuditLog::usernameHash(strtoupper($user->email))])
         ->and($failed->actor)->toBeNull()
-        ->and((string) json_encode($failed->getAttributes()))->not->toContain('not-the-secret-password');
+        ->and((string) json_encode($failed->getAttributes()))->not->toContain('not-the-secret-password')->not->toContain($user->email);
 });
 
-it('records a login lockout with the submitted username', function (): void {
+it('records a login lockout with a hash of the submitted username', function (): void {
     $user = User::factory()->create();
 
     foreach (range(1, 6) as $attempt) {
         $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'wrong-password'])->assertMatchesOpenApi('authentication.login');
     }
 
-    expect(auditEntry(AuditEvent::LoginLockout)->metadata)->toBe(['username' => $user->email]);
+    expect(auditEntry(AuditEvent::LoginLockout)->metadata)->toBe(['username_hash' => AuditLog::usernameHash($user->email)]);
 });
 
 it('skips a login restored from a "remember me" cookie', function (): void {

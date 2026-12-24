@@ -27,6 +27,14 @@ AuditLog::query()
     ->get();
 ```
 
+A failed login or a lockout keeps the submitted username only as a keyed hash. Find the entries for an address with it:
+
+```php
+AuditLog::query()
+    ->where('metadata->username_hash', AuditLog::usernameHash('jane@example.com'))
+    ->get();
+```
+
 Entries can't be changed or deleted through the model. Bulk query updates and deletes bypass that guard: don't use them.
 
 ### Sending entries elsewhere
