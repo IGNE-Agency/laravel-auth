@@ -51,7 +51,9 @@ final class RateLimiters
 
     /**
      * A device the account logged in on before skips the per-email limit, so
-     * guessing can't lock the owner out.
+     * guessing can't lock the owner out. A request without a username (a
+     * magic link's or verification link's token) has no email to count by:
+     * counting those under one shared key would let anyone block every link.
      *
      * Fortify leaves the login throttle to a route middleware when its config
      * is published, so these limits apply whatever Fortify's limiter config
@@ -71,11 +73,19 @@ final class RateLimiters
 
         $limits = [self::limit('login.per_email_and_ip')->by(self::contextKey().$emailKey.'|'.$request->ip())->response($lockoutResponse)];
 
-        if (! self::comesFromKnownDevice($request, $username)) {
+        if (self::hasUsername($username) && ! self::comesFromKnownDevice($request, $username)) {
             $limits[] = self::limit('login.per_email')->by(self::contextKey().'email:'.$emailKey)->response($lockoutResponse);
         }
 
         return $limits;
+    }
+
+    /**
+     * @phpstan-assert-if-true non-empty-string $username
+     */
+    private static function hasUsername(mixed $username): bool
+    {
+        return is_string($username) && trim($username) !== '';
     }
 
     private static function twoFactorChallenge(Request $request): Limit
@@ -138,12 +148,12 @@ final class RateLimiters
     /**
      * The user is only looked up when the request carries a device token.
      */
-    private static function comesFromKnownDevice(Request $request, mixed $username): bool
+    private static function comesFromKnownDevice(Request $request, string $username): bool
     {
         $container = Container::getInstance();
         $knownDevices = $container->make(KnownDevices::class);
 
-        if (! is_string($username) || ! $knownDevices->hasDeviceToken($request)) {
+        if (! $knownDevices->hasDeviceToken($request)) {
             return false;
         }
 
