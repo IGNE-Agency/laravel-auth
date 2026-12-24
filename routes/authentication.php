@@ -59,13 +59,13 @@ return static function (Context $context): void {
 
     if ($context->hasFeature(Feature::MagicLink)) {
         Route::post('auth/magic-link', [MagicLinkController::class, 'store'])
-            ->middleware('throttle:authentication-magic-link')
+            ->middleware('throttle:authentication.magic-link')
             ->name('magic-link');
     }
 
     if ($context->hasFeature(Feature::Registration)) {
         Route::post('auth/register', RegistrationController::class)
-            ->middleware('throttle:authentication-registration')
+            ->middleware('throttle:authentication.registration')
             ->name('register');
     }
 
@@ -75,27 +75,27 @@ return static function (Context $context): void {
             ->name('verification.verify');
 
         Route::post('auth/verify-email/resend', ResendEmailVerificationController::class)
-            ->middleware('throttle:authentication-email-verification')
+            ->middleware('throttle:authentication.email-verification')
             ->name('verification.send');
     }
 
     if ($context->hasFeature(Feature::EmailChange)) {
         Route::post('auth/email-change/confirm', ConfirmEmailChangeController::class)
-            ->middleware('throttle:authentication-email-change-link')
+            ->middleware('throttle:authentication.email-change-link')
             ->name('email-change.confirm');
 
         Route::post('auth/email-change/revert', RevertEmailChangeController::class)
-            ->middleware('throttle:authentication-email-change-link')
+            ->middleware('throttle:authentication.email-change-link')
             ->name('email-change.revert');
     }
 
     Route::post('auth/two-factor-challenge', [TwoFactorAuthenticatedSessionController::class, 'store'])
-        ->middleware([StartHeaderSession::class, PrepareTwoFactorStepUp::class, 'throttle:authentication-two-factor'])
+        ->middleware([StartHeaderSession::class, PrepareTwoFactorStepUp::class, 'throttle:authentication.two-factor'])
         ->name('two-factor.challenge');
 
     if ($context->hasFeature(Feature::PasswordReset)) {
         Route::post('auth/forgot-password', [PasswordResetLinkController::class, 'store'])
-            ->middleware(['throttle:authentication-password-reset', ConcealPasswordResetOutcome::class])
+            ->middleware(['throttle:authentication.password-reset', ConcealPasswordResetOutcome::class])
             ->name('password.email');
 
         Route::post('auth/reset-password', NewPasswordController::class)
@@ -120,7 +120,7 @@ return static function (Context $context): void {
 
     if ($context->hasFeature(Feature::EmailChange)) {
         Route::patch('user/email', [EmailController::class, 'update'])
-            ->middleware([StartHeaderSession::class, 'auth:'.$context->apiGuard, 'authentication.confirmed', 'throttle:authentication-email-change'])
+            ->middleware([StartHeaderSession::class, 'auth:'.$context->apiGuard, 'authentication.confirmed', 'throttle:authentication.email-change'])
             ->name('user-email.update');
     }
 
@@ -134,7 +134,7 @@ return static function (Context $context): void {
 
     if ($context->hasFeature(Feature::MagicLink)) {
         Route::post('user/confirm-password/code', [ConfirmationCodeController::class, 'store'])
-            ->middleware(['auth:'.$context->apiGuard, 'throttle:authentication-confirmation-code'])
+            ->middleware(['auth:'.$context->apiGuard, 'throttle:authentication.confirmation-code'])
             ->name('password.confirm.code');
     }
 
