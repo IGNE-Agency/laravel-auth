@@ -134,6 +134,6 @@ final class RevertEmailChange
 
     private static function emailTaken(): ValidationException
     {
-        return ValidationException::withMessages(['token' => __('authentication::messages.email_taken')]);
+        return ValidationException::withMessages(['token' => __('authentication::validation.email_taken')]);
     }
 }

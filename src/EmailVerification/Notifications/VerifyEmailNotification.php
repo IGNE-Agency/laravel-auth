@@ -37,11 +37,11 @@ class VerifyEmailNotification extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject(__('authentication::messages.email_verification_mail.subject'))
-            ->line(__('authentication::messages.email_verification_mail.introduction'))
-            ->action(__('authentication::messages.email_verification_mail.action'), $this->url)
-            ->line(__('authentication::messages.email_verification_mail.expiry', ['minutes' => $this->minutesLeft()]))
-            ->line(__('authentication::messages.email_verification_mail.ignore'));
+            ->subject(__('authentication::mails.email_verification.subject'))
+            ->line(__('authentication::mails.email_verification.introduction'))
+            ->action(__('authentication::mails.email_verification.action'), $this->url)
+            ->line(__('authentication::mails.email_verification.expiry', ['minutes' => $this->minutesLeft()]))
+            ->line(__('authentication::mails.email_verification.ignore'));
     }
 
     /**

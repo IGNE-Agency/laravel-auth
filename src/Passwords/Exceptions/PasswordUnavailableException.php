@@ -15,7 +15,7 @@ final class PasswordUnavailableException extends AuthenticationException
 {
     public function __construct()
     {
-        parent::__construct(__('authentication::messages.password_unavailable'));
+        parent::__construct(__('authentication::errors.password_unavailable'));
     }
 
     public function errorCode(): ErrorCode

@@ -1,4 +1,4 @@
-# The default analysis plus src/Nova, for the CI job that installs Nova.
+# The default analysis plus the Nova code, for the CI job that installs Nova.
 includes:
     - vendor/larastan/larastan/extension.neon
 
@@ -6,7 +6,9 @@ parameters:
     level: max
     paths:
         - src
+        - nova/src
         - tests/Fixtures
+        - tests/Nova/Fixtures
     databaseMigrationsPath:
         - tests/database/migrations
         - vendor/laravel/sanctum/database/migrations

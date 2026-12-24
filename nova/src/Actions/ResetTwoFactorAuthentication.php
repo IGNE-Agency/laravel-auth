@@ -30,8 +30,8 @@ final class ResetTwoFactorAuthentication extends DestructiveAction
 {
     public function __construct()
     {
-        $this->confirmText(__('authentication::messages.reset_two_factor_action.confirm'));
-        $this->confirmButtonText(__('authentication::messages.reset_two_factor_action.button'));
+        $this->confirmText(__('authentication-nova::actions.reset_two_factor.confirm'));
+        $this->confirmButtonText(__('authentication-nova::actions.reset_two_factor.button'));
 
         // With one selected user, the gate decides for that user; otherwise an
         // unsaved user stands in, and canRun() decides per selected user.
@@ -49,15 +49,15 @@ final class ResetTwoFactorAuthentication extends DestructiveAction
     public function fields(NovaRequest $request): array
     {
         return [
-            Password::make(__('authentication::messages.reset_two_factor_action.password'), 'password')
+            Password::make(__('authentication-nova::actions.reset_two_factor.password'), 'password')
                 ->rules('required', 'string', 'current_password:'.Util::userGuard())
-                ->help(__('authentication::messages.reset_two_factor_action.password_help')),
+                ->help(__('authentication-nova::actions.reset_two_factor.password_help')),
         ];
     }
 
     public function name(): string
     {
-        return __('authentication::messages.reset_two_factor_action.name');
+        return __('authentication-nova::actions.reset_two_factor.name');
     }
 
     /**
@@ -83,7 +83,7 @@ final class ResetTwoFactorAuthentication extends DestructiveAction
             }
         });
 
-        return Action::message(__('authentication::messages.reset_two_factor_action.done'));
+        return Action::message(__('authentication-nova::actions.reset_two_factor.done'));
     }
 
     /**

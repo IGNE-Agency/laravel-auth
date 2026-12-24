@@ -15,7 +15,7 @@ final class MagicLinkUnavailableException extends AuthenticationException
 {
     public function __construct()
     {
-        parent::__construct(__('authentication::messages.magic_link_unavailable'));
+        parent::__construct(__('authentication::errors.magic_link_unavailable'));
     }
 
     public function errorCode(): ErrorCode

@@ -45,7 +45,7 @@ final class UpdateEmailRequest extends FormRequest
         $currentEmail = $user instanceof Model ? $user->getAttribute(Fortify::email()) : null;
 
         if (is_string($value) && is_string($currentEmail) && Str::lower(trim($value)) === Str::lower($currentEmail)) {
-            $fail(__('authentication::messages.email_unchanged'));
+            $fail(__('authentication::validation.email_unchanged'));
         }
     }
 }

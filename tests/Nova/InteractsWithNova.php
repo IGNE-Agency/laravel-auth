@@ -2,11 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Igne\Auth\Tests\Support;
+namespace Igne\Auth\Tests\Nova;
 
 use Igne\Auth\Contexts\Contexts;
-use Igne\Auth\Tests\Fixtures\Nova\NovaServiceProvider;
+use Igne\Auth\Nova\NovaAuthenticationServiceProvider;
 use Igne\Auth\Tests\Fixtures\User;
+use Igne\Auth\Tests\Nova\Fixtures\NovaServiceProvider;
 use Igne\Auth\TwoFactor\DeviceTrust;
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
@@ -45,6 +46,7 @@ trait InteractsWithNova
 
         return [
             ...parent::getPackageProviders($app),
+            NovaAuthenticationServiceProvider::class,
             InertiaServiceProvider::class,
             NovaCoreServiceProvider::class,
             NovaServiceProvider::class,

@@ -38,10 +38,10 @@ class ConfirmEmailChangeNotification extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject(__('authentication::messages.email_change_confirm_mail.subject'))
-            ->line(__('authentication::messages.email_change_confirm_mail.introduction'))
-            ->action(__('authentication::messages.email_change_confirm_mail.action'), $this->url)
-            ->line(__('authentication::messages.email_change_confirm_mail.expiry', ['minutes' => max(0, (int) ceil(Date::now()->diffInMinutes($this->expiresAt)))]))
-            ->line(__('authentication::messages.email_change_confirm_mail.ignore'));
+            ->subject(__('authentication::mails.email_change_confirm.subject'))
+            ->line(__('authentication::mails.email_change_confirm.introduction'))
+            ->action(__('authentication::mails.email_change_confirm.action'), $this->url)
+            ->line(__('authentication::mails.email_change_confirm.expiry', ['minutes' => max(0, (int) ceil(Date::now()->diffInMinutes($this->expiresAt)))]))
+            ->line(__('authentication::mails.email_change_confirm.ignore'));
     }
 }

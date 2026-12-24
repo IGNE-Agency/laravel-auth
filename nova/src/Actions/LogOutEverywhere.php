@@ -23,14 +23,14 @@ final class LogOutEverywhere extends DestructiveAction
 
     public function __construct()
     {
-        $this->confirmText(__('authentication::messages.log_out_everywhere_action.confirm'));
-        $this->confirmButtonText(__('authentication::messages.log_out_everywhere_action.button'));
+        $this->confirmText(__('authentication-nova::actions.log_out_everywhere.confirm'));
+        $this->confirmButtonText(__('authentication-nova::actions.log_out_everywhere.button'));
         $this->authorizeSelectedUsers();
     }
 
     public function name(): string
     {
-        return __('authentication::messages.log_out_everywhere_action.name');
+        return __('authentication-nova::actions.log_out_everywhere.name');
     }
 
     public function uriKey(): string
@@ -51,7 +51,7 @@ final class LogOutEverywhere extends DestructiveAction
             }
         });
 
-        return Action::message(__('authentication::messages.log_out_everywhere_action.done'));
+        return Action::message(__('authentication-nova::actions.log_out_everywhere.done'));
     }
 
     protected static function gate(): string

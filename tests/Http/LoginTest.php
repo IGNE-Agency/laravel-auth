@@ -24,7 +24,7 @@ describe('session mode', function (): void {
 
         $response = $this->fromSpa()->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'wrong']);
 
-        $response->assertUnprocessable()->assertJsonValidationErrors(['email' => 'These credentials do not match our records.'])->assertMatchesOpenApi('authentication.login');
+        $response->assertUnprocessable()->assertJsonValidationErrors(['email' => __('auth.failed')])->assertMatchesOpenApi('authentication.login');
         $this->assertGuest('web');
     });
 

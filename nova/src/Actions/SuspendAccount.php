@@ -30,8 +30,8 @@ final class SuspendAccount extends DestructiveAction
 
     public function __construct()
     {
-        $this->confirmText(__('authentication::messages.suspend_account_action.confirm'));
-        $this->confirmButtonText(__('authentication::messages.suspend_account_action.button'));
+        $this->confirmText(__('authentication-nova::actions.suspend_account.confirm'));
+        $this->confirmButtonText(__('authentication-nova::actions.suspend_account.button'));
         $this->authorizeSelectedUsers();
     }
 
@@ -41,20 +41,20 @@ final class SuspendAccount extends DestructiveAction
     public function fields(NovaRequest $request): array
     {
         return [
-            DateTime::make(__('authentication::messages.suspend_account_action.ends_at'), 'ends_at')
+            DateTime::make(__('authentication-nova::actions.suspend_account.ends_at'), 'ends_at')
                 ->nullable()
                 ->rules('nullable', 'date', 'after:now')
-                ->help(__('authentication::messages.suspend_account_action.ends_at_help')),
-            Textarea::make(__('authentication::messages.suspend_account_action.reason'), 'reason')
+                ->help(__('authentication-nova::actions.suspend_account.ends_at_help')),
+            Textarea::make(__('authentication-nova::actions.suspend_account.reason'), 'reason')
                 ->nullable()
                 ->rules('nullable', 'string', 'max:2000')
-                ->help(__('authentication::messages.suspend_account_action.reason_help')),
+                ->help(__('authentication-nova::actions.suspend_account.reason_help')),
         ];
     }
 
     public function name(): string
     {
-        return __('authentication::messages.suspend_account_action.name');
+        return __('authentication-nova::actions.suspend_account.name');
     }
 
     public function uriKey(): string
@@ -78,7 +78,7 @@ final class SuspendAccount extends DestructiveAction
             }
         });
 
-        return Action::message(__('authentication::messages.suspend_account_action.done'));
+        return Action::message(__('authentication-nova::actions.suspend_account.done'));
     }
 
     protected static function gate(): string

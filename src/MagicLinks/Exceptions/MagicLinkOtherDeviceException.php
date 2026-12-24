@@ -16,7 +16,7 @@ final class MagicLinkOtherDeviceException extends AuthenticationException
 {
     public function __construct()
     {
-        parent::__construct(__('authentication::messages.magic_link_other_device'));
+        parent::__construct(__('authentication::errors.magic_link_other_device'));
     }
 
     public function errorCode(): ErrorCode

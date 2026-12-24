@@ -15,7 +15,7 @@ it('logs a user into Nova with email and password through the package credential
 });
 
 it('logs a user without a password into Nova with a magic link, which only the package credential check accepts', function (): void {
-    config(['authentication.nova.features.magic_link' => true]);
+    config(['authentication-nova.features.magic_link' => true]);
     $user = User::factory()->withoutPassword()->create();
     EmailToken::factory()->for($user, 'authenticatable')->withCode('123456')->create();
 

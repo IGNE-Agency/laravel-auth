@@ -47,21 +47,21 @@ class MagicLinkNotification extends Notification implements ShouldQueue
         $prefix = $this->purpose === EmailTokenPurpose::Confirmation ? 'confirmation_code' : 'magic_link';
 
         $mail = (new MailMessage)
-            ->subject(__("authentication::messages.{$prefix}_mail.subject"))
-            ->line(__("authentication::messages.{$prefix}_mail.introduction"))
-            ->line(__('authentication::messages.code_mail.code', ['code' => $this->code]));
+            ->subject(__("authentication::mails.{$prefix}.subject"))
+            ->line(__("authentication::mails.{$prefix}.introduction"))
+            ->line(__('authentication::mails.code.code', ['code' => $this->code]));
 
         if ($this->url !== null) {
-            $mail->action(__('authentication::messages.code_mail.action'), $this->url);
+            $mail->action(__('authentication::mails.code.action'), $this->url);
         }
 
         if ($this->boundToDevice) {
-            $mail->line(__('authentication::messages.magic_link_mail.same_device'));
+            $mail->line(__('authentication::mails.magic_link.same_device'));
         }
 
         return $mail
-            ->line(__('authentication::messages.code_mail.expiry', ['minutes' => $this->minutesLeft()]))
-            ->line(__('authentication::messages.code_mail.ignore'));
+            ->line(__('authentication::mails.code.expiry', ['minutes' => $this->minutesLeft()]))
+            ->line(__('authentication::mails.code.ignore'));
     }
 
     /**

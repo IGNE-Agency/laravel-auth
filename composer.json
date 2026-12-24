@@ -52,6 +52,7 @@
     },
     "autoload": {
         "psr-4": {
+            "Igne\\Auth\\Nova\\": "nova/src/",
             "Igne\\Auth\\": "src/"
         }
     },
@@ -63,7 +64,8 @@
     "extra": {
         "laravel": {
             "providers": [
-                "Igne\\Auth\\AuthenticationServiceProvider"
+                "Igne\\Auth\\AuthenticationServiceProvider",
+                "Igne\\Auth\\Nova\\NovaAuthenticationServiceProvider"
             ]
         }
     },

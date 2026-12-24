@@ -16,7 +16,7 @@ final class IdentityConfirmationRequiredException extends AuthenticationExceptio
 {
     public function __construct()
     {
-        parent::__construct(__('authentication::messages.identity_confirmation_required'));
+        parent::__construct(__('authentication::errors.identity_confirmation_required'));
     }
 
     public function errorCode(): ErrorCode
