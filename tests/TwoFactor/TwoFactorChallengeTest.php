@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use Igne\Auth\Http\Middleware\AcceptJson;
+use Igne\Auth\Suspension\Actions\SuspendAccount;
 use Igne\Auth\Tests\Fixtures\User;
 use Igne\Auth\TwoFactor\Models\TrustedDevice;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 
 beforeEach(function (): void {
@@ -251,5 +253,42 @@ describe('trusted devices', function (): void {
         $response->assertNoContent()->assertCookieMissing('two_factor_device')->assertMatchesOpenApi('authentication.two-factor.challenge');
         expect(TrustedDevice::count())->toBe(0);
         $this->fromSpa()->getJson('/protected-area')->assertOk();
+    });
+});
+
+describe('a login that waits for the challenge', function (): void {
+    it('ends when the account is suspended, in token mode', function (): void {
+        $user = User::factory()->withTwoFactorAuthentication()->create();
+        $challenge = $this->loginForChallenge($user);
+        app(SuspendAccount::class)->execute($user, null, 'Fraud', null);
+
+        $response = $this->passChallenge($challenge, ['code' => $this->twoFactorCode($user)]);
+        $retry = $this->passChallenge($challenge, ['code' => $this->twoFactorCode($user)]);
+
+        $response->assertForbidden()->assertJson(['code' => 'account_suspended']);
+        $retry->assertUnprocessable();
+        expect($user->tokens()->count())->toBe(0);
+    });
+
+    it('ends when the account is suspended, in session mode', function (): void {
+        $user = User::factory()->withTwoFactorAuthentication()->create();
+        $this->fromSpa()->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'password'])->assertOk();
+        app(SuspendAccount::class)->execute($user, null, 'Fraud', null);
+
+        $response = $this->fromSpa()->postJson('/api/auth/two-factor-challenge', ['code' => $this->twoFactorCode($user)]);
+
+        $response->assertForbidden()->assertJson(['code' => 'account_suspended'])->assertMatchesOpenApi('authentication.two-factor.challenge');
+        $this->assertGuest('web');
+    });
+
+    it('ends when the password changes', function (): void {
+        $user = User::factory()->withTwoFactorAuthentication()->create();
+        $challenge = $this->loginForChallenge($user);
+        $user->forceFill(['password' => Hash::make('a-new-password')])->save();
+
+        $response = $this->passChallenge($challenge, ['code' => $this->twoFactorCode($user)]);
+
+        $response->assertUnprocessable();
+        expect($user->tokens()->count())->toBe(0);
     });
 });
