@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
+use Illuminate\Support\Timebox;
 use Illuminate\Testing\TestResponse;
 
 describe('forgot password', function (): void {
@@ -29,6 +30,28 @@ describe('forgot password', function (): void {
         Notification::assertSentToTimes($passwordUser, ResetPasswordNotification::class, 1);
         Notification::assertNotSentTo($passwordlessUser, ResetPasswordNotification::class);
     });
+
+    it('takes the same minimum time for an unknown email and a passwordless user', function (string $state): void {
+        Notification::fake();
+        config(['auth.timebox_duration' => 123456]);
+        $timebox = new class extends Timebox
+        {
+            /** @var list<int> */
+            public array $sleptMicroseconds = [];
+
+            public function usleep(int $microseconds): void
+            {
+                $this->sleptMicroseconds[] = $microseconds;
+            }
+        };
+        $this->app->instance(Timebox::class, $timebox);
+        $email = $state === 'unknown' ? 'nobody@example.com' : User::factory()->withoutPassword()->create()->email;
+
+        $this->postJson('/api/auth/forgot-password', ['email' => $email])->assertOk()->assertMatchesOpenApi('authentication.password.email');
+
+        expect($timebox->sleptMicroseconds)->toHaveCount(1)
+            ->and($timebox->sleptMicroseconds[0])->toBeGreaterThan(100000)->toBeLessThanOrEqual(123456);
+    })->with(['unknown', 'passwordless']);
 
     it('answers the same success when a password user asks again too soon', function (): void {
         Notification::fake();
