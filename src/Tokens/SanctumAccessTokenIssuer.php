@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Igne\Auth\Tokens;
 
 use Carbon\CarbonInterface;
-use Igne\Auth\Events\AccessTokenIssued;
-use Igne\Auth\Events\AccessTokenRevoked;
 use Igne\Auth\Tokens\Contracts\IssuesAccessTokens;
+use Igne\Auth\Tokens\Events\AccessTokenIssued;
+use Igne\Auth\Tokens\Events\AccessTokenRevoked;
 use Illuminate\Config\Repository;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Events\Dispatcher;

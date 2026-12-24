@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Igne\Auth\TwoFactor\Actions;
 
 use Igne\Auth\Authentication\UserProviderResolver;
-use Igne\Auth\Events\TwoFactorAuthenticationReset;
 use Igne\Auth\Tokens\Contracts\IssuesAccessTokens;
 use Igne\Auth\TwoFactor\Contracts\TwoFactorAuthenticatable;
 use Igne\Auth\TwoFactor\DeviceTrust;
+use Igne\Auth\TwoFactor\Events\TwoFactorAuthenticationReset;
 use Illuminate\Config\Repository;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Events\Dispatcher;

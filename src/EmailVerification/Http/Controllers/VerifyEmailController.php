@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Igne\Auth\EmailVerification\Http\Controllers;
 
-use Igne\Auth\Authentication\AuthenticateCredentials;
 use Igne\Auth\Authentication\AuthenticationMethod;
 use Igne\Auth\Authentication\UserProviderResolver;
 use Igne\Auth\EmailTokens\Actions\ConsumeEmailToken;
@@ -12,6 +11,7 @@ use Igne\Auth\EmailTokens\EmailTokenPurpose;
 use Igne\Auth\EmailVerification\Actions\MarkEmailVerified;
 use Igne\Auth\EmailVerification\Contracts\VerifiesEmail;
 use Igne\Auth\EmailVerification\Http\Requests\VerifyEmailRequest;
+use Igne\Auth\Login\AuthenticateCredentials;
 use Igne\Auth\Suspension\EnsureNotSuspended;
 use Illuminate\Config\Repository;
 use Illuminate\Contracts\Container\Container;

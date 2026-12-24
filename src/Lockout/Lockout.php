@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Igne\Auth\Lockout;
 
 use Carbon\CarbonInterface;
-use Igne\Auth\Events\AuthenticationMethodLockedOut;
+use Igne\Auth\Lockout\Events\AuthenticationMethodLockedOut;
 use Illuminate\Config\Repository;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use Igne\Auth\Authentication\IdentityConfirmation;
 use Igne\Auth\Contexts\Context;
 use Igne\Auth\Contexts\Contexts;
 use Igne\Auth\Feature;
+use Igne\Auth\IdentityConfirmation\IdentityConfirmation;
 use Igne\Auth\Tests\Fixtures\Member;
 use Igne\Auth\Tests\Fixtures\Patient;
 use Igne\Auth\Tests\Fixtures\User;

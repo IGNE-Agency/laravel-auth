@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use Igne\Auth\EmailTokens\Models\EmailToken;
-use Igne\Auth\Events\AccountSuspended;
-use Igne\Auth\Events\AccountSuspensionLifted;
 use Igne\Auth\Suspension\Actions\LiftSuspension;
 use Igne\Auth\Suspension\Actions\SuspendAccount;
+use Igne\Auth\Suspension\Events\AccountSuspended;
+use Igne\Auth\Suspension\Events\AccountSuspensionLifted;
 use Igne\Auth\Suspension\Models\AccountSuspension;
 use Igne\Auth\Tests\Fixtures\User;
 use Illuminate\Support\Facades\Event;

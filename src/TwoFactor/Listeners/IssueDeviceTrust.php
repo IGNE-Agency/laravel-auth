@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Igne\Auth\TwoFactor\Listeners;
 
-use Igne\Auth\Authentication\AuthenticateCredentials;
 use Igne\Auth\Authentication\AuthenticationMethod;
 use Igne\Auth\Http\Channel;
+use Igne\Auth\Login\AuthenticateCredentials;
 use Igne\Auth\Tokens\Contracts\IssuesAccessTokens;
 use Igne\Auth\TwoFactor\DeviceTrust;
 use Illuminate\Contracts\Auth\Authenticatable;

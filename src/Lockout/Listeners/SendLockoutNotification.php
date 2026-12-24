@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Igne\Auth\Lockout\Listeners;
 
-use Igne\Auth\Events\AuthenticationMethodLockedOut;
+use Igne\Auth\Lockout\Events\AuthenticationMethodLockedOut;
 use Illuminate\Config\Repository;
 use Illuminate\Notifications\Notification;
 use LogicException;

@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Igne\Auth\Events\DeviceTrustRevoked;
 use Igne\Auth\Tests\Fixtures\User;
+use Igne\Auth\TwoFactor\Events\DeviceTrustRevoked;
 use Igne\Auth\TwoFactor\Models\TrustedDevice;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Password;

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use Igne\Auth\Authentication\Notifications\ResetPasswordNotification;
-use Igne\Auth\Events\AccessTokenRevoked;
-use Igne\Auth\Events\DeviceTrustRevoked;
-use Igne\Auth\Events\SessionRevoked;
+use Igne\Auth\Passwords\Notifications\ResetPasswordNotification;
+use Igne\Auth\Sessions\Events\SessionRevoked;
 use Igne\Auth\Tests\Fixtures\User;
+use Igne\Auth\Tokens\Events\AccessTokenRevoked;
+use Igne\Auth\TwoFactor\Events\DeviceTrustRevoked;
 use Igne\Auth\TwoFactor\Models\TrustedDevice;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;

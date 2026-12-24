@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Igne\Auth\Suspension;
 
-use Igne\Auth\Http\Exceptions\AccountSuspendedException;
 use Igne\Auth\Suspension\Contracts\CanBeSuspended;
+use Igne\Auth\Suspension\Exceptions\AccountSuspendedException;
 use Illuminate\Contracts\Auth\Authenticatable;
 
 /**

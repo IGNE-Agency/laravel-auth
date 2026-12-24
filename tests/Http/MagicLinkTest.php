@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Igne\Auth\EmailTokens\EmailTokenPurpose;
 use Igne\Auth\EmailTokens\Models\EmailToken;
-use Igne\Auth\Events\MagicLinkRequested;
+use Igne\Auth\MagicLinks\Events\MagicLinkRequested;
 use Igne\Auth\MagicLinks\Notifications\MagicLinkNotification;
 use Igne\Auth\Tests\Fixtures\User;
 use Illuminate\Support\Facades\Event;

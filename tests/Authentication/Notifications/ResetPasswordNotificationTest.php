@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Igne\Auth\Authentication\Notifications\ResetPasswordNotification;
+use Igne\Auth\Passwords\Notifications\ResetPasswordNotification;
 use Igne\Auth\Tests\Fixtures\User;
 
 it('links to the configured reset URL with the token and email filled in', function (): void {

@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Igne\Auth\EmailVerification\Notifications\VerifyEmailNotification;
-use Igne\Auth\Events\LoggedInOnNewDevice;
+use Igne\Auth\KnownDevices\Events\LoggedInOnNewDevice;
 use Igne\Auth\NewDeviceNotification\Notifications\NewDeviceNotification;
 use Igne\Auth\Tests\Fixtures\User;
 use Illuminate\Notifications\Messages\MailMessage;

@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 use Igne\Auth\Audit\Actions\RecordAuditLogAction;
 use Igne\Auth\Audit\Models\AuditLog;
-use Igne\Auth\Authentication\Notifications\ResetPasswordNotification;
 use Igne\Auth\EmailTokens\Models\EmailToken;
 use Igne\Auth\Http\Resources\AuthenticatableResource;
 use Igne\Auth\Lockout\Notifications\LockoutNotification;
 use Igne\Auth\MagicLinks\Actions\CreateMagicLinkAction;
 use Igne\Auth\MagicLinks\Generators\NumericMagicLinkCodeGenerator;
 use Igne\Auth\MagicLinks\Notifications\MagicLinkNotification;
+use Igne\Auth\Passwords\Notifications\ResetPasswordNotification;
 use Igne\Auth\Tokens\SanctumAccessTokenIssuer;
 use Igne\Auth\TwoFactor\Generators\ReadableRecoveryCodeGenerator;
 use Igne\Auth\TwoFactor\Models\TrustedDevice;
