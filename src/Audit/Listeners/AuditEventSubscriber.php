@@ -365,8 +365,29 @@ final class AuditEventSubscriber
         }
 
         $request = $this->request();
-        $httpRequest = $request !== null && $request->route() !== null ? $request : null;
+        $requestDetails = $request !== null && $request->route() !== null ? $this->requestDetailsOf($request) : null;
 
+        $this->recordAction($config)->execute(new AuditEntry(
+            event: $event,
+            occurredAt: $occurredAt ?? Date::now(),
+            actor: $actor,
+            subject: $subject,
+            guard: $guard,
+            channel: $requestDetails['channel'] ?? null,
+            authMethods: $requestDetails['authMethods'] ?? null,
+            ipAddress: $requestDetails['ipAddress'] ?? null,
+            userAgent: $requestDetails['userAgent'] ?? null,
+            credentialHash: $credentialHash,
+            requestId: $requestDetails['requestId'] ?? null,
+            metadata: $metadata,
+        ));
+    }
+
+    /**
+     * @throws LogicException
+     */
+    private function recordAction(Repository $config): RecordAuditLogAction
+    {
         $actionClass = $config->string('authentication.audit.actions.record_audit_log', RecordAuditLogAction::class);
         $action = $this->container->make($actionClass);
 
@@ -374,20 +395,21 @@ final class AuditEventSubscriber
             throw new LogicException("The record audit log action [{$actionClass}] must extend [".RecordAuditLogAction::class.'].');
         }
 
-        $action->execute(new AuditEntry(
-            event: $event,
-            occurredAt: $occurredAt ?? Date::now(),
-            actor: $actor,
-            subject: $subject,
-            guard: $guard,
-            channel: $httpRequest === null ? null : $this->channelOf($httpRequest)->value,
-            authMethods: $httpRequest === null ? null : $this->authMethodsOf($httpRequest),
-            ipAddress: $httpRequest?->ip(),
-            userAgent: $httpRequest === null ? null : $this->userAgentOf($httpRequest),
-            credentialHash: $credentialHash,
-            requestId: $httpRequest === null ? null : $this->requestIdOf($httpRequest),
-            metadata: $metadata,
-        ));
+        return $action;
+    }
+
+    /**
+     * @return array{channel: string, authMethods: list<string>|null, ipAddress: string|null, userAgent: string|null, requestId: string}
+     */
+    private function requestDetailsOf(Request $request): array
+    {
+        return [
+            'channel' => $this->channelOf($request)->value,
+            'authMethods' => $this->authMethodsOf($request),
+            'ipAddress' => $request->ip(),
+            'userAgent' => $this->userAgentOf($request),
+            'requestId' => $this->requestIdOf($request),
+        ];
     }
 
     /**

@@ -62,12 +62,23 @@ final class ContextSwitch
             return;
         }
 
+        $this->saveConfig();
+        $this->applyConfigOf($context);
+
+        $this->auth->shouldUse($context->sessionGuard);
+    }
+
+    private function saveConfig(): void
+    {
         $this->saved = [];
 
         foreach (self::KEYS as $key) {
             $this->saved[$key] = $this->config->get($key);
         }
+    }
 
+    private function applyConfigOf(Context $context): void
+    {
         $this->config->set([
             'fortify.guard' => $context->sessionGuard,
             'fortify.features' => $context->fortifyFeatures(),
@@ -85,8 +96,6 @@ final class ContextSwitch
         if ($context->sessionCookie !== null) {
             $this->config->set('session.cookie', $context->sessionCookie);
         }
-
-        $this->auth->shouldUse($context->sessionGuard);
     }
 
     public function reset(): void

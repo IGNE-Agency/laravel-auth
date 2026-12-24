@@ -66,30 +66,8 @@ final class ActiveSessions
         $currentSessionHash = self::currentSessionHash($request);
         $currentTokenId = $this->tokens->currentTokenId($user);
 
-        $webSessions = $this->webSessions($user)->map(static function (stdClass $row) use ($currentSessionHash): ActiveSession {
-            $hash = self::hashSessionId(self::sessionIdOf($row));
-            $ipAddress = data_get($row, 'ip_address');
-            $userAgent = data_get($row, 'user_agent');
-            $lastActivity = data_get($row, 'last_activity');
-
-            return new ActiveSession(
-                id: self::SESSION_PREFIX.$hash,
-                type: Channel::Session,
-                name: DeviceName::fromUserAgent(is_string($userAgent) ? $userAgent : null),
-                ipAddress: is_string($ipAddress) ? $ipAddress : null,
-                lastActiveAt: is_numeric($lastActivity) ? Date::createFromTimestamp($lastActivity) : null,
-                isCurrent: $hash === $currentSessionHash,
-            );
-        });
-
-        $tokens = $this->activeTokens($user)->map(static fn (AccessToken $token): ActiveSession => new ActiveSession(
-            id: self::TOKEN_PREFIX.$token->id,
-            type: Channel::Token,
-            name: $token->name,
-            ipAddress: null,
-            lastActiveAt: $token->lastUsedAt ?? $token->createdAt,
-            isCurrent: $token->id === $currentTokenId,
-        ));
+        $webSessions = $this->webSessions($user)->map(static fn (stdClass $row): ActiveSession => self::fromSessionRow($row, $currentSessionHash));
+        $tokens = $this->activeTokens($user)->map(static fn (AccessToken $token): ActiveSession => self::fromAccessToken($token, $currentTokenId));
 
         return $webSessions->toBase()
             ->concat($tokens)
@@ -98,6 +76,35 @@ final class ActiveSessions
                 static fn (ActiveSession $a, ActiveSession $b): int => ($b->lastActiveAt?->getTimestamp() ?? 0) <=> ($a->lastActiveAt?->getTimestamp() ?? 0),
             ])
             ->values();
+    }
+
+    private static function fromSessionRow(stdClass $row, ?string $currentSessionHash): ActiveSession
+    {
+        $hash = self::hashSessionId(self::sessionIdOf($row));
+        $ipAddress = data_get($row, 'ip_address');
+        $userAgent = data_get($row, 'user_agent');
+        $lastActivity = data_get($row, 'last_activity');
+
+        return new ActiveSession(
+            id: self::SESSION_PREFIX.$hash,
+            type: Channel::Session,
+            name: DeviceName::fromUserAgent(is_string($userAgent) ? $userAgent : null),
+            ipAddress: is_string($ipAddress) ? $ipAddress : null,
+            lastActiveAt: is_numeric($lastActivity) ? Date::createFromTimestamp($lastActivity) : null,
+            isCurrent: $hash === $currentSessionHash,
+        );
+    }
+
+    private static function fromAccessToken(AccessToken $token, ?string $currentTokenId): ActiveSession
+    {
+        return new ActiveSession(
+            id: self::TOKEN_PREFIX.$token->id,
+            type: Channel::Token,
+            name: $token->name,
+            ipAddress: null,
+            lastActiveAt: $token->lastUsedAt ?? $token->createdAt,
+            isCurrent: $token->id === $currentTokenId,
+        );
     }
 
     /**

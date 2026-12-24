@@ -67,7 +67,19 @@ final class AuthenticationOperationTransformer implements OperationTransformer
         }
 
         $operation->setAttribute(self::REPLACED_SCHEMAS_ATTRIBUTE, $this->referencedSchemaNames($operation));
+        $this->describeOperation($operation, $definition);
+        $operation->parameters = $this->parametersOf($operation, $definition);
+        $operation->requestBodyObject = $definition->requestBody === null
+            ? null
+            : RequestBodyObject::make()->required()->setContent('application/json', Schema::fromType($definition->requestBody));
+        $operation->responses = [
+            ...$definition->responses,
+            ...$this->errorResponses($definition, $routeInfo->route, $middleware->all(), $schemas),
+        ];
+    }
 
+    private function describeOperation(Operation $operation, OperationSchema $definition): void
+    {
         $operation->summary($definition->summary);
         $operation->description(self::describe($definition->description, [
             'Session mode' => $definition->sessionDescription,
@@ -78,23 +90,27 @@ final class AuthenticationOperationTransformer implements OperationTransformer
             Channel::Token->value => self::describe($definition->description, [$definition->tokenDescription]),
         ]);
         $operation->setTags(['Authentication']);
+    }
+
+    /**
+     * The route's path parameters that the definition doesn't document,
+     * followed by the definition's own.
+     *
+     * @return list<Parameter|Reference>
+     */
+    private function parametersOf(Operation $operation, OperationSchema $definition): array
+    {
         $definedPathParameters = array_map(
             fn (Parameter $parameter): string => $parameter->name,
             array_filter($definition->parameters, fn (Parameter $parameter): bool => $parameter->in === 'path'),
         );
-        $operation->parameters = [
+
+        return [
             ...array_values(array_filter(
                 $operation->parameters,
                 fn (Parameter|Reference $parameter): bool => $parameter instanceof Parameter && $parameter->in === 'path' && ! in_array($parameter->name, $definedPathParameters, true),
             )),
             ...$definition->parameters,
-        ];
-        $operation->requestBodyObject = $definition->requestBody === null
-            ? null
-            : RequestBodyObject::make()->required()->setContent('application/json', Schema::fromType($definition->requestBody));
-        $operation->responses = [
-            ...$definition->responses,
-            ...$this->errorResponses($definition, $routeInfo->route, $middleware->all(), $schemas),
         ];
     }
 
