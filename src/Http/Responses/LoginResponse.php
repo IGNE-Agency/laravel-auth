@@ -7,6 +7,7 @@ namespace Igne\Auth\Http\Responses;
 use Igne\Auth\Authentication\IdentityConfirmation;
 use Igne\Auth\Http\Channel;
 use Igne\Auth\Http\Responses\Concerns\IssuesAccessTokenAfterLogin;
+use Igne\Auth\Lockout\KnownDevices;
 use Igne\Auth\Sessions\HeaderSessionFactory;
 use Igne\Auth\Tokens\Contracts\IssuesAccessTokens;
 use Igne\Auth\TwoFactor\DeviceTrust;
@@ -64,6 +65,7 @@ final class LoginResponse implements LoginResponseContract
             'two_factor' => false,
             'token' => $token->plainTextToken,
             'expires_at' => $token->expiresAt?->toJSON(),
+            'known_device' => KnownDevices::issuedDuring($request),
         ]);
     }
 }

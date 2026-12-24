@@ -21,4 +21,11 @@ enum LockoutMethod: string
      * challenge or step-up. Both count together.
      */
     case TwoFactor = 'two_factor';
+
+    /**
+     * A password at login. The lock only stops devices the account didn't
+     * log in on with its password before (see KnownDevices), so it can't be
+     * used to lock the owner out.
+     */
+    case Password = 'password';
 }

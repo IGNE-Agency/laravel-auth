@@ -13,6 +13,7 @@ use Igne\Auth\Authentication\Actions\ResetPassword;
 use Igne\Auth\Authentication\Actions\UpdatePassword;
 use Igne\Auth\Authentication\AuthenticateCredentials;
 use Igne\Auth\Authentication\ConfirmIdentity;
+use Igne\Auth\Authentication\UserProviderResolver;
 use Igne\Auth\Contexts\Context;
 use Igne\Auth\Contexts\Contexts;
 use Igne\Auth\Contexts\ContextSwitch;
@@ -33,7 +34,9 @@ use Igne\Auth\Http\Responses\LoginResponse;
 use Igne\Auth\Http\Responses\LogoutResponse;
 use Igne\Auth\Http\Responses\RecordIdentityConfirmation;
 use Igne\Auth\Http\Responses\TwoFactorLoginResponse;
+use Igne\Auth\Lockout\KnownDevices;
 use Igne\Auth\Lockout\Listeners\RecordTwoFactorFailure;
+use Igne\Auth\Lockout\Listeners\ResetPasswordLockout;
 use Igne\Auth\Lockout\Listeners\ResetTwoFactorLockout;
 use Igne\Auth\Lockout\Listeners\SendLockoutNotification;
 use Igne\Auth\Lockout\LockoutSettings;
@@ -246,7 +249,8 @@ final class AuthenticationServiceProvider extends ServiceProvider
 
     /**
      * Validate the lockout settings, count wrong two-factor codes towards the
-     * lockout and tell users when a method locks for their account.
+     * lockout, start the password lockout over after a password reset, and
+     * tell users when a method locks for their account.
      */
     private function configureLockout(): void
     {
@@ -256,6 +260,7 @@ final class AuthenticationServiceProvider extends ServiceProvider
         $events->listen(AuthenticationMethodLockedOut::class, SendLockoutNotification::class);
         $events->listen(TwoFactorAuthenticationFailed::class, RecordTwoFactorFailure::class);
         $events->listen(ValidTwoFactorAuthenticationCodeProvided::class, ResetTwoFactorLockout::class);
+        $events->listen(PasswordReset::class, ResetPasswordLockout::class);
     }
 
     /**
@@ -381,21 +386,29 @@ final class AuthenticationServiceProvider extends ServiceProvider
 
     private function configureRateLimiting(): void
     {
-        // The login route's own limit, whatever Fortify's "limiters.login"
+        // The login route's own limits, whatever Fortify's "limiters.login"
         // says: with Fortify's published config, Fortify leaves the login
         // throttle to a route middleware that the package's routes would not
-        // have otherwise. The key hashes the email address, so it never holds
-        // personal data.
-        RateLimiter::for('authentication.login', static function (Request $request): Limit {
+        // have otherwise. "per_email" caps the guesses at one account from
+        // any number of IP addresses; a device the account logged in on
+        // before skips it, so it can't lock the owner out. The keys hash the
+        // email address, so they never hold personal data.
+        RateLimiter::for('authentication.login', static function (Request $request): array {
             $username = $request->input(Fortify::username());
+            $emailKey = hash('sha256', is_string($username) ? Str::lower(trim($username)) : '');
+            $lockoutResponse = static function (Request $request, array $headers): never {
+                event(new Lockout($request));
 
-            return self::limit('login.per_email_and_ip')
-                ->by(self::contextThrottleKey().hash('sha256', is_string($username) ? Str::lower(trim($username)) : '').'|'.$request->ip())
-                ->response(static function (Request $request, array $headers): never {
-                    event(new Lockout($request));
+                throw new ThrottleRequestsException('Too Many Attempts.', null, $headers);
+            };
 
-                    throw new ThrottleRequestsException('Too Many Attempts.', null, $headers);
-                });
+            $limits = [self::limit('login.per_email_and_ip')->by(self::contextThrottleKey().$emailKey.'|'.$request->ip())->response($lockoutResponse)];
+
+            if (! self::comesFromKnownDevice($request, $username)) {
+                $limits[] = self::limit('login.per_email')->by(self::contextThrottleKey().'email:'.$emailKey)->response($lockoutResponse);
+            }
+
+            return $limits;
         });
 
         RateLimiter::for('authentication.password-confirmation', static fn (Request $request): Limit => self::limit('password_confirmation.per_user')->by(self::userThrottleKey($request)));
@@ -469,6 +482,25 @@ final class AuthenticationServiceProvider extends ServiceProvider
                 self::limit('confirmation_code.requests_per_user')->by(self::userThrottleKey($request)),
             ];
         });
+    }
+
+    /**
+     * Determine whether a login comes from a device the account logged in on
+     * with its password before. The user is only looked up when the request
+     * carries a device token.
+     */
+    private static function comesFromKnownDevice(Request $request, mixed $username): bool
+    {
+        $container = Container::getInstance();
+        $knownDevices = $container->make(KnownDevices::class);
+
+        if (! is_string($username) || ! $knownDevices->hasDeviceToken($request)) {
+            return false;
+        }
+
+        $user = $container->make(UserProviderResolver::class)->findByUsername($username);
+
+        return $user !== null && $knownDevices->isKnown($request, $user);
     }
 
     /**

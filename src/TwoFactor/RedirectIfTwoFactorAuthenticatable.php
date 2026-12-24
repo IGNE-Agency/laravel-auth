@@ -6,6 +6,7 @@ namespace Igne\Auth\TwoFactor;
 
 use Igne\Auth\Contexts\Contexts;
 use Igne\Auth\Http\Channel;
+use Igne\Auth\Lockout\KnownDevices;
 use Igne\Auth\TwoFactor\Contracts\TwoFactorAuthenticatable;
 use Illuminate\Contracts\Auth\StatefulGuard;
 use Illuminate\Http\JsonResponse;
@@ -73,7 +74,11 @@ class RedirectIfTwoFactorAuthenticatable extends FortifyRedirectIfTwoFactorAuthe
         PendingTwoFactorChallenge::belongTo($request->session(), $this->contexts->current());
 
         if ($isTokenMode && $response instanceof JsonResponse) {
-            $response->setData(['two_factor' => true, 'challenge' => $request->session()->getId()]);
+            $response->setData([
+                'two_factor' => true,
+                'challenge' => $request->session()->getId(),
+                'known_device' => KnownDevices::issuedDuring($request),
+            ]);
         }
 
         return $response;
