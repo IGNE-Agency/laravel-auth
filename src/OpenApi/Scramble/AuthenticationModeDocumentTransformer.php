@@ -24,11 +24,8 @@ use Igne\Auth\Http\Channel;
 use Igne\Auth\OpenApi\Schemas\AuthenticationMode;
 
 /**
- * Turns the document into the document of one authentication mode: it leaves
- * out the security schemes, security requirements, parameters, responses and
- * properties marked with the other mode ({@see AuthenticationMode}), and gives
- * the package's operations their description for this mode. Parts without a
- * mark stay as they are.
+ * Turns the document into the document of one authentication mode, leaving
+ * out the parts marked with the other mode ({@see AuthenticationMode}).
  */
 final readonly class AuthenticationModeDocumentTransformer implements DocumentTransformer
 {
@@ -102,9 +99,6 @@ final readonly class AuthenticationModeDocumentTransformer implements DocumentTr
         }
     }
 
-    /**
-     * Give a package operation its description for this mode.
-     */
     private function describe(Operation $operation): void
     {
         $descriptions = $operation->getAttribute(AuthenticationOperationTransformer::MODE_DESCRIPTIONS_ATTRIBUTE);

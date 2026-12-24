@@ -8,9 +8,6 @@ use Igne\Auth\Contexts\Contexts;
 use Igne\Auth\Contexts\ContextSwitch;
 use Illuminate\Routing\Events\RouteMatched;
 
-/**
- * Switches to the context of the matched route.
- */
 final readonly class SwitchContext
 {
     public function __construct(

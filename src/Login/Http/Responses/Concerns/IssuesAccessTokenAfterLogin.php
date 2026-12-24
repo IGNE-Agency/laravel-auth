@@ -26,9 +26,8 @@ use Illuminate\Http\Request;
 trait IssuesAccessTokenAfterLogin
 {
     /**
-     * Issue the access token, named after the client device, and drop the
-     * header session and the session guard's login. The login confirmed the
-     * user's identity, so the token's own header session starts confirmed.
+     * The login confirmed the user's identity, so the token's own header
+     * session starts confirmed.
      */
     protected function issueAccessToken(Request $request, Authenticatable $user): NewAccessToken
     {
@@ -46,9 +45,8 @@ trait IssuesAccessTokenAfterLogin
     }
 
     /**
-     * Fortify logged the user into the session guard to get here. A token
-     * client never gets that session, so the guard forgets the login: the
-     * user, and the login id in the guard's own (never saved) store.
+     * Fortify logged the user into the session guard to get here, but a token
+     * client never gets that session.
      */
     protected function forgetSessionLogin(): void
     {

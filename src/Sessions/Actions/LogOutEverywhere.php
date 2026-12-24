@@ -15,10 +15,8 @@ use Illuminate\Database\DatabaseManager;
 use Illuminate\Http\Request;
 
 /**
- * Logs a user out everywhere: their web sessions, access tokens and trusted
- * devices end, and their remember token cycles. When the request runs in a
- * session of that same user, that session ends as well, also with a session
- * driver the session list can't reach.
+ * When the request runs in a session of the same user, that session ends
+ * too, also with a session driver the session list can't reach.
  */
 final class LogOutEverywhere
 {

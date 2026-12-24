@@ -10,17 +10,11 @@ use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Facades\Date;
 
 /**
- * When the user last confirmed their identity, kept in their session (the
- * header session in token mode) per context, so a confirmation in one context
- * never counts in another. An explicit login counts as a confirmation, and so
- * does Fortify's confirm-password route (RecordIdentityConfirmation). A
- * session restored from a "remember me" cookie doesn't.
+ * When the user last confirmed their identity, kept in their session per
+ * context, so a confirmation in one context never counts in another.
  */
 final class IdentityConfirmation
 {
-    /**
-     * The session key that holds the confirmation times, by context.
-     */
     public const string SESSION_KEY = 'authentication.identity_confirmed_at';
 
     public function __construct(
@@ -33,10 +27,6 @@ final class IdentityConfirmation
         $session->put($this->key(), Date::now()->getTimestamp());
     }
 
-    /**
-     * Determine whether the identity was confirmed within the window:
-     * "auth.password_timeout" seconds unless given.
-     */
     public function isRecent(Session $session, ?int $seconds = null): bool
     {
         $confirmedAt = $session->get($this->key());

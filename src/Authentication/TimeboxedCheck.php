@@ -9,9 +9,8 @@ use Illuminate\Config\Repository;
 use Illuminate\Support\Timebox;
 
 /**
- * Runs a check of a secret in at least "auth.timebox_duration" microseconds
- * when it fails, like Laravel's own guard, so the response time doesn't
- * reveal whether the user or the secret exists.
+ * A failed check of a secret takes a minimum time, like Laravel's own guard,
+ * so the response time doesn't reveal whether the user or the secret exists.
  */
 final class TimeboxedCheck
 {

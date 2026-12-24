@@ -25,21 +25,19 @@ use Illuminate\Routing\Route;
 use Illuminate\Support\Str;
 
 /**
- * Documents the package routes with explicit schemas, and marks every route
- * behind "auth:sanctum" as authenticated by a bearer token or by the session
- * cookie plus the XSRF header.
+ * Documents the package routes with their explicit schemas and security
+ * requirements.
  */
 final class AuthenticationOperationTransformer implements OperationTransformer
 {
     /**
-     * The operation attribute that lists the component schemas the inferred
-     * documentation referenced before the explicit schemas replaced it.
+     * The component schemas the inferred documentation referenced before the
+     * explicit schemas replaced it.
      */
     public const string REPLACED_SCHEMAS_ATTRIBUTE = 'authentication.replaced_schemas';
 
     /**
-     * The operation attribute that holds its description for one
-     * authentication mode, by mode.
+     * The operation's description for each authentication mode.
      */
     public const string MODE_DESCRIPTIONS_ATTRIBUTE = 'authentication.mode_descriptions';
 
@@ -101,8 +99,8 @@ final class AuthenticationOperationTransformer implements OperationTransformer
     }
 
     /**
-     * Get the name the route's operation is documented under: its name in the
-     * default context ("authentication.login" for "authentication.admin.login").
+     * Every context's route is documented under its name in the default
+     * context.
      */
     private function operationName(Route $route): ?string
     {
@@ -117,9 +115,6 @@ final class AuthenticationOperationTransformer implements OperationTransformer
     }
 
     /**
-     * Join the description that holds in both modes with the mode-specific
-     * ones, each as a paragraph, labelled by its key when it is a string.
-     *
      * @param  array<int|string, string>  $modeDescriptions
      */
     private static function describe(string $description, array $modeDescriptions): string
@@ -134,9 +129,6 @@ final class AuthenticationOperationTransformer implements OperationTransformer
     }
 
     /**
-     * Get the names of the component schemas the operation's request body and
-     * responses reference.
-     *
      * @return list<string>
      */
     private function referencedSchemaNames(Operation $operation): array
@@ -152,9 +144,6 @@ final class AuthenticationOperationTransformer implements OperationTransformer
     }
 
     /**
-     * Get the error responses that follow from the route's middleware and
-     * request body.
-     *
      * @param  array<int|string, string>  $middleware
      * @return list<Response|Reference>
      */
@@ -173,9 +162,6 @@ final class AuthenticationOperationTransformer implements OperationTransformer
     }
 
     /**
-     * Get the codes the two-factor enforcement can answer an authenticated
-     * route with.
-     *
      * @return list<ErrorCode>
      */
     private function twoFactorErrorCodes(Route $route): array

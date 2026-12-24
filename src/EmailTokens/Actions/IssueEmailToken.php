@@ -19,9 +19,6 @@ use SensitiveParameter;
  */
 final class IssueEmailToken
 {
-    /**
-     * The length of a link token: 64 random characters.
-     */
     public const int TOKEN_LENGTH = 64;
 
     /**

@@ -16,9 +16,7 @@ use Laravel\Nova\Util;
 
 /**
  * While a Nova user still has to set up two-factor authentication, Nova shows
- * only User Security: the main menu, global search, notification center and
- * the password panel are hidden, and a password change is refused like any
- * other request that needs the setup first: Nova sends it to User Security.
+ * only User Security.
  *
  * Nova keeps these settings in static properties, which outlive the request
  * on Octane and other long-lived workers. So the values are saved before
@@ -27,7 +25,7 @@ use Laravel\Nova\Util;
 final class HideChromeDuringTwoFactorSetup
 {
     /**
-     * Nova's values before this request changed them, or null when it didn't.
+     * Nova's values before this request changed them.
      *
      * @var array{mainMenuCallback: (callable(Request, Menu): (iterable<mixed>|Menu))|null, withGlobalSearch: bool, withNotificationCenter: bool, fortifyFeatures: mixed}|null
      */
@@ -73,9 +71,6 @@ final class HideChromeDuringTwoFactorSetup
         )));
     }
 
-    /**
-     * Put Nova's values back, so the next request starts from the app's own.
-     */
     public function restore(): void
     {
         if ($this->saved === null) {

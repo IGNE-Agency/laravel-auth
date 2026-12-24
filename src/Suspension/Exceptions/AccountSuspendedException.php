@@ -31,8 +31,7 @@ final class AccountSuspendedException extends AuthenticationException
     }
 
     /**
-     * A form login, such as Nova's, gets the message as an error on the
-     * username field.
+     * A form login gets the message as an error on the username field.
      *
      * @param  Request  $request
      */

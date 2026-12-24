@@ -21,20 +21,12 @@ use SensitiveParameter;
  * lock its owner out of the devices they already use), and a login on a new
  * device can be told to the user.
  *
- * A device gets a device token after every completed login: in session mode
- * as the "lockout.known_device.cookie" cookie, in token mode as
- * "known_device" in the login answer, which the client sends back in the
- * "lockout.known_device.header" header. The token is
- * "{expires}.{signature}", signed with the app key over the user and their
- * current password hash. Changing the password makes every token of the
- * account unknown, and the token itself holds nothing about the user.
+ * A device token is signed over the user and their current password hash, so
+ * changing the password makes every token of the account unknown, and the
+ * token itself holds nothing about the user.
  */
 final class KnownDevices
 {
-    /**
-     * The device token issued to a token client during this request, which
-     * the login answer passes on.
-     */
     private ?string $issuedToken = null;
 
     public function __construct(
@@ -42,10 +34,6 @@ final class KnownDevices
         private readonly CookieJar $cookies,
     ) {}
 
-    /**
-     * Determine whether the request comes from a device the user logged in on
-     * before, since their password last changed.
-     */
     public function isKnown(Request $request, Authenticatable $user): bool
     {
         $deviceToken = $this->deviceTokenOf($request);
@@ -70,18 +58,13 @@ final class KnownDevices
     }
 
     /**
-     * Determine whether the request carries a device token at all, before
-     * anything looks the user up.
+     * Lets a caller skip looking the user up when there is no device token.
      */
     public function hasDeviceToken(Request $request): bool
     {
         return $this->deviceTokenOf($request) !== null;
     }
 
-    /**
-     * Give the device a token after the user logged in on it: a cookie in
-     * session mode, otherwise the token the login answer passes on.
-     */
     public function remember(Request $request, Authenticatable $user): void
     {
         $days = $this->config->integer('authentication.expiration.known_device.days', 180);
@@ -97,9 +80,6 @@ final class KnownDevices
         $this->issuedToken = $deviceToken;
     }
 
-    /**
-     * Get the device token issued to a token client during the request.
-     */
     public function issuedToken(): ?string
     {
         return $this->issuedToken;
@@ -139,8 +119,7 @@ final class KnownDevices
     }
 
     /**
-     * Get the current app key first, then the previous ones, so rotating the
-     * key keeps devices known.
+     * Previous app keys count too, so rotating the key keeps devices known.
      *
      * @return non-empty-list<string>
      *

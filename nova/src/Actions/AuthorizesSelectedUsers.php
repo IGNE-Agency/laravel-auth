@@ -11,19 +11,16 @@ use Laravel\Nova\Http\Requests\NovaRequest;
 
 /**
  * Lets a gate decide, per selected user, who may see and run an account
- * action. The package defines its gates to deny everyone; apps define their
- * own.
+ * action.
  */
 trait AuthorizesSelectedUsers
 {
     /**
-     * Get the name of the gate, called with the admin and the target user.
+     * The gate is called with the admin and the target user.
      */
     abstract protected static function gate(): string;
 
     /**
-     * Get the contract a target user must implement.
-     *
      * @return class-string
      */
     abstract protected static function targetContract(): string;
@@ -38,8 +35,7 @@ trait AuthorizesSelectedUsers
     }
 
     /**
-     * Get the id of the one user the action list is for, like Nova's action
-     * controller does.
+     * Mirrors how Nova's action controller finds the one selected user.
      */
     private static function selectedResourceId(NovaRequest $request): int|string|null
     {

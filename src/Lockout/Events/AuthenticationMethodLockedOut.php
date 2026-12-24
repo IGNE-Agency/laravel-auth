@@ -8,9 +8,6 @@ use Carbon\CarbonInterface;
 use Igne\Auth\Lockout\LockoutMethod;
 use Illuminate\Contracts\Auth\Authenticatable;
 
-/**
- * A method locked for a user after too many failures in a row.
- */
 final class AuthenticationMethodLockedOut
 {
     public function __construct(

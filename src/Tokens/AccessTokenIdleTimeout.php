@@ -8,8 +8,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Date;
 
 /**
- * Tells whether an access token went unused for longer than
- * "authentication.expiration.access_token.idle_minutes" (null for no limit).
+ * Tells whether an access token went unused for too long.
  */
 final class AccessTokenIdleTimeout
 {

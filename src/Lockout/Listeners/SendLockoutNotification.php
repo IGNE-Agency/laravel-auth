@@ -9,11 +9,6 @@ use Illuminate\Config\Repository;
 use Illuminate\Notifications\Notification;
 use LogicException;
 
-/**
- * Tells the user a method locked, with the notification in
- * "authentication.lockout.notification" (null sends nothing). It is
- * constructed as (LockoutMethod $method, CarbonInterface $lockedUntil).
- */
 final class SendLockoutNotification
 {
     public function __construct(private readonly Repository $config) {}

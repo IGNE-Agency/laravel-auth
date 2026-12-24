@@ -10,9 +10,6 @@ use Igne\Auth\Passwords\Exceptions\PasswordUnavailableException;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * Only lets users through that can log in with a password.
- */
 final class EnsurePasswordAuthenticatable
 {
     /**

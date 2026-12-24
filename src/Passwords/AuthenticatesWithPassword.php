@@ -18,19 +18,12 @@ use SensitiveParameter;
  */
 trait AuthenticatesWithPassword
 {
-    /**
-     * Determine whether the user can log in with a password right now. A user
-     * without a password can't.
-     */
     public function canAuthenticateWithPassword(): bool
     {
         return filled($this->getAuthPassword());
     }
 
     /**
-     * Send the password reset notification in the current context's
-     * "password_reset.notification" option.
-     *
      * @param  string  $token
      */
     public function sendPasswordResetNotification(#[SensitiveParameter] $token): void

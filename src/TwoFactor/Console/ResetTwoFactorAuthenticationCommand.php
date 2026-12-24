@@ -12,10 +12,6 @@ use Illuminate\Console\Command;
 use LogicException;
 use Symfony\Component\Console\Attribute\AsCommand;
 
-/**
- * Resets the two-factor authentication of a user who lost their
- * authenticator, and logs them out everywhere.
- */
 #[AsCommand(name: 'authentication:two-factor:reset')]
 final class ResetTwoFactorAuthenticationCommand extends Command
 {

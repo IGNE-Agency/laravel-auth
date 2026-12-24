@@ -22,8 +22,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Emails a confirmation code to the authenticated user, when an emailed code
- * is how they confirm their identity. They send it as the "password" to the
- * confirm-password route.
+ * is how they confirm their identity.
  */
 final class ConfirmationCodeController
 {

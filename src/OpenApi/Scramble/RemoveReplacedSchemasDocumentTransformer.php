@@ -40,8 +40,6 @@ final class RemoveReplacedSchemasDocumentTransformer implements DocumentTransfor
     }
 
     /**
-     * Get the schema names the operation transformer recorded on the operation.
-     *
      * @return list<string>
      */
     private static function replacedSchemaNames(Operation $operation): array

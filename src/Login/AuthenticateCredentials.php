@@ -30,24 +30,17 @@ use Laravel\Fortify\Fortify;
 use SensitiveParameter;
 
 /**
- * Checks the login credentials in place of Fortify's own check
- * (Fortify::authenticateUsing()). The "password" field holds the user's
- * password or a magic link code; instead of a username and password, the
- * request may hold the "token" from a magic link mail.
+ * Checks the login credentials in place of Fortify's own check.
  *
  * Fortify calls the callback twice for one login, so the outcome is memoized
  * on the request, and a magic link is consumed only once.
  */
 final class AuthenticateCredentials
 {
-    /**
-     * The request attribute that holds the memoized outcome.
-     */
     public const string USER_ATTRIBUTE = 'authentication.user';
 
     /**
-     * The request attribute that lists the AuthenticationMethod cases the user
-     * proved.
+     * The AuthenticationMethod cases the user proved.
      */
     public const string METHODS_ATTRIBUTE = 'authentication.methods';
 
@@ -91,10 +84,8 @@ final class AuthenticateCredentials
     }
 
     /**
-     * Remember the user and the factor they proved, so the next call answers
-     * with this user. Fortify passes its LoginRequest, a copy of the current
-     * request, so the current request gets the factor too: the two-factor
-     * listeners and the audit log read it from there.
+     * Fortify passes its LoginRequest, a copy of the current request, so the
+     * current request gets the factor too.
      */
     public function remember(Request $request, Authenticatable $user, AuthenticationMethod $method): void
     {
@@ -109,9 +100,8 @@ final class AuthenticateCredentials
     }
 
     /**
-     * In a context that verifies email addresses, refuse a user who hasn't
-     * verified theirs, and email them a new link. A magic link proves the
-     * address, so it verifies it instead.
+     * A magic link proves the address, so it verifies it instead of refusing
+     * the login.
      *
      * @throws EmailUnverifiedException
      */
@@ -133,9 +123,6 @@ final class AuthenticateCredentials
     }
 
     /**
-     * Find the user and check what they submitted: the token from a magic
-     * link mail, or a username with a password or magic link code.
-     *
      * @return array{Authenticatable, AuthenticationMethod}|null
      */
     private function authenticate(Request $request): ?array
@@ -166,10 +153,8 @@ final class AuthenticateCredentials
     }
 
     /**
-     * Get the factor the secret proves: the password, unless the password
-     * lockout stops it, else a magic link code. A wrong password counts
-     * towards the lockout, except on a device the account logged in on
-     * before.
+     * The password lockout doesn't apply on a device the account logged in
+     * on before.
      */
     private function methodProvedBy(Request $request, Authenticatable $user, #[SensitiveParameter] string $secret): ?AuthenticationMethod
     {
@@ -197,10 +182,6 @@ final class AuthenticateCredentials
         return null;
     }
 
-    /**
-     * Check the password of a user that can log in with one, and rehash it
-     * when its hash is outdated.
-     */
     private function authenticateWithPassword(Authenticatable $user, #[SensitiveParameter] string $password): bool
     {
         if (! $this->usesPassword($user)) {
@@ -227,9 +208,8 @@ final class AuthenticateCredentials
     }
 
     /**
-     * Consume a magic link of a user that can log in with one, in a context
-     * that offers magic links. A code typed on another device than the one
-     * that asked for it fails like a wrong one.
+     * A code typed on another device than the one that asked for it fails
+     * like a wrong one.
      */
     private function authenticateWithMagicLink(Request $request, Authenticatable $user, #[SensitiveParameter] string $code): bool
     {
@@ -242,11 +222,6 @@ final class AuthenticateCredentials
         return $this->consumeEmailToken->consumeCode($user, EmailTokenPurpose::MagicLink, $code, $this->magicLinkDevice->secretOf($request)) === ConsumeEmailTokenResult::Ok;
     }
 
-    /**
-     * Consume the token from a magic link mail, in a context that offers
-     * magic links, and get its user: a user of the context's model that can
-     * log in with magic links.
-     */
     private function authenticateWithMagicLinkToken(Request $request, #[SensitiveParameter] string $token): ?Authenticatable
     {
         if (! $this->contexts->current()->hasFeature(Feature::MagicLink)) {

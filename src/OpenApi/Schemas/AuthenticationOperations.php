@@ -286,9 +286,6 @@ final class AuthenticationOperations
         };
     }
 
-    /**
-     * A 200 response with a "data" list of the schema.
-     */
     private function list(string $description, Type $item): Response
     {
         return Response::make(200)
@@ -379,9 +376,6 @@ final class AuthenticationOperations
         return 'the device token for the '.$this->knownDeviceHeader().' header, which keeps the password lockout and the per-email login limit from stopping this device, and its next logins from counting as ones on a new device. Replace the stored one with it.';
     }
 
-    /**
-     * The body of a login: the login route's and the verification link's.
-     */
     private function loginResponseBody(): ObjectType
     {
         return (new ObjectType)

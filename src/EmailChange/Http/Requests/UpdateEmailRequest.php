@@ -11,8 +11,8 @@ use Illuminate\Support\Str;
 use Laravel\Fortify\Fortify;
 
 /**
- * The new email address of the authenticated account. The address belongs
- * to the account itself, so there is nothing to authorize.
+ * The address belongs to the authenticated account itself, so there is
+ * nothing to authorize.
  */
 final class UpdateEmailRequest extends FormRequest
 {

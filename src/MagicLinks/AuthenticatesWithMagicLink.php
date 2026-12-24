@@ -14,7 +14,6 @@ trait AuthenticatesWithMagicLink
     use InteractsWithEmailTokens;
 
     /**
-     * Determine whether the user can log in with a magic link right now.
      * Override it to limit magic links to some users, e.g. to users without
      * a password.
      */

@@ -24,13 +24,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Answers a passed two-factor challenge, which confirms the user's identity.
- * Session mode gets Fortify's own response; the device was trusted when the
- * code was accepted.
- *
- * Token mode gets {token, expires_at, device_token, known_device} after a
- * login challenge, and {device_token} after a step-up of an access token
- * whose trust lapsed.
- * The device token is null unless trust outlasts the access token.
+ * The device was already trusted when the code was accepted.
  */
 final class TwoFactorLoginResponse implements TwoFactorLoginResponseContract
 {
@@ -79,9 +73,6 @@ final class TwoFactorLoginResponse implements TwoFactorLoginResponseContract
         ]);
     }
 
-    /**
-     * Trust the access token the step-up was sent with again.
-     */
     private function stepUpResponse(Request $request, Authenticatable $user, Authenticatable $stepUpUser): JsonResponse
     {
         $this->forgetSessionLogin();

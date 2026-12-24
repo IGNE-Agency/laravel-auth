@@ -182,9 +182,8 @@ final class AuthenticationServiceProvider extends ServiceProvider
     }
 
     /**
-     * Load the package's translations, and fill in Laravel's "auth" group
-     * with the package's own lines, for each locale the app doesn't
-     * translate that group for itself.
+     * Laravel's "auth" group gets the package's lines only for the locales
+     * the app doesn't translate that group for itself.
      */
     private function configureTranslations(): void
     {
@@ -207,10 +206,8 @@ final class AuthenticationServiceProvider extends ServiceProvider
     }
 
     /**
-     * Switch Fortify, Sanctum and the session to the context of every matched
-     * route, put the config back after the request, and check the contexts
-     * and the bindings their features need once every provider, integrations
-     * included, booted.
+     * The contexts are checked once every provider booted, so integrations
+     * can add theirs first.
      */
     private function configureContexts(): void
     {
@@ -225,7 +222,6 @@ final class AuthenticationServiceProvider extends ServiceProvider
     }
 
     /**
-     * Point Fortify at the package's credential check, actions and responses.
      * Apps override the actions with the same Fortify calls in their own
      * providers, which boot after this one.
      */
@@ -250,7 +246,7 @@ final class AuthenticationServiceProvider extends ServiceProvider
         $this->app->scoped(LogoutResponseContract::class, LogoutResponse::class);
         $this->app->scoped(TwoFactorLoginResponseContract::class, TwoFactorLoginResponse::class);
 
-        // Also when the app or Nova binds its own confirmation response.
+        // Also wraps a confirmation response the app or an integration binds.
         $this->app->extend(PasswordConfirmedResponse::class, static fn (Responsable $response): RecordIdentityConfirmation => new RecordIdentityConfirmation($response));
     }
 
@@ -310,8 +306,8 @@ final class AuthenticationServiceProvider extends ServiceProvider
     }
 
     /**
-     * Exempt the package's own routes from the checks they serve: logging in,
-     * the challenge and the setup itself.
+     * The routes that log in and set two-factor authentication up are exempt,
+     * so enforcement can't lock users out of them.
      */
     private function configureTwoFactorEnforcement(): void
     {
@@ -332,8 +328,7 @@ final class AuthenticationServiceProvider extends ServiceProvider
     }
 
     /**
-     * Define the gates of the admin operations on accounts to deny everyone,
-     * unless the app defines them itself.
+     * The admin gates deny everyone until the app defines them.
      */
     private function configureGates(): void
     {
@@ -344,10 +339,6 @@ final class AuthenticationServiceProvider extends ServiceProvider
         }
     }
 
-    /**
-     * Log a user out everywhere after a password reset, and elsewhere after a
-     * password change.
-     */
     private function configureSessions(): void
     {
         $events = $this->app->make(Dispatcher::class);
@@ -356,8 +347,8 @@ final class AuthenticationServiceProvider extends ServiceProvider
     }
 
     /**
-     * Note a change of two-factor authentication on the user's open "this
-     * wasn't me" links, so using one resets it.
+     * So using an open "this wasn't me" link also resets two-factor
+     * authentication.
      */
     private function configureEmailChange(): void
     {
@@ -370,20 +361,14 @@ final class AuthenticationServiceProvider extends ServiceProvider
     }
 
     /**
-     * Write the security events to the audit log. The subscriber listens
-     * after the package's own listeners, so it sees the factors they record.
+     * The subscriber listens after the package's own listeners, so it sees
+     * the factors they record.
      */
     private function configureAudit(): void
     {
         $this->app->make(Dispatcher::class)->subscribe(AuditEventSubscriber::class);
     }
 
-    /**
-     * Register the middleware aliases. The header session runs right after
-     * where a cookie session would start, before authentication and
-     * throttling; the two-factor enforcement runs in the "web" and "api"
-     * groups, right after authentication.
-     */
     private function configureMiddleware(): void
     {
         $router = $this->app->make(Router::class);
@@ -457,10 +442,6 @@ final class AuthenticationServiceProvider extends ServiceProvider
         });
     }
 
-    /**
-     * Document the package routes in the app's Scramble spec, when the app
-     * uses Scramble.
-     */
     private function configureOpenApi(): void
     {
         if (! class_exists(Scramble::class)) {

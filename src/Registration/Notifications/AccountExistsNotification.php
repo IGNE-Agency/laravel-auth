@@ -11,9 +11,7 @@ use Illuminate\Notifications\Notification;
 
 /**
  * The default mail to an address that tried to sign up but already has an
- * account. Apps send their own by setting a context's
- * "registration.account_exists_notification" to a notification without
- * constructor arguments.
+ * account.
  */
 class AccountExistsNotification extends Notification implements ShouldQueue
 {

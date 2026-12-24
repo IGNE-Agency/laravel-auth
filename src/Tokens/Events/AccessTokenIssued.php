@@ -7,9 +7,6 @@ namespace Igne\Auth\Tokens\Events;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\Auth\Authenticatable;
 
-/**
- * An access token was issued to a user.
- */
 final class AccessTokenIssued
 {
     public function __construct(

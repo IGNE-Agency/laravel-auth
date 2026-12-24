@@ -11,11 +11,6 @@ use Igne\Auth\NewDeviceNotification\Notifications\NewDeviceNotification;
 use Illuminate\Notifications\Notification;
 use LogicException;
 
-/**
- * Tells the user about a login on a new device, in a context with the
- * "new_device_notification" feature, with its "notification" option. It is
- * constructed as (string $deviceName, CarbonInterface $loggedInAt).
- */
 final class SendNewDeviceNotification
 {
     public function __construct(private readonly Contexts $contexts) {}

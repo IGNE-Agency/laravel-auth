@@ -6,10 +6,6 @@ namespace Igne\Auth\Tokens\Events;
 
 use Illuminate\Contracts\Auth\Authenticatable;
 
-/**
- * An access token of a user was revoked. The reason is "logout" for a logout
- * and "revoked" by default otherwise.
- */
 final class AccessTokenRevoked
 {
     public function __construct(

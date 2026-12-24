@@ -114,7 +114,7 @@ class SanctumAccessTokenIssuer implements IssuesAccessTokens
     }
 
     /**
-     * Delete the token, which also fires its model events, and announce it.
+     * Deleted through the model, so its model events fire.
      */
     private function revokeToken(Authenticatable $user, PersonalAccessToken $token, string $reason): void
     {
@@ -126,9 +126,7 @@ class SanctumAccessTokenIssuer implements IssuesAccessTokens
     }
 
     /**
-     * Get the personal access token the current request was authenticated
-     * with. Sanctum gives a TransientToken to session requests, which is not
-     * a revocable token.
+     * Sanctum gives session requests a TransientToken, which can't be revoked.
      */
     private function currentToken(Authenticatable $user): ?PersonalAccessToken
     {
@@ -156,9 +154,6 @@ class SanctumAccessTokenIssuer implements IssuesAccessTokens
         return $model::query()->whereMorphedTo('tokenable', $tokenable);
     }
 
-    /**
-     * Get the ID of a token, as the string the package passes around.
-     */
     private static function idOf(PersonalAccessToken $token): string
     {
         $id = $token->getKey();
@@ -170,9 +165,6 @@ class SanctumAccessTokenIssuer implements IssuesAccessTokens
         return (string) $id;
     }
 
-    /**
-     * Ensure the user can hold Sanctum tokens.
-     */
     private function tokenable(Authenticatable $user): Model
     {
         if (! $user instanceof Model || ! in_array(HasApiTokens::class, class_uses_recursive($user), true)) {

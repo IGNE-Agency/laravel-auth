@@ -10,15 +10,12 @@ use Illuminate\Support\Facades\Hash;
 use Laravel\Fortify\Contracts\UpdatesUserPasswords;
 
 /**
- * Changes the password of the authenticated account. The UpdatePasswordRequest
- * validated it, including the current password. Apps replace it with
- * Fortify::updateUserPasswordsUsing().
+ * The UpdatePasswordRequest already validated the input, including the
+ * current password.
  */
 class UpdatePassword implements UpdatesUserPasswords
 {
     /**
-     * Set the account's new password.
-     *
      * @param  array<string, mixed>  $input
      */
     public function update(Authenticatable&Model $user, array $input): void

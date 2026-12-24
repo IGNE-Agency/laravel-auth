@@ -15,18 +15,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Enforces two-factor authentication on every request of a logged-in user.
- * The provider appends it to the "web" and "api" groups and runs it right
- * after authentication, before throttling.
- *
- * - A guest passes.
- * - A user who must have two-factor authentication but has not set it up gets
- *   "two_factor_setup_required".
- * - A user with two-factor authentication on a session, access token or
- *   device that did not verify it gets "two_factor_required".
- *
- * Routes listed in TwoFactorEnforcement skip the checks, and so do routes
- * that call ->withoutMiddleware() with this class. A context without the
- * two-factor feature still checks the users who set it up.
+ * A context without the two-factor feature still checks the users who set it
+ * up.
  *
  * The middleware answers with the exception's response instead of throwing
  * it, so the responder registered for the request answers even when another

@@ -8,10 +8,6 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Fortify\Fortify;
 
-/**
- * A new password for the account in a password reset link. The strength comes
- * from the app's Password::defaults().
- */
 final class ResetPasswordRequest extends FormRequest
 {
     /**

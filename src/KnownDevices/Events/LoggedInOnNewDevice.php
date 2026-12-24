@@ -9,8 +9,7 @@ use Illuminate\Contracts\Auth\Authenticatable;
 
 /**
  * A user logged in on a device they didn't log in on before, or not since
- * their password last changed. The first login after verifying an email
- * address doesn't count.
+ * their password last changed.
  */
 final class LoggedInOnNewDevice
 {

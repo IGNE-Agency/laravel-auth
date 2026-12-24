@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Date;
 
 /**
- * Makes remembered devices. Give the user with ->for($user, 'authenticatable').
+ * Give the user with ->for($user, 'authenticatable').
  *
  * @extends Factory<TrustedDevice>
  */
@@ -32,17 +32,11 @@ final class TrustedDeviceFactory extends Factory
         ];
     }
 
-    /**
-     * A device whose device token has the given secret.
-     */
     public function withSecret(string $secret): static
     {
         return $this->state(['token_hash' => TrustedDevice::hashSecret($secret)]);
     }
 
-    /**
-     * Trust that is bound to an access token instead of a device token.
-     */
     public function forAccessToken(string $accessTokenId): static
     {
         return $this->state([
@@ -53,9 +47,6 @@ final class TrustedDeviceFactory extends Factory
         ]);
     }
 
-    /**
-     * A device whose trust has expired.
-     */
     public function expired(): static
     {
         return $this->state(['expires_at' => Date::now()->subSecond()]);

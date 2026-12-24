@@ -14,9 +14,7 @@ use SensitiveParameter;
 
 /**
  * The default mail to a new email address, with the link that confirms the
- * change. Apps send their own by setting a context's
- * "email_change.confirm_notification" to a notification with the same
- * constructor.
+ * change.
  */
 class ConfirmEmailChangeNotification extends Notification implements ShouldQueue
 {

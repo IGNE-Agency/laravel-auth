@@ -9,16 +9,12 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Session\Session;
 
 /**
- * The login that waits for the two-factor challenge, in the session keys
- * Fortify's challenge reads ("login.id", "login.remember"), plus the context
- * it started in. The challenge route of another context drops it, so a
- * pending login never resolves to a user of another model with the same id.
+ * The login that waits for the two-factor challenge, with the context it
+ * started in. The challenge route of another context drops it, so a pending
+ * login never resolves to a user of another model with the same id.
  */
 final class PendingTwoFactorChallenge
 {
-    /**
-     * The session key of the context the challenge started in.
-     */
     public const string CONTEXT_KEY = 'authentication.login_context';
 
     public static function start(Session $session, Authenticatable $user, Context $context, bool $remember): void
@@ -30,9 +26,6 @@ final class PendingTwoFactorChallenge
         ]);
     }
 
-    /**
-     * Record the context of a challenge Fortify started.
-     */
     public static function belongTo(Session $session, Context $context): void
     {
         if ($session->has('login.id')) {
@@ -46,8 +39,7 @@ final class PendingTwoFactorChallenge
     }
 
     /**
-     * Drop a pending challenge that started in another context, or whose
-     * context is unknown.
+     * A challenge whose context is unknown is dropped too.
      */
     public static function forgetIfForeign(Session $session, Context $context): void
     {

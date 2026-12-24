@@ -26,10 +26,6 @@ final class UserProviderResolver
         private readonly Contexts $contexts,
     ) {}
 
-    /**
-     * Get the user provider of the guard Fortify logs in with, or of the
-     * context's session guard.
-     */
     public function resolve(?Context $context = null): UserProvider
     {
         $guard = $context->sessionGuard ?? $this->config->string('fortify.guard', 'web');
@@ -44,10 +40,8 @@ final class UserProviderResolver
     }
 
     /**
-     * Get the user provider of the user's own model: the current context's
-     * when it holds that model, else the first context's that does. Outside
-     * HTTP, such as in a command or a queued job, that finds the right
-     * provider for any user.
+     * Falls back to the first context of the user's model, so it also finds
+     * the right provider outside HTTP, such as in a command or a queued job.
      */
     public function forUser(Authenticatable $user): UserProvider
     {
@@ -62,18 +56,11 @@ final class UserProviderResolver
         return $this->resolve();
     }
 
-    /**
-     * Find the user with the given username (Fortify's "username" field).
-     */
     public function findByUsername(string $username, ?Context $context = null): ?Authenticatable
     {
         return $this->resolve($context)->retrieveByCredentials([Fortify::username() => $username]);
     }
 
-    /**
-     * Find the user of the same model as the given one with the given email
-     * address (Fortify's "email" field).
-     */
     public function findByEmail(string $email, Authenticatable $sameModelAs): ?Authenticatable
     {
         return $this->forUser($sameModelAs)->retrieveByCredentials([Fortify::email() => $email]);

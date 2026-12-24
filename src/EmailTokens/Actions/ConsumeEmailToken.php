@@ -37,10 +37,7 @@ final class ConsumeEmailToken
     ) {}
 
     /**
-     * Check a typed code against the user's newest unused token for the
-     * purpose. A wrong code counts against the token and towards the
-     * lockout; a correct one resets the lockout. A token bound to a device
-     * only takes codes typed on that device, with its secret.
+     * Only the user's newest unused token for the purpose takes codes.
      */
     public function consumeCode(
         HasEmailTokens $user,
@@ -84,13 +81,12 @@ final class ConsumeEmailToken
     }
 
     /**
-     * Use up the unused, unexpired token for the purpose with the given link
-     * token, of a user of the given morph type. A link token is too long to
-     * guess, so it has no attempts and works while typed codes are locked.
+     * A link token is too long to guess, so it has no attempts and works
+     * while typed codes are locked.
      *
-     * Only magic links are bound to the device that asked for them. Opened on
-     * another device, the token stays unused and the request is refused with
-     * an answer that says so: whoever holds the token knows it is valid.
+     * A token opened on another device than the one it is bound to stays
+     * unused, and the refusal may say so: whoever holds the token already
+     * knows it is valid.
      *
      * @return EmailToken|null the used-up token, or null when none matches
      *
@@ -126,8 +122,7 @@ final class ConsumeEmailToken
     }
 
     /**
-     * Use up a link token of a user of the provider's model, and get the user
-     * through the provider. Without an Eloquent provider no token matches.
+     * Without an Eloquent provider no token matches.
      */
     public function consumeTokenOf(
         UserProvider $provider,
@@ -162,8 +157,7 @@ final class ConsumeEmailToken
     }
 
     /**
-     * Count an attempt before the code is checked, unless the token is used
-     * up, expired or out of attempts. Reserving first means concurrent
+     * The attempt is counted before the code is checked, so concurrent
      * guesses each take an attempt, however they interleave.
      */
     private function reserveAttempt(EmailToken $emailToken): bool
@@ -184,10 +178,6 @@ final class ConsumeEmailToken
         return true;
     }
 
-    /**
-     * Use the token up, unless another request did so first or it lapsed in
-     * the meantime.
-     */
     private function markConsumed(EmailToken $emailToken): bool
     {
         $now = Date::now();

@@ -12,9 +12,7 @@ use Igne\Auth\Http\Channel;
 use Igne\Auth\OpenApi\Schemas\AuthenticationMode;
 
 /**
- * Adds the two ways to authenticate: a bearer token, or the session cookie
- * plus the XSRF header (an SPA through Sanctum's stateful stack), each marked
- * with its authentication mode.
+ * Adds the ways to authenticate, each marked with its authentication mode.
  */
 final class SecuritySchemesDocumentTransformer implements DocumentTransformer
 {
@@ -42,10 +40,6 @@ final class SecuritySchemesDocumentTransformer implements DocumentTransformer
         );
     }
 
-    /**
-     * Get the session cookie name: the pinned "authentication.openapi.session_cookie",
-     * or else the app's session cookie.
-     */
     private function sessionCookie(): string
     {
         $pinned = config('authentication.openapi.session_cookie');

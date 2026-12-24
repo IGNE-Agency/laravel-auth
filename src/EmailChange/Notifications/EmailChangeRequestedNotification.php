@@ -13,10 +13,7 @@ use Illuminate\Notifications\Notification;
 use SensitiveParameter;
 
 /**
- * The default mail to the old email address when a change is requested: who
- * asked for it, and a "this wasn't me" link. Apps send their own by setting a
- * context's "email_change.requested_notification" to a notification with the
- * same constructor.
+ * The default mail to the old email address when a change is requested.
  */
 class EmailChangeRequestedNotification extends Notification implements ShouldQueue
 {

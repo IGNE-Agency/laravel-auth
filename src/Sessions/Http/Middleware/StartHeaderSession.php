@@ -16,8 +16,6 @@ use Symfony\Component\HttpFoundation\Response;
  * flows then run unchanged for bearer-token clients. The session never sets a
  * cookie, and it is not the session store the "web" guard uses, so a login on
  * that guard can't leak into a bearer request.
- *
- * Session-mode requests already have a session and pass through unchanged.
  */
 final class StartHeaderSession
 {

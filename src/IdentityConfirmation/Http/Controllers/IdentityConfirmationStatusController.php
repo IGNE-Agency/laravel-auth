@@ -9,10 +9,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Tells whether the user confirmed their identity recently in the current
- * context: within "seconds" when given, else "auth.password_timeout". It
- * answers as Fortify's confirmed-password-status route, from the key the
- * package's "authentication.confirmed" middleware reads.
+ * Answers like Fortify's confirmed-password-status route, but from the
+ * per-context confirmation that the package's middleware reads.
  */
 final readonly class IdentityConfirmationStatusController
 {

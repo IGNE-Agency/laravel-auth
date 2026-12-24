@@ -10,21 +10,19 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 /**
- * A user whose account admins can suspend. The InteractsWithSuspensions trait
- * implements it.
+ * A user whose account admins can suspend.
  */
 interface CanBeSuspended extends Authenticatable
 {
     /**
-     * Get every suspension of the account, the lifted and ended ones too.
+     * The lifted and ended suspensions too.
      *
      * @return MorphMany<AccountSuspension, covariant Model>
      */
     public function accountSuspensions(): MorphMany;
 
     /**
-     * Get the suspension in force that ends last, or null when the account
-     * isn't suspended.
+     * The suspension in force that ends last.
      */
     public function activeSuspension(): ?AccountSuspension;
 }
