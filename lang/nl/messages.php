@@ -11,7 +11,7 @@ return [
     'magic_link_mail' => [
         'subject' => 'Je inlogcode',
         'introduction' => 'Gebruik de knop hieronder of vul deze code in om in te loggen.',
-        'same_device' => 'De knop en de code werken alleen op het apparaat waarop je deze e-mail hebt aangevraagd. Stuur hem niet door: voor iemand anders werkt hij niet.',
+        'same_device' => 'De knop en de code werken alleen op het apparaat waarop je deze e-mail hebt aangevraagd.',
     ],
     'confirmation_code_mail' => [
         'subject' => 'Je bevestigingscode',
