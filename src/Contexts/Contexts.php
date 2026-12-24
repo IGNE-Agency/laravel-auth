@@ -129,34 +129,53 @@ final class Contexts
             throw new LogicException('The [authentication.contexts] setting needs a ['.Context::DEFAULT.'] context.');
         }
 
-        $prefixes = [];
+        $this->validatePrefixes();
 
         foreach ($this->configured() as $context) {
-            if (isset($this->extensions[$context->name])) {
-                throw new LogicException("The [{$context->name}] authentication context is defined by an integration; pick another name.");
-            }
-
-            $prefix = trim($context->prefix, '/');
-
-            if (isset($prefixes[$prefix])) {
-                throw new LogicException("The [{$prefixes[$prefix]}] and [{$context->name}] authentication contexts both use the [{$prefix}] prefix.");
-            }
-
-            $prefixes[$prefix] = $context->name;
-
-            foreach ([$context->sessionGuard, $context->apiGuard] as $guard) {
-                if (! is_array($this->config->get("auth.guards.{$guard}"))) {
-                    throw new LogicException("The [{$context->name}] authentication context uses the [{$guard}] guard, which is not defined.");
-                }
-            }
-
-            if ($context->passwordBroker !== null && ! is_array($this->config->get("auth.passwords.{$context->passwordBroker}"))) {
-                throw new LogicException("The [{$context->name}] authentication context uses the [{$context->passwordBroker}] password broker, which is not defined.");
-            }
+            $this->validateReferences($context);
         }
 
         $this->validateModels();
+        $this->validateBrokerTables();
         $this->validateMagicLinkUrls();
+    }
+
+    /**
+     * @throws LogicException
+     */
+    private function validatePrefixes(): void
+    {
+        $contextNamesByPrefix = [];
+
+        foreach ($this->configured() as $context) {
+            $prefix = trim($context->prefix, '/');
+
+            if (isset($contextNamesByPrefix[$prefix])) {
+                throw new LogicException("The [{$contextNamesByPrefix[$prefix]}] and [{$context->name}] authentication contexts both use the [{$prefix}] prefix.");
+            }
+
+            $contextNamesByPrefix[$prefix] = $context->name;
+        }
+    }
+
+    /**
+     * @throws LogicException
+     */
+    private function validateReferences(Context $context): void
+    {
+        if (isset($this->extensions[$context->name])) {
+            throw new LogicException("The [{$context->name}] authentication context is defined by an integration; pick another name.");
+        }
+
+        foreach ([$context->sessionGuard, $context->apiGuard] as $guard) {
+            if (! is_array($this->config->get("auth.guards.{$guard}"))) {
+                throw new LogicException("The [{$context->name}] authentication context uses the [{$guard}] guard, which is not defined.");
+            }
+        }
+
+        if ($context->passwordBroker !== null && ! is_array($this->config->get("auth.passwords.{$context->passwordBroker}"))) {
+            throw new LogicException("The [{$context->name}] authentication context uses the [{$context->passwordBroker}] password broker, which is not defined.");
+        }
     }
 
     /**
@@ -183,7 +202,6 @@ final class Contexts
     private function validateModels(): void
     {
         $models = [];
-        $brokerTables = [];
         $apiGuardsWithoutModel = [];
 
         foreach ($this->all() as $context) {
@@ -196,38 +214,27 @@ final class Contexts
                 throw new LogicException("The [{$context->name}] authentication context's guards [{$context->sessionGuard}] and [{$context->apiGuard}] use different models.");
             }
 
-            if ($model === null) {
-                continue;
+            if ($model !== null) {
+                $models[$model] = true;
             }
-
-            $models[$model] = true;
-
-            if (! $context->configuresFortify) {
-                continue;
-            }
-
-            $broker = $context->passwordBroker ?? $this->config->get('fortify.passwords') ?? $this->config->get('auth.defaults.passwords');
-            $table = is_string($broker) ? $this->config->get("auth.passwords.{$broker}.table") : null;
-
-            if (! is_string($table)) {
-                continue;
-            }
-
-            $owner = $brokerTables[$table] ?? null;
-
-            if ($owner !== null && $owner['model'] !== $model) {
-                throw new LogicException("The [{$owner['context']}] and [{$context->name}] authentication contexts log in different models, so their password brokers can't share the [{$table}] table.");
-            }
-
-            $brokerTables[$table] = ['context' => $context->name, 'model' => $model];
         }
 
-        if (count($models) < 2) {
-            return;
+        if (count($models) > 1) {
+            $this->validateMultipleModels(array_keys($models), $apiGuardsWithoutModel);
         }
+    }
 
-        // Sanctum accepts the token of any model on a guard without a
-        // provider.
+    /**
+     * Sanctum accepts the token of any model on a guard without a provider,
+     * and integer keys of different models collide in the shared tables.
+     *
+     * @param  list<class-string<Model>>  $models
+     * @param  list<string>  $apiGuardsWithoutModel
+     *
+     * @throws LogicException
+     */
+    private function validateMultipleModels(array $models, array $apiGuardsWithoutModel): void
+    {
         if ($apiGuardsWithoutModel !== []) {
             throw new LogicException(sprintf(
                 'The authentication contexts log in more than one model, so every API guard needs a user provider, but [%s] has none.',
@@ -235,15 +242,48 @@ final class Contexts
             ));
         }
 
-        foreach (array_keys($models) as $model) {
+        foreach ($models as $model) {
             if ((new $model)->getKeyType() === 'int') {
                 throw new LogicException(sprintf(
                     'The authentication contexts log in more than one model [%s], so every model needs UUID or ULID keys, but [%s] has integer keys.',
-                    implode(', ', array_keys($models)),
+                    implode(', ', $models),
                     $model,
                 ));
             }
         }
+    }
+
+    /**
+     * @throws LogicException
+     */
+    private function validateBrokerTables(): void
+    {
+        $ownersByTable = [];
+
+        foreach ($this->all() as $context) {
+            $model = $this->modelOf($context->sessionGuard);
+            $table = $context->configuresFortify ? $this->brokerTableOf($context) : null;
+
+            if ($model === null || $table === null) {
+                continue;
+            }
+
+            $owner = $ownersByTable[$table] ?? null;
+
+            if ($owner !== null && $owner['model'] !== $model) {
+                throw new LogicException("The [{$owner['context']}] and [{$context->name}] authentication contexts log in different models, so their password brokers can't share the [{$table}] table.");
+            }
+
+            $ownersByTable[$table] = ['context' => $context->name, 'model' => $model];
+        }
+    }
+
+    private function brokerTableOf(Context $context): ?string
+    {
+        $broker = $context->passwordBroker ?? $this->config->get('fortify.passwords') ?? $this->config->get('auth.defaults.passwords');
+        $table = is_string($broker) ? $this->config->get("auth.passwords.{$broker}.table") : null;
+
+        return is_string($table) ? $table : null;
     }
 
     /**
