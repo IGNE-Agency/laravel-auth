@@ -301,7 +301,8 @@ return [
     | no idle limit).
     |
     | The "prune_after_*" values tell "model:prune" and "sanctum:prune-expired"
-    | when to delete what is expired or used (null keeps audit entries).
+    | when to delete what is expired, used or over (null keeps audit entries
+    | and account suspensions).
     |
     */
 
@@ -337,6 +338,9 @@ return [
             'challenge_minutes' => 10,
         ],
         'audit_log' => [
+            'prune_after_days' => 365,
+        ],
+        'account_suspension' => [
             'prune_after_days' => 365,
         ],
     ],
@@ -470,8 +474,7 @@ return [
     |--------------------------------------------------------------------------
     |
     | When enabled, the package schedules "sanctum:prune-expired" and
-    | "model:prune" for its prunable models (the emailed token, trusted device
-    | and audit log models) to run daily.
+    | "model:prune" for its prunable models to run daily.
     |
     */
 

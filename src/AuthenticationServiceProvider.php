@@ -47,6 +47,7 @@ use Igne\Auth\Sessions\HeaderSessionFactory;
 use Igne\Auth\Sessions\Http\Middleware\StartHeaderSession;
 use Igne\Auth\Sessions\Listeners\RevokeOtherSessionsAfterPasswordUpdate;
 use Igne\Auth\Sessions\Listeners\RevokeSessionsAfterPasswordReset;
+use Igne\Auth\Suspension\Models\AccountSuspension;
 use Igne\Auth\Tokens\Contracts\IssuesAccessTokens;
 use Igne\Auth\TwoFactor\Console\ResetTwoFactorAuthenticationCommand;
 use Igne\Auth\TwoFactor\DeviceTrust;
@@ -618,6 +619,7 @@ final class AuthenticationServiceProvider extends ServiceProvider
                 config()->string('authentication.email_tokens.model', EmailToken::class),
                 ...array_map(static fn (Context $context): string => $context->stringOption(Feature::TwoFactor, 'model', TrustedDevice::class), $contexts),
                 config()->string('authentication.audit.model', AuditLog::class),
+                AccountSuspension::class,
             ]))])->daily();
         });
     }

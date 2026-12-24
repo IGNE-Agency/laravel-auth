@@ -43,6 +43,15 @@ it('ends the SPA\'s own cookie session', function (): void {
     $this->assertModelMissing($this->user);
 });
 
+it('keeps the account deleted when the SPA ticked "remember me"', function (): void {
+    $this->fromSpa()->postJson('/api/auth/login', ['email' => $this->user->email, 'password' => 'password', 'remember' => true])->assertOk();
+
+    $this->fromSpa()->deleteJson('/api/user')->assertNoContent();
+
+    $this->assertGuest('web');
+    $this->assertModelMissing($this->user);
+});
+
 it('records the deletion in the audit log', function (): void {
     $this->withToken($this->user->createToken('Phone')->plainTextToken);
     $this->postJson('/api/user/confirm-password', ['password' => 'password'])->assertCreated();
