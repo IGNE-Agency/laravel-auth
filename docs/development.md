@@ -13,10 +13,9 @@ composer test      # Pest
 
 ## CI
 
-CI (`.github/workflows/ci.yml`) runs three jobs on pull requests and pushes to `main`:
+CI (`.github/workflows/ci.yml`) runs two jobs on pull requests and pushes to `main`, except when only `docs/` or Markdown files change. A new push to a pull request cancels the checks still running for it.
 
-- `checks`: Pint, Larastan and Pest, on the lowest and the newest dependencies the constraints allow;
-- `without-scramble`: Pest after removing Scramble and `opis/json-schema`, so the package also works without them;
+- `checks`: Larastan and Pest, on the lowest and the newest dependencies the constraints allow; on the newest it also runs Pint, then Pest again after removing Scramble and `opis/json-schema`, so the package also works without them;
 - `nova`: Larastan with `phpstan-nova.neon.dist` and the tests in `tests/Nova`, with Nova installed through the `COMPOSER_AUTH` secret (skipped without it).
 
 ## Run the Nova checks locally
