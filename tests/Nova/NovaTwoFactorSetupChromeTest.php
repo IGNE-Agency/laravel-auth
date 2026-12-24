@@ -33,7 +33,10 @@ beforeEach(function (): void {
 });
 
 afterEach(function (): void {
-    Nova::$mainMenuCallback = null;
+    // Runs for skipped tests too, and without Nova installed the class is missing.
+    if (class_exists(Nova::class)) {
+        Nova::$mainMenuCallback = null;
+    }
 });
 
 it('hides the menu, search, notifications and password panel while two-factor setup is required', function (): void {
