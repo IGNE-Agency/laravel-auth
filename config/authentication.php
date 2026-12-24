@@ -57,8 +57,6 @@ return [
     | "session_guard" and resets passwords with "password_broker" (null keeps
     | Fortify's "passwords"), Sanctum checks the session of "session_guard",
     | and "session_cookie" (null keeps "session.cookie") names the cookie.
-    | Nova is a context of its own, which the package adds when Nova is
-    | installed (see "nova" below).
     |
     | "features" lists the features a context offers, with their options; a
     | feature that is false or left out is off. Other contexts start from the
@@ -233,25 +231,6 @@ return [
     */
 
     'morph_key_type' => 'int',
-
-    /*
-    |--------------------------------------------------------------------------
-    | Nova
-    |--------------------------------------------------------------------------
-    |
-    | The Nova context, when Nova is installed. It offers the features Nova's
-    | own Fortify setup (Nova::fortify()) turns on, with the default
-    | context's options; "features" overrides those options and turns on
-    | "magic_link", "sessions" or "new_device_notification", which Fortify
-    | doesn't have. "mail_links"
-    | sets its mail links.
-    |
-    */
-
-    'nova' => [
-        'features' => [],
-        'mail_links' => [],
-    ],
 
     /*
     |--------------------------------------------------------------------------

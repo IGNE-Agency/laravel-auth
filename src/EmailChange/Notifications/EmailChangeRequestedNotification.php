@@ -43,11 +43,11 @@ class EmailChangeRequestedNotification extends Notification implements ShouldQue
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject(__('authentication::messages.email_change_requested_mail.subject'))
+            ->subject(__('authentication::mails.email_change_requested.subject'))
             ->line($this->requestedBy === null
-                ? __('authentication::messages.email_change_requested_mail.requested', ['email' => $this->newEmail])
-                : __('authentication::messages.email_change_requested_mail.requested_by_admin', ['email' => $this->newEmail]))
-            ->line(__('authentication::messages.email_change_requested_mail.unexpected', ['date' => $this->revertExpiresAt->toDayDateTimeString()]))
-            ->action(__('authentication::messages.email_change_requested_mail.action'), $this->revertUrl);
+                ? __('authentication::mails.email_change_requested.requested', ['email' => $this->newEmail])
+                : __('authentication::mails.email_change_requested.requested_by_admin', ['email' => $this->newEmail]))
+            ->line(__('authentication::mails.email_change_requested.unexpected', ['date' => $this->revertExpiresAt->toDayDateTimeString()]))
+            ->action(__('authentication::mails.email_change_requested.action'), $this->revertUrl);
     }
 }

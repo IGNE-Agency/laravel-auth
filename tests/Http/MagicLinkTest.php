@@ -92,7 +92,7 @@ describe('logging in with a code', function (): void {
 
         $response = $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => '123456']);
 
-        $response->assertUnprocessable()->assertJsonValidationErrors(['email' => 'These credentials do not match our records.'])->assertMatchesOpenApi('authentication.login');
+        $response->assertUnprocessable()->assertJsonValidationErrors(['email' => __('auth.failed')])->assertMatchesOpenApi('authentication.login');
         expect($user->tokens()->count())->toBe(1);
     });
 
@@ -192,7 +192,7 @@ describe('logging in with the link', function (): void {
 
         $response = $this->postJson('/api/auth/login', ['token' => $token]);
 
-        $response->assertUnprocessable()->assertJsonValidationErrors(['email' => 'These credentials do not match our records.'])->assertMatchesOpenApi('authentication.login');
+        $response->assertUnprocessable()->assertJsonValidationErrors(['email' => __('auth.failed')])->assertMatchesOpenApi('authentication.login');
         expect($user->tokens()->count())->toBe(0);
     })->with(['used', 'unknown', 'confirmation']);
 

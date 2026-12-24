@@ -45,7 +45,7 @@ describe('requesting a magic link', function (): void {
 
         $mail = $this->lastMagicLinkNotification($user)->toMail($user);
         expect($this->lastMagicLinkNotification($user)->boundToDevice)->toBeTrue()
-            ->and($mail->outroLines)->toContain(__('authentication::messages.magic_link_mail.same_device'));
+            ->and($mail->outroLines)->toContain(__('authentication::mails.magic_link.same_device'));
     });
 });
 
@@ -82,7 +82,7 @@ describe('opening a forwarded magic link', function (): void {
         $onTheDevice = $this->withHeader('X-Magic-Link-Device', $device)->postJson('/api/auth/login', ['token' => $token]);
 
         $withoutSecret->assertForbidden()
-            ->assertExactJson(['message' => __('authentication::messages.magic_link_other_device'), 'code' => 'magic_link_other_device'])
+            ->assertExactJson(['message' => __('authentication::errors.magic_link_other_device'), 'code' => 'magic_link_other_device'])
             ->assertMatchesOpenApi('authentication.login');
         $withOtherSecret->assertForbidden()->assertJson(['code' => 'magic_link_other_device']);
         $onTheDevice->assertOk();
@@ -96,7 +96,7 @@ describe('opening a forwarded magic link', function (): void {
         $elsewhere = $this->flushHeaders()->postJson('/api/auth/login', ['email' => $user->email, 'password' => $code]);
 
         $elsewhere->assertUnprocessable()
-            ->assertJsonValidationErrors(['email' => 'These credentials do not match our records.'])
+            ->assertJsonValidationErrors(['email' => __('auth.failed')])
             ->assertMatchesOpenApi('authentication.login');
         expect($user->emailTokens()->sole())->attempts->toBe(0)->consumed_at->toBeNull();
     });

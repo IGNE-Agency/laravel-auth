@@ -37,7 +37,6 @@ use Igne\Auth\Login\Http\Responses\LoginResponse;
 use Igne\Auth\Login\Http\Responses\LogoutResponse;
 use Igne\Auth\MagicLinks\Http\Responses\MagicLinkRequestedResponse;
 use Igne\Auth\NewDeviceNotification\Listeners\SendNewDeviceNotification;
-use Igne\Auth\Nova\NovaIntegration;
 use Igne\Auth\OpenApi\Scramble\ScrambleIntegration;
 use Igne\Auth\Passwords\Actions\ResetPassword;
 use Igne\Auth\Passwords\Actions\UpdatePassword;
@@ -79,19 +78,20 @@ use Illuminate\Contracts\Foundation\CachesRoutes;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Foundation\Application as FoundationApplication;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Events\RouteMatched;
 use Illuminate\Routing\Router;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Illuminate\Translation\Translator;
 use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
 use Laravel\Fortify\Contracts\LogoutResponse as LogoutResponseContract;
 use Laravel\Fortify\Contracts\PasswordConfirmedResponse;
@@ -107,7 +107,6 @@ use Laravel\Fortify\Events\ValidTwoFactorAuthenticationCodeProvided;
 use Laravel\Fortify\Fortify;
 use Laravel\Fortify\Http\Requests\LoginRequest as FortifyLoginRequest;
 use Laravel\Fortify\Http\Requests\TwoFactorLoginRequest as FortifyTwoFactorLoginRequest;
-use Laravel\Nova\NovaCoreServiceProvider;
 use Laravel\Sanctum\PersonalAccessToken;
 use Laravel\Sanctum\Sanctum;
 use LogicException;
@@ -150,7 +149,7 @@ final class AuthenticationServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configurePublishing();
-        $this->loadTranslationsFrom(self::path('lang'), 'authentication');
+        $this->configureTranslations();
 
         $this->configureContexts();
         $this->configureFortify();
@@ -165,7 +164,6 @@ final class AuthenticationServiceProvider extends ServiceProvider
         $this->configureRoutes();
         $this->configureCommands();
         $this->configureSchedule();
-        $this->configureNova();
         $this->configureOpenApi();
     }
 
@@ -186,6 +184,31 @@ final class AuthenticationServiceProvider extends ServiceProvider
         $this->publishesMigrations([
             self::path('database/migrations') => $this->app->databasePath('migrations'),
         ], 'authentication-migrations');
+    }
+
+    /**
+     * Load the package's translations, and fill in Laravel's "auth" group
+     * with the package's own lines, for each locale the app doesn't
+     * translate that group for itself.
+     */
+    private function configureTranslations(): void
+    {
+        $this->loadTranslationsFrom(self::path('lang'), 'authentication');
+
+        $this->callAfterResolving('translator', function (Translator $translator): void {
+            foreach (glob(self::path('lang/*/auth.php')) ?: [] as $file) {
+                $locale = basename(dirname($file));
+
+                if (file_exists($this->app->langPath("{$locale}/auth.php"))) {
+                    continue;
+                }
+
+                /** @var array<string, string> $lines */
+                $lines = require $file;
+                $translator->load('*', 'auth', $locale);
+                $translator->addLines(Arr::prependKeysWith($lines, 'auth.'), $locale);
+            }
+        });
     }
 
     /**
@@ -597,19 +620,6 @@ final class AuthenticationServiceProvider extends ServiceProvider
                 config()->string('authentication.audit.model', AuditLog::class),
             ]))])->daily();
         });
-    }
-
-    /**
-     * Let Nova's own screens handle two-factor authentication, when the app
-     * runs Nova.
-     */
-    private function configureNova(): void
-    {
-        if (! class_exists(NovaCoreServiceProvider::class) || ! $this->app instanceof FoundationApplication || ! $this->app->providerIsLoaded(NovaCoreServiceProvider::class)) {
-            return;
-        }
-
-        $this->app->make(NovaIntegration::class)->boot();
     }
 
     /**

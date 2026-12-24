@@ -43,11 +43,11 @@ class TwoFactorAuthenticationResetNotification extends Notification implements S
         $date = $this->resetAt->toDayDateTimeString();
 
         return (new MailMessage)
-            ->subject(__('authentication::messages.two_factor_reset_mail.subject'))
+            ->subject(__('authentication::mails.two_factor_reset.subject'))
             ->line(is_string($resetByName)
-                ? __('authentication::messages.two_factor_reset_mail.reset_by', ['name' => $resetByName, 'date' => $date])
-                : __('authentication::messages.two_factor_reset_mail.reset', ['date' => $date]))
-            ->line(__('authentication::messages.two_factor_reset_mail.next'))
-            ->line(__('authentication::messages.two_factor_reset_mail.unexpected'));
+                ? __('authentication::mails.two_factor_reset.reset_by', ['name' => $resetByName, 'date' => $date])
+                : __('authentication::mails.two_factor_reset.reset', ['date' => $date]))
+            ->line(__('authentication::mails.two_factor_reset.next'))
+            ->line(__('authentication::mails.two_factor_reset.unexpected'));
     }
 }

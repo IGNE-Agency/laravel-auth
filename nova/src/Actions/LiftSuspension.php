@@ -22,14 +22,14 @@ final class LiftSuspension extends Action
 
     public function __construct()
     {
-        $this->confirmText(__('authentication::messages.lift_suspension_action.confirm'));
-        $this->confirmButtonText(__('authentication::messages.lift_suspension_action.button'));
+        $this->confirmText(__('authentication-nova::actions.lift_suspension.confirm'));
+        $this->confirmButtonText(__('authentication-nova::actions.lift_suspension.button'));
         $this->authorizeSelectedUsers();
     }
 
     public function name(): string
     {
-        return __('authentication::messages.lift_suspension_action.name');
+        return __('authentication-nova::actions.lift_suspension.name');
     }
 
     public function uriKey(): string
@@ -51,7 +51,7 @@ final class LiftSuspension extends Action
             }
         });
 
-        return Action::message(__('authentication::messages.lift_suspension_action.done'));
+        return Action::message(__('authentication-nova::actions.lift_suspension.done'));
     }
 
     protected static function gate(): string

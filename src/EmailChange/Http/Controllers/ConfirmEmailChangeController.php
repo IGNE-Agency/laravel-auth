@@ -34,7 +34,7 @@ final class ConfirmEmailChangeController
         $newEmail = $consumed?->emailToken->email;
 
         if ($consumed === null || ! $consumed->user instanceof Model || $newEmail === null) {
-            throw ValidationException::withMessages(['token' => __('authentication::messages.email_change_link_invalid')]);
+            throw ValidationException::withMessages(['token' => __('authentication::validation.email_change_link_invalid')]);
         }
 
         $this->confirmEmailChange->execute($consumed->user, $newEmail);

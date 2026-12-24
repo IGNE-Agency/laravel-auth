@@ -30,9 +30,9 @@ class AccountExistsNotification extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject(__('authentication::messages.account_exists_mail.subject'))
-            ->line(__('authentication::messages.account_exists_mail.introduction'))
-            ->line(__('authentication::messages.account_exists_mail.next'))
-            ->line(__('authentication::messages.account_exists_mail.ignore'));
+            ->subject(__('authentication::mails.account_exists.subject'))
+            ->line(__('authentication::mails.account_exists.introduction'))
+            ->line(__('authentication::mails.account_exists.next'))
+            ->line(__('authentication::mails.account_exists.ignore'));
     }
 }

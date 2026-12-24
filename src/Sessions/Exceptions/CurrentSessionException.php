@@ -15,7 +15,7 @@ final class CurrentSessionException extends AuthenticationException
 {
     public function __construct()
     {
-        parent::__construct(__('authentication::messages.current_session'));
+        parent::__construct(__('authentication::errors.current_session'));
     }
 
     public function errorCode(): ErrorCode

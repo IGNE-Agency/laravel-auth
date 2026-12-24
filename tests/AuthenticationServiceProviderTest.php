@@ -76,3 +76,18 @@ it('schedules nothing when the schedule is off', function (): void {
 
     expect($events)->toBeEmpty();
 });
+
+it('fills in Laravel\'s auth lines with its own translations', function (): void {
+    expect(__('auth.failed'))->toBe('These login details are incorrect.')
+        ->and(__('auth.failed', [], 'nl'))->toBe('Deze inloggegevens kloppen niet.')
+        ->and(__('auth.throttle', ['seconds' => 30], 'nl'))->toBe('Te veel pogingen. Probeer het over 30 seconden opnieuw.');
+});
+
+it('leaves Laravel\'s auth lines to the app for a locale it translates itself', function (): void {
+    app()->useLangPath(__DIR__.'/Fixtures/lang');
+    app()->forgetInstance('translation.loader');
+    app()->forgetInstance('translator');
+
+    expect(__('auth.failed', [], 'nl'))->toBe('De app zegt: verkeerde gegevens.')
+        ->and(__('auth.failed', [], 'en'))->toBe('These login details are incorrect.');
+});

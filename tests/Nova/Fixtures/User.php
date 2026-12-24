@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Igne\Auth\Tests\Fixtures\Nova;
+namespace Igne\Auth\Tests\Nova\Fixtures;
 
 use Igne\Auth\Nova\Actions\LiftSuspension;
 use Igne\Auth\Nova\Actions\LogOutEverywhere;

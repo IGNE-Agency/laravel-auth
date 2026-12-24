@@ -21,8 +21,8 @@ final class AccountSuspendedException extends AuthenticationException
     public function __construct(public readonly ?CarbonInterface $endsAt)
     {
         parent::__construct($endsAt === null
-            ? __('authentication::messages.account_suspended')
-            : __('authentication::messages.account_suspended_until', ['date' => $endsAt->toDayDateTimeString()]));
+            ? __('authentication::errors.account_suspended')
+            : __('authentication::errors.account_suspended_until', ['date' => $endsAt->toDayDateTimeString()]));
     }
 
     public function errorCode(): ErrorCode

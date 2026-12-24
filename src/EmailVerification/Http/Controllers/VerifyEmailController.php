@@ -61,7 +61,7 @@ final class VerifyEmailController
         }, $this->config->integer('auth.timebox_duration', 200000));
 
         if ($user === null) {
-            throw ValidationException::withMessages(['token' => __('authentication::messages.verification_link_invalid')]);
+            throw ValidationException::withMessages(['token' => __('authentication::validation.verification_link_invalid')]);
         }
 
         $this->markEmailVerified->execute($user);

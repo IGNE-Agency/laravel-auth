@@ -13,7 +13,7 @@ final class TwoFactorSetupRequiredException extends MissingTwoFactorAuthenticati
 {
     public function __construct()
     {
-        parent::__construct(__('authentication::messages.two_factor_setup_required'));
+        parent::__construct(__('authentication::errors.two_factor_setup_required'));
     }
 
     public function errorCode(): ErrorCode

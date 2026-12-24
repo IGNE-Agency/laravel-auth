@@ -37,10 +37,10 @@ class LockoutNotification extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject(__('authentication::messages.lockout_mail.subject'))
-            ->line(__("authentication::messages.lockout_mail.locked.{$this->method->value}", [
+            ->subject(__('authentication::mails.lockout.subject'))
+            ->line(__("authentication::mails.lockout.locked.{$this->method->value}", [
                 'date' => $this->lockedUntil->toDayDateTimeString(),
             ]))
-            ->line(__('authentication::messages.lockout_mail.unexpected'));
+            ->line(__('authentication::mails.lockout.unexpected'));
     }
 }

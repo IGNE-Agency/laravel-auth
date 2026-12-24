@@ -15,7 +15,7 @@ final class EmailUnverifiedException extends AuthenticationException
 {
     public function __construct()
     {
-        parent::__construct(__('authentication::messages.email_unverified'));
+        parent::__construct(__('authentication::errors.email_unverified'));
     }
 
     public function errorCode(): ErrorCode

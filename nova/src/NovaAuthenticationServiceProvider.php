@@ -10,17 +10,19 @@ use Igne\Auth\Feature;
 use Igne\Auth\TwoFactor\TwoFactorEnforcement;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Events\Dispatcher;
-use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Foundation\CachesRoutes;
 use Illuminate\Contracts\Support\Responsable;
+use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
+use Illuminate\Support\ServiceProvider;
 use Laravel\Fortify\Contracts\TwoFactorConfirmedResponse;
 use Laravel\Fortify\Contracts\TwoFactorDisabledResponse;
 use Laravel\Fortify\Features;
 use Laravel\Nova\Events\ServingNova;
 use Laravel\Nova\Nova;
+use Laravel\Nova\NovaCoreServiceProvider;
 use Laravel\Nova\Util;
 use Laravel\Octane\Events\RequestTerminated;
 
@@ -30,28 +32,32 @@ use Laravel\Octane\Events\RequestTerminated;
  * page sets two-factor authentication up and reloads once it is, and its
  * users are sent to those pages instead of getting a JSON 403.
  *
- * Nova is a context of its own. It offers the features Nova's Fortify setup
- * turns on, and the package never changes Fortify's config on Nova's routes:
- * Nova sets it up itself.
+ * Nova is a context of its own. The package never changes Fortify's config
+ * on Nova's routes: Nova sets it up itself.
  */
-final class NovaIntegration
+final class NovaAuthenticationServiceProvider extends ServiceProvider
 {
-    public function __construct(
-        private readonly Application $app,
-        private readonly TwoFactorEnforcement $enforcement,
-        private readonly NovaTwoFactorResponder $responder,
-        private readonly Contexts $contexts,
-        private readonly Repository $config,
-        private readonly HideChromeDuringTwoFactorSetup $hideChrome,
-        private readonly Dispatcher $events,
-    ) {}
+    public function register(): void
+    {
+        $this->mergeConfigFrom(self::path('config/authentication-nova.php'), 'authentication-nova');
+    }
 
     public function boot(): void
     {
-        $this->contexts->extend('nova', $this->context(...), self::isNovaRoute(...));
-        $this->enforcement->except(...$this->exemptions());
-        $this->enforcement->exceptSetup(...$this->setupExemptions());
-        $this->enforcement->respondUsing($this->responder);
+        if (! $this->novaIsLoaded()) {
+            return;
+        }
+
+        $this->configurePublishing();
+        $this->loadTranslationsFrom(self::path('lang'), 'authentication-nova');
+
+        $this->app->make(Contexts::class)->extend('nova', $this->context(...), self::isNovaRoute(...));
+
+        $enforcement = $this->app->make(TwoFactorEnforcement::class);
+        $enforcement->except(...$this->exemptions());
+        $enforcement->exceptSetup(...$this->setupExemptions());
+        $enforcement->respondUsing($this->app->make(NovaTwoFactorResponder::class));
+
         $this->reloadUserSecurityAfterTwoFactorChange();
         $this->hideChromeDuringTwoFactorSetup();
 
@@ -61,16 +67,37 @@ final class NovaIntegration
         });
     }
 
+    private function novaIsLoaded(): bool
+    {
+        return class_exists(NovaCoreServiceProvider::class)
+            && $this->app instanceof Application
+            && $this->app->providerIsLoaded(NovaCoreServiceProvider::class);
+    }
+
+    private function configurePublishing(): void
+    {
+        if (! $this->app->runningInConsole()) {
+            return;
+        }
+
+        $this->publishes([
+            self::path('config/authentication-nova.php') => $this->app->configPath('authentication-nova.php'),
+        ], 'authentication-nova-config');
+
+        $this->publishes([
+            self::path('lang') => $this->app->langPath('vendor/authentication-nova'),
+        ], 'authentication-nova-lang');
+    }
+
     /**
      * Build the Nova context from Nova's Fortify features, Nova's guard and
-     * password broker, and the "authentication.nova" options. The features
-     * Fortify doesn't have (magic links, sessions) are on when
-     * "authentication.nova.features" lists them.
+     * password broker, and the "authentication-nova" options.
      */
     private function context(): Context
     {
+        $config = $this->app->make(Repository::class);
         $fortify = Nova::fortify();
-        $options = $this->config->get('authentication.nova.features', []);
+        $options = $config->get('authentication-nova.features', []);
         $options = is_array($options) ? $options : [];
         $features = [];
 
@@ -86,7 +113,7 @@ final class NovaIntegration
             $features[$feature] = $options[$feature] ?? false;
         }
 
-        $passwordBroker = $this->config->get('nova.passwords');
+        $passwordBroker = $config->get('nova.passwords');
 
         return Context::fromConfig('nova', [
             'prefix' => Nova::path(),
@@ -94,8 +121,8 @@ final class NovaIntegration
             'api_guard' => Util::userGuard(),
             'password_broker' => is_string($passwordBroker) ? $passwordBroker : null,
             'features' => $features,
-            'mail_links' => $this->config->get('authentication.nova.mail_links', []),
-        ], $this->contexts->default()->featureOptions, false);
+            'mail_links' => $config->get('authentication-nova.mail_links', []),
+        ], $this->app->make(Contexts::class)->default()->featureOptions, false);
     }
 
     /**
@@ -175,15 +202,18 @@ final class NovaIntegration
     {
         // Nova syncs Fortify's config in its own serving listener, which the
         // app's providers register while they boot; this one runs after it.
-        $this->app->booted(function (): void {
-            Nova::serving(fn (ServingNova $event) => $this->hideChrome->apply($event->request));
+        $hideChrome = $this->app->make(HideChromeDuringTwoFactorSetup::class);
+
+        $this->app->booted(static function () use ($hideChrome): void {
+            Nova::serving(static fn (ServingNova $event) => $hideChrome->apply($event->request));
         });
 
-        $restore = fn () => $this->hideChrome->restore();
-        $this->events->listen(RequestHandled::class, $restore);
+        $restore = static fn () => $hideChrome->restore();
+        $events = $this->app->make(Dispatcher::class);
+        $events->listen(RequestHandled::class, $restore);
 
         if (class_exists(RequestTerminated::class)) {
-            $this->events->listen(RequestTerminated::class, $restore);
+            $events->listen(RequestTerminated::class, $restore);
         }
     }
 
@@ -214,5 +244,10 @@ final class NovaIntegration
     private function novaPath(string $uri): string
     {
         return ltrim(trim(Nova::path(), '/').'/'.$uri, '/');
+    }
+
+    private static function path(string $path): string
+    {
+        return dirname(__DIR__).'/'.$path;
     }
 }
