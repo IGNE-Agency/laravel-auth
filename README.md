@@ -75,7 +75,8 @@ Setting up the package in an app:
 - [Events](docs/events.md): the events the package, Laravel and Fortify fire, and hooking into them with listeners.
 - [Audit log](docs/audit-log.md): the security events the package records, how to read them, and sending them elsewhere.
 - [Routes](docs/routes.md): every package route, and keeping the app's own routes behind the two-factor enforcement.
-- [Nova](docs/nova.md): letting Nova's login, challenge and security screens handle authentication.
+- [Nova](docs/nova.md): letting Nova's login, challenge and security screens handle authentication, with only User Security shown until two-factor authentication is set up.
+- [Sign-up and email verification](docs/registration-and-email-verification.md), [Email change](docs/email-change.md), [Account suspension](docs/account-suspension.md) and [Account deletion](docs/account-deletion.md): the account lifecycle.
 - [OpenAPI](docs/openapi.md): the package's routes in the app's Scramble document.
 - [AI guidelines](docs/ai-guidelines.md): the Laravel Boost guideline and skill the package ships.
 
