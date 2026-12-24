@@ -17,7 +17,7 @@ A magic link only logs in on the device that asked for it, so a forwarded mail i
 - The email token stores the secret's HMAC (`device_hash`), keyed with the app key like the code and the link token.
 - **The link** opened on another device answers 403 `magic_link_other_device` ("Open this link on the device where you asked for it, or type the code from the mail there.") and stays unused, so it still works on the right device. Whoever holds a link knows it is valid, so the answer gives nothing away.
 - **The code** typed on another device fails like a wrong code (422), without checking it and without counting an attempt or towards the lockout. That way the answer can't tell anyone whether a guessed code was right.
-- The mail says the link and the code only work on the device that asked for them, and not to forward it.
+- The mail says the link and the code only work on the device that asked for them.
 
 Someone who reads their mail on a phone but asked on a laptop types the code on the laptop. A device that asks again gets a new secret, and with `only_one_active_per_user` its earlier link stops working anyway. Confirmation codes for logged-in users (`POST user/confirm-password/code`) are not bound: they only work in the session that is already logged in.
 

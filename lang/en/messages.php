@@ -11,7 +11,7 @@ return [
     'magic_link_mail' => [
         'subject' => 'Your magic link',
         'introduction' => 'Use the button below or type this code to log in.',
-        'same_device' => 'The button and the code only work on the device where you asked for this mail. Don\'t forward it: it won\'t work for anyone else.',
+        'same_device' => 'The button and the code only work on the device where you asked for this mail.',
     ],
     'confirmation_code_mail' => [
         'subject' => 'Your confirmation code',
