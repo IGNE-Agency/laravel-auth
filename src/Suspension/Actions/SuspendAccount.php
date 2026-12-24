@@ -11,19 +11,16 @@ use Igne\Auth\Suspension\Events\AccountSuspended;
 use Igne\Auth\Suspension\Models\AccountSuspension;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Events\Dispatcher;
-use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Suspends an account and logs it out everywhere: every web session, access
- * token and trusted device ends, and the remember token cycles. Until the
- * suspension ends or is lifted, every login answers 403 "account_suspended".
+ * Suspends an account and logs it out everywhere. Until the suspension ends
+ * or is lifted, the account can't log in.
  */
 final class SuspendAccount
 {
     public function __construct(
         private readonly LogOutEverywhere $logOutEverywhere,
-        private readonly DatabaseManager $database,
         private readonly Dispatcher $events,
     ) {}
 
@@ -34,21 +31,26 @@ final class SuspendAccount
      */
     public function execute(CanBeSuspended $user, ?CarbonInterface $endsAt = null, ?string $reason = null, ?Authenticatable $suspendedBy = null): AccountSuspension
     {
-        $suspension = $this->database->connection()->transaction(function () use ($user, $endsAt, $reason, $suspendedBy): AccountSuspension {
-            $suspension = $user->accountSuspensions()->make(['ends_at' => $endsAt, 'reason' => $reason]);
-
-            if ($suspendedBy instanceof Model) {
-                $suspension->suspendedBy()->associate($suspendedBy);
-            }
-
-            $suspension->save();
-
-            $this->logOutEverywhere->execute($user, 'suspended');
-
-            return $suspension;
-        });
+        $suspension = $this->logOutEverywhere->execute(
+            $user,
+            'suspended',
+            fn (): AccountSuspension => $this->createSuspension($user, $endsAt, $reason, $suspendedBy),
+        );
 
         $this->events->dispatch(new AccountSuspended($user, $suspension, $suspendedBy));
+
+        return $suspension;
+    }
+
+    private function createSuspension(CanBeSuspended $user, ?CarbonInterface $endsAt, ?string $reason, ?Authenticatable $suspendedBy): AccountSuspension
+    {
+        $suspension = $user->accountSuspensions()->make(['ends_at' => $endsAt, 'reason' => $reason]);
+
+        if ($suspendedBy instanceof Model) {
+            $suspension->suspendedBy()->associate($suspendedBy);
+        }
+
+        $suspension->save();
 
         return $suspension;
     }

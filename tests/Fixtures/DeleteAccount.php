@@ -17,7 +17,7 @@ final class DeleteAccount implements DeletesAccounts
     public function delete(Authenticatable $user): void
     {
         if (! $user instanceof Model) {
-            throw new LogicException('The test app only deletes Eloquent users.');
+            throw new LogicException(sprintf('The test app can only delete Eloquent users, not [%s].', $user::class));
         }
 
         $user->delete();

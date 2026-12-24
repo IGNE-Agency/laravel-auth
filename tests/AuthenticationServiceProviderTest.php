@@ -7,6 +7,7 @@ use Igne\Auth\AuthenticationServiceProvider;
 use Igne\Auth\EmailTokens\Models\EmailToken;
 use Igne\Auth\Login\Http\Responses\LoginResponse;
 use Igne\Auth\Login\Http\Responses\LogoutResponse;
+use Igne\Auth\Suspension\Models\AccountSuspension;
 use Igne\Auth\TwoFactor\Http\Responses\TwoFactorLoginResponse;
 use Igne\Auth\TwoFactor\Models\TrustedDevice;
 use Igne\Auth\TwoFactor\RedirectIfTwoFactorAuthenticatable;
@@ -58,7 +59,7 @@ it('prunes Sanctum tokens after the configured hours', function (): void {
     expect($events)->toHaveCount(1);
 });
 
-it('prunes magic links, trusted devices and audit logs daily', function (): void {
+it('prunes magic links, trusted devices, audit logs and account suspensions daily', function (): void {
     $events = collect(app(Schedule::class)->events())
         ->filter(fn (Event $event): bool => str_contains((string) $event->command, 'model:prune'));
 
@@ -66,6 +67,7 @@ it('prunes magic links, trusted devices and audit logs daily', function (): void
         ->and($events->first()->command)->toContain(escapeshellarg(EmailToken::class))
         ->and($events->first()->command)->toContain(escapeshellarg(TrustedDevice::class))
         ->and($events->first()->command)->toContain(escapeshellarg(AuditLog::class))
+        ->and($events->first()->command)->toContain(escapeshellarg(AccountSuspension::class))
         ->and($events->first()->expression)->toBe('0 0 * * *');
 });
 
