@@ -58,7 +58,7 @@ final class MagicLinkMail extends MagicLinkNotification
 ],
 ```
 
-Keep mails queued. A mail sent inline makes a known address slower to answer than an unknown one, which reveals which accounts exist. Codes and URLs are secrets: never log them.
+Keep mails queued. A mail sent inline makes a known address slower to answer than an unknown one, which reveals which accounts exist. Codes and URLs are secrets: never log them, and let a mail that holds one implement `ShouldBeEncrypted` too, so the queue doesn't store them readable. The package's own mails do both.
 
 ## Adding mails of your own
 

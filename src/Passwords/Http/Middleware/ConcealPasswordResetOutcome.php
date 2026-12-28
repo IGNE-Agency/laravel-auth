@@ -45,9 +45,11 @@ final class ConcealPasswordResetOutcome
             return $next($request);
         }
 
+        // Twice, because the password broker already takes the duration once
+        // for an account that gets a link.
         return $this->timebox->call(
             fn (): Response => $this->sendResetLink($request, $next, $email),
-            $this->config->integer('auth.timebox_duration', 200000),
+            2 * $this->config->integer('auth.timebox_duration', 200000),
         );
     }
 
