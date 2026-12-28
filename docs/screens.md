@@ -1,6 +1,6 @@
 # Screens
 
-The package ships no views. These are the screens an app builds. The flows and requests are in the feature docs; this page only says what each screen must and must not show.
+The package ships no views. These are the screens an app builds. How they connect is in [Flows](flows.md), and the requests are in the feature docs; this page only says what each screen must and must not show.
 
 ## Always
 
