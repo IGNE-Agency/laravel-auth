@@ -17,6 +17,7 @@ Only a few screens are always needed. The rest belong to a feature, and an app b
 | Sign-up | The context's `registration` feature, with the app's `CreatesNewUsers` action. See [Sign-up and email verification](registration-and-email-verification.md). | Off |
 | Email verification | The context's `email_verification` feature, and `VerifiesEmail` on the user model. | Off |
 | Email change | The context's `email_change` feature. See [Email change](email-change.md). | Off |
+| Account deletion | The context's `account_deletion` feature, with the app's `DeletesAccounts`. See [Account deletion](account-deletion.md). | Off |
 | Password reset | The context's `password_reset` feature. | On in the default context |
 | Password change | The context's `password_update` feature. | On in the default context |
 
