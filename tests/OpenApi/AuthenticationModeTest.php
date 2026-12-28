@@ -25,7 +25,7 @@ it('leaves the token parts out of the session mode document', function (): void 
     $challenge = $document['paths']['/auth/two-factor-challenge']['post'];
 
     expect(array_keys($login['responses'][200]['content']['application/json']['schema']['properties']))->toBe(['two_factor'])
-        ->and(array_keys($login['requestBody']['content']['application/json']['schema']['properties']))->toBe(['email', 'password', 'remember'])
+        ->and(array_keys($login['requestBody']['content']['application/json']['schema']['properties']))->toBe(['email', 'password', 'token', 'remember'])
         ->and($login['parameters'] ?? [])->toBe([])
         ->and($login['description'])->toContain('cookie session')->not->toContain('access token')
         ->and($challenge['responses'])->toHaveKey(204)->not->toHaveKey(200)
@@ -40,7 +40,7 @@ it('leaves the session parts out of the token mode document', function (): void 
     $challenge = $document['paths']['/auth/two-factor-challenge']['post'];
 
     expect(array_keys($login['responses'][200]['content']['application/json']['schema']['properties']))->toBe(['two_factor', 'challenge', 'token', 'expires_at'])
-        ->and(array_keys($login['requestBody']['content']['application/json']['schema']['properties']))->toBe(['email', 'password', 'device_name'])
+        ->and(array_keys($login['requestBody']['content']['application/json']['schema']['properties']))->toBe(['email', 'password', 'token', 'device_name'])
         ->and(array_column($login['parameters'], 'name'))->toBe(['X-Two-Factor-Device'])
         ->and($login['description'])->toContain('access token')->not->toContain('cookie session')
         ->and($challenge['responses'])->toHaveKey(200)->not->toHaveKey(204)

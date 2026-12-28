@@ -9,7 +9,7 @@ return [
     'magic_link_unavailable' => 'Your account does not confirm with an emailed code.',
     'magic_link_mail' => [
         'subject' => 'Your magic link',
-        'introduction' => 'Use this code to log in.',
+        'introduction' => 'Use the button below or type this code to log in.',
     ],
     'confirmation_code_mail' => [
         'subject' => 'Your confirmation code',
@@ -20,6 +20,13 @@ return [
         'action' => 'Log in',
         'expiry' => 'The code expires in :minutes minutes and works once.',
         'ignore' => 'Did you not request this code? Then you can ignore this email.',
+    ],
+    'lockout_mail' => [
+        'subject' => 'Your account is locked for a while',
+        'locked' => [
+            'email_code' => 'A code from our emails was typed in wrong too many times, so codes don\'t work for your account until :date. The link in a new email still works.',
+        ],
+        'unexpected' => 'Was this not you? Then someone may know your email address. You don\'t need to do anything, but contact us if it keeps happening.',
     ],
     'two_factor_setup_required' => 'Set up two-factor authentication to continue.',
     'two_factor_required' => 'Confirm it is you with the code from your authenticator app to continue.',

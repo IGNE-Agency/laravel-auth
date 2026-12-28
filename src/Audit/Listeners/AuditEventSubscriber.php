@@ -12,6 +12,7 @@ use Igne\Auth\Authentication\AuthenticateCredentials;
 use Igne\Auth\Authentication\AuthenticationMethod;
 use Igne\Auth\Events\AccessTokenIssued;
 use Igne\Auth\Events\AccessTokenRevoked;
+use Igne\Auth\Events\AuthenticationMethodLockedOut;
 use Igne\Auth\Events\DeviceTrusted;
 use Igne\Auth\Events\DeviceTrustRevoked;
 use Igne\Auth\Events\MagicLinkRequested;
@@ -94,6 +95,7 @@ final class AuditEventSubscriber
             RecoveryCodesGenerated::class => 'handleUserEvent',
             PasswordUpdatedViaController::class => 'handleUserEvent',
             MagicLinkRequested::class => 'handleMagicLinkRequested',
+            AuthenticationMethodLockedOut::class => 'handleAuthenticationMethodLockedOut',
             DeviceTrusted::class => 'handleDeviceTrusted',
             DeviceTrustRevoked::class => 'handleDeviceTrustRevoked',
             AccessTokenIssued::class => 'handleAccessTokenIssued',
@@ -211,6 +213,16 @@ final class AuditEventSubscriber
             subject: $event->user,
             actor: $this->actorOr(null),
             metadata: ['purpose' => $event->purpose->value],
+        );
+    }
+
+    public function handleAuthenticationMethodLockedOut(AuthenticationMethodLockedOut $event): void
+    {
+        $this->record(
+            AuditEvent::MethodLockedOut,
+            subject: $event->user,
+            actor: $this->actorOr(null),
+            metadata: ['method' => $event->method->value, 'locked_until' => $event->lockedUntil->toIso8601String()],
         );
     }
 

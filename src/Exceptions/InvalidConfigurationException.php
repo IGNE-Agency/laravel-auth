@@ -2,13 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Igne\Auth\TwoFactor\Exceptions;
+namespace Igne\Auth\Exceptions;
 
 use InvalidArgumentException;
 
 /**
- * A two-factor setting in "config/authentication.php" has a value the package
- * can't use.
+ * A setting in "config/authentication.php" has a value the package can't use.
  */
 final class InvalidConfigurationException extends InvalidArgumentException
 {
@@ -22,6 +21,18 @@ final class InvalidConfigurationException extends InvalidArgumentException
             $key,
             $allowsSession ? '"session" or ' : '',
             $maxDays,
+            (string) json_encode($value),
+        ));
+    }
+
+    /**
+     * A lockout setting is not a whole number of at least 1.
+     */
+    public static function notPositive(string $key, mixed $value): self
+    {
+        return new self(sprintf(
+            'The [authentication.lockout.%s] setting must be a whole number of at least 1, %s given.',
+            $key,
             (string) json_encode($value),
         ));
     }
