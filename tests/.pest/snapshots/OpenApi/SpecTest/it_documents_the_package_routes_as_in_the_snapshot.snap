@@ -1,5 +1,113 @@
 {
     "paths": {
+        "/auth/email-change/confirm": {
+            "post": {
+                "operationId": "authentication.email-change.confirm",
+                "description": "\"token\" is the token from the link in the mail to the new address. Changes the address and marks it verified; it logs no one in. A used, expired or replaced link answers 422 on \"token\", and so does an address another account took since the request.",
+                "summary": "Confirm a new email address",
+                "tags": [
+                    "Authentication"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "token": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "token"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The email address was changed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    }
+                }
+            }
+        },
+        "/auth/email-change/revert": {
+            "post": {
+                "operationId": "authentication.email-change.revert",
+                "description": "\"token\" is the token from the \"this wasn't me\" link in the mail to the old address; it works for 7 days. Stops a change that waits for confirmation, or puts the old address back. Either way it logs the user out everywhere, emails a password user a reset link, and resets two-factor authentication that changed since the request. It logs no one in. A used or expired link answers 422 on \"token\", and so does an old address another account took since.",
+                "summary": "Stop or undo an email change",
+                "tags": [
+                    "Authentication"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "token": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "token"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The change was stopped or undone",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    }
+                }
+            }
+        },
         "/auth/forgot-password": {
             "post": {
                 "operationId": "authentication.password.email",
@@ -1029,6 +1137,102 @@
                     },
                     "423": {
                         "$ref": "#/components/responses/IdentityConfirmationRequired"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    },
+                    {
+                        "session": [],
+                        "xsrf": []
+                    }
+                ]
+            }
+        },
+        "/user/email": {
+            "patch": {
+                "operationId": "authentication.user-email.update",
+                "description": "Needs a recent identity confirmation. Emails a confirmation link to the new address (POST /auth/email-change/confirm) and a \"this wasn't me\" link to the old one (POST /auth/email-change/revert); the address changes once the new one confirms. The answer is always 202 with the same body, also when another account uses the new address (which then gets no mail), so it never reveals whether an account exists. The current address answers 422.",
+                "summary": "Change the email address",
+                "tags": [
+                    "Authentication"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email"
+                                    }
+                                },
+                                "required": [
+                                    "email"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "202": {
+                        "description": "The change was requested",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "description": "\"two_factor_setup_required\": the user must set up two-factor authentication first (POST /user/two-factor-authentication). \"two_factor_required\": the user must pass the two-factor challenge on this device first (POST /auth/two-factor-challenge).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string",
+                                            "enum": [
+                                                "two_factor_setup_required",
+                                                "two_factor_required"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "code"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    },
+                    "423": {
+                        "$ref": "#/components/responses/IdentityConfirmationRequired"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
                     }
                 },
                 "security": [

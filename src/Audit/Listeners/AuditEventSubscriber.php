@@ -15,6 +15,10 @@ use Igne\Auth\Events\AccessTokenRevoked;
 use Igne\Auth\Events\AuthenticationMethodLockedOut;
 use Igne\Auth\Events\DeviceTrusted;
 use Igne\Auth\Events\DeviceTrustRevoked;
+use Igne\Auth\Events\EmailChangeCancelled;
+use Igne\Auth\Events\EmailChanged;
+use Igne\Auth\Events\EmailChangeRequested;
+use Igne\Auth\Events\EmailChangeReverted;
 use Igne\Auth\Events\MagicLinkRequested;
 use Igne\Auth\Events\SessionRevoked;
 use Igne\Auth\Events\TwoFactorAuthenticationReset;
@@ -102,6 +106,10 @@ final class AuditEventSubscriber
             AccessTokenRevoked::class => 'handleAccessTokenRevoked',
             TwoFactorAuthenticationReset::class => 'handleTwoFactorAuthenticationReset',
             SessionRevoked::class => 'handleSessionRevoked',
+            EmailChangeRequested::class => 'handleEmailChangeRequested',
+            EmailChanged::class => 'handleEmailChanged',
+            EmailChangeCancelled::class => 'handleEmailChangeCancelled',
+            EmailChangeReverted::class => 'handleEmailChangeReverted',
         ];
     }
 
@@ -297,6 +305,30 @@ final class AuditEventSubscriber
             metadata: ['reason' => $event->reason],
             credentialHash: $event->sessionHash,
         );
+    }
+
+    /**
+     * The email change entries leave the addresses out: they are personal
+     * data, and the user's row holds the current one.
+     */
+    public function handleEmailChangeRequested(EmailChangeRequested $event): void
+    {
+        $this->record(AuditEvent::EmailChangeRequested, subject: $event->user, actor: $event->requestedBy ?? $this->actorOr($event->user));
+    }
+
+    public function handleEmailChanged(EmailChanged $event): void
+    {
+        $this->record(AuditEvent::EmailChanged, subject: $event->user, actor: $this->actorOr($event->user));
+    }
+
+    public function handleEmailChangeCancelled(EmailChangeCancelled $event): void
+    {
+        $this->record(AuditEvent::EmailChangeCancelled, subject: $event->user, actor: $this->actorOr($event->user));
+    }
+
+    public function handleEmailChangeReverted(EmailChangeReverted $event): void
+    {
+        $this->record(AuditEvent::EmailChangeReverted, subject: $event->user, actor: $this->actorOr($event->user));
     }
 
     /**

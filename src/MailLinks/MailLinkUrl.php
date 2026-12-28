@@ -25,13 +25,14 @@ final class MailLinkUrl
      * null when the feature has no link URL.
      *
      * @param  array<string, string>  $values  the values the feature offers, by placeholder name
+     * @param  string  $urlKey  the key of the URL, for a feature with more than one link
      *
      * @throws LogicException when the config lists a placeholder the feature doesn't offer
      */
-    public function for(Feature $feature, #[SensitiveParameter] array $values): ?string
+    public function for(Feature $feature, #[SensitiveParameter] array $values, string $urlKey = 'url'): ?string
     {
         $context = $this->contexts->current();
-        $url = $context->mailLink($feature, 'url');
+        $url = $context->mailLink($feature, $urlKey);
 
         if (! is_string($url) || $url === '') {
             return null;

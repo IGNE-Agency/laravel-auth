@@ -9,6 +9,10 @@ use Igne\Auth\EmailTokens\EmailTokenPurpose;
 use Igne\Auth\Events\AccessTokenRevoked;
 use Igne\Auth\Events\DeviceTrusted;
 use Igne\Auth\Events\DeviceTrustRevoked;
+use Igne\Auth\Events\EmailChangeCancelled;
+use Igne\Auth\Events\EmailChanged;
+use Igne\Auth\Events\EmailChangeRequested;
+use Igne\Auth\Events\EmailChangeReverted;
 use Igne\Auth\Events\MagicLinkRequested;
 use Igne\Auth\Events\SessionRevoked;
 use Igne\Auth\Tests\Fixtures\RecordingAuditLogAction;
@@ -221,7 +225,23 @@ it('records the user\'s own security changes with them as the actor', function (
     'a changed password' => [fn (User $user): object => new PasswordUpdatedViaController($user), AuditEvent::PasswordChanged],
     'a reset password' => [fn (User $user): object => new PasswordReset($user), AuditEvent::PasswordReset],
     'a trusted device' => [fn (User $user): object => new DeviceTrusted($user, null, false, null), AuditEvent::DeviceTrusted],
+    'a requested email change' => [fn (User $user): object => new EmailChangeRequested($user, 'new@example.com', null), AuditEvent::EmailChangeRequested],
+    'a changed email address' => [fn (User $user): object => new EmailChanged($user, 'old@example.com', 'new@example.com'), AuditEvent::EmailChanged],
+    'a cancelled email change' => [fn (User $user): object => new EmailChangeCancelled($user), AuditEvent::EmailChangeCancelled],
+    'a reverted email change' => [fn (User $user): object => new EmailChangeReverted($user, 'old@example.com', 'new@example.com'), AuditEvent::EmailChangeReverted],
 ]);
+
+it('records an email change an admin asked for with the admin as the actor, and no addresses', function (): void {
+    $admin = User::factory()->create();
+    $user = User::factory()->create();
+
+    event(new EmailChangeRequested($user, 'new@example.com', $admin));
+
+    $entry = auditEntry(AuditEvent::EmailChangeRequested);
+    expect($entry->subject?->is($user))->toBeTrue()
+        ->and($entry->actor?->is($admin))->toBeTrue()
+        ->and($entry->metadata)->toBeNull();
+});
 
 it('records what happened to an account without an actor outside a request', function (Closure $makeEvent, AuditEvent $expected, array $metadata): void {
     $user = User::factory()->create();
