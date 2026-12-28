@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Igne\Auth\TwoFactor\Notifications;
 
 use Carbon\CarbonInterface;
+use Igne\Auth\Authentication\LocalizedDate;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -38,7 +39,7 @@ class TwoFactorAuthenticationResetNotification extends Notification implements S
     public function toMail(object $notifiable): MailMessage
     {
         $resetByName = data_get($this->resetBy, 'name');
-        $date = $this->resetAt->toDayDateTimeString();
+        $date = LocalizedDate::format($this->resetAt);
 
         return (new MailMessage)
             ->subject(__('authentication::mails.two_factor_reset.subject'))

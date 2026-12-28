@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Igne\Auth\EmailChange\Notifications;
 
 use Carbon\CarbonInterface;
+use Igne\Auth\Authentication\LocalizedDate;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
@@ -45,7 +46,7 @@ class EmailChangeRequestedNotification extends Notification implements ShouldBeE
             ->line($this->requestedBy === null
                 ? __('authentication::mails.email_change_requested.requested', ['email' => $this->newEmail])
                 : __('authentication::mails.email_change_requested.requested_by_admin', ['email' => $this->newEmail]))
-            ->line(__('authentication::mails.email_change_requested.unexpected', ['date' => $this->revertExpiresAt->toDayDateTimeString()]))
+            ->line(__('authentication::mails.email_change_requested.unexpected', ['date' => LocalizedDate::format($this->revertExpiresAt)]))
             ->action(__('authentication::mails.email_change_requested.action'), $this->revertUrl);
     }
 }
