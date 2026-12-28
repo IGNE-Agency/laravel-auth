@@ -157,4 +157,21 @@ describe('reset password', function (): void {
         $response->assertUnprocessable()->assertJsonValidationErrors(['email' => 'This password reset token is invalid.'])->assertMatchesOpenApi('authentication.password.update');
         expect(Hash::check('password', $user->fresh()->password))->toBeTrue();
     });
+
+    it('answers an unknown address like a wrong token', function (): void {
+        $user = User::factory()->create();
+        $reset = fn (string $email): TestResponse => $this->postJson('/api/auth/reset-password', [
+            'token' => 'invalid',
+            'email' => $email,
+            'password' => 'new-password',
+            'password_confirmation' => 'new-password',
+        ]);
+
+        $known = $reset($user->email);
+        $unknown = $reset('nobody@example.com');
+
+        $known->assertUnprocessable()->assertMatchesOpenApi('authentication.password.update');
+        $unknown->assertUnprocessable()->assertMatchesOpenApi('authentication.password.update');
+        expect($unknown->json())->toBe($known->json());
+    });
 });

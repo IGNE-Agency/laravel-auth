@@ -8,8 +8,10 @@ use Igne\Auth\Passwords\Actions\ResetPassword;
 use Igne\Auth\Passwords\Actions\UpdatePassword;
 use Igne\Auth\Passwords\Http\Middleware\ConcealPasswordResetOutcome;
 use Igne\Auth\Passwords\Http\Middleware\EnsurePasswordAuthenticatable;
+use Igne\Auth\Passwords\Http\Responses\FailedPasswordResetResponse;
 use Illuminate\Routing\Router;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Fortify\Contracts\FailedPasswordResetResponse as FailedPasswordResetResponseContract;
 use Laravel\Fortify\Fortify;
 
 /**
@@ -22,6 +24,8 @@ final class PasswordsServiceProvider extends ServiceProvider
     {
         Fortify::resetUserPasswordsUsing(ResetPassword::class);
         Fortify::updateUserPasswordsUsing(UpdatePassword::class);
+
+        $this->app->bind(FailedPasswordResetResponseContract::class, FailedPasswordResetResponse::class);
 
         $router->aliasMiddleware('authentication.password-authenticatable', EnsurePasswordAuthenticatable::class);
         $router->aliasMiddleware('authentication.conceal-password-reset', ConcealPasswordResetOutcome::class);
