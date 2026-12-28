@@ -236,15 +236,15 @@ final class ActiveSessions
 
     /**
      * Get the user's access tokens that can still authenticate: not expired,
-     * and not idle for longer than "authentication.tokens.idle_expires_in_minutes".
+     * and not idle for longer than "authentication.expiration.access_token.idle_minutes".
      *
      * @return Collection<int, AccessToken>
      */
     private function activeTokens(Authenticatable $user): Collection
     {
-        $idleCutoff = $this->config->get('authentication.tokens.idle_expires_in_minutes') === null
+        $idleCutoff = $this->config->get('authentication.expiration.access_token.idle_minutes') === null
             ? null
-            : Date::now()->subMinutes($this->config->integer('authentication.tokens.idle_expires_in_minutes'));
+            : Date::now()->subMinutes($this->config->integer('authentication.expiration.access_token.idle_minutes'));
 
         return $this->tokens->list($user)->filter(static function (AccessToken $token) use ($idleCutoff): bool {
             $lastActivity = $token->lastUsedAt ?? $token->createdAt;

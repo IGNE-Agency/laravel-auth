@@ -46,6 +46,18 @@ describe('session mode', function (): void {
         'no Fortify login limiter' => null,
     ]);
 
+    it('takes the login limit from the config', function (): void {
+        config(['authentication.rate_limiting.login.per_email_and_ip' => ['max' => 2, 'per_seconds' => 60]]);
+        $user = User::factory()->create();
+
+        foreach (range(1, 2) as $attempt) {
+            $this->fromSpa()->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'wrong'])->assertUnprocessable();
+        }
+        $response = $this->fromSpa()->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'password']);
+
+        $response->assertTooManyRequests()->assertMatchesOpenApi('authentication.login');
+    });
+
     it('limits the login per email address, not per IP address alone', function (): void {
         $user = User::factory()->create();
         $otherUser = User::factory()->create();

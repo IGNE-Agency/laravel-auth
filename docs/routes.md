@@ -30,14 +30,14 @@ The package throttles its own routes with its own named limiters, whatever Forti
 
 | Limiter | Route | Limit |
 |---|---|---|
-| `authentication.login` | `auth/login` | 5 a minute per email address (hashed) and IP address; fires Laravel's `Lockout` event when hit |
-| `authentication.password-confirmation` | `user/confirm-password` | 5 a minute per user |
-| `authentication.password-update` | `user/password` | 5 a minute per user |
-| `authentication-magic-link` | `auth/magic-link` | `magic_link.rate_limit_requests` per email address and per IP address |
-| `authentication-confirmation-code` | `user/confirm-password/code` | `magic_link.rate_limit_requests` per user and per IP address |
-| `authentication-two-factor` | `auth/two-factor-challenge` | 5 a minute per pending challenge |
-| `authentication-password-reset` | `auth/forgot-password` | 5 a minute per IP address, 3 per email address |
+| `authentication.login` | `auth/login` | `rate_limiting.login.per_email_and_ip` (5 a minute, the email address hashed); fires Laravel's `Lockout` event when hit |
+| `authentication.password-confirmation` | `user/confirm-password` | `rate_limiting.password_confirmation.per_user` (5 a minute) |
+| `authentication.password-update` | `user/password` | `rate_limiting.password_update.per_user` (5 a minute) |
+| `authentication-magic-link` | `auth/magic-link` | `rate_limiting.magic_link.requests_per_email` and `requests_per_ip` |
+| `authentication-confirmation-code` | `user/confirm-password/code` | `rate_limiting.confirmation_code.requests_per_user` and `requests_per_ip` |
+| `authentication-two-factor` | `auth/two-factor-challenge` | `rate_limiting.two_factor.per_challenge` (5 a minute) |
+| `authentication-password-reset` | `auth/forgot-password` | `rate_limiting.password_reset.per_ip` (5 a minute) and `per_email` (3 a minute) |
 
 A throttled request answers 429 with a `Retry-After` header. An app redefines a limiter with `RateLimiter::for()` in its own provider, which boots after the package's.
 
-Protected routes of the app belong in the `web` or `api` middleware group, so the two-factor enforcement applies to them. Exempt a route only deliberately, through `two_factor.except` or `two_factor.except_setup`, `TwoFactorEnforcement::except()` or `exceptSetup()`, or `->withoutMiddleware(EnsureTwoFactorAuthenticated::class)`.
+Protected routes of the app belong in the `web` or `api` middleware group, so the two-factor enforcement applies to them. Exempt a route only deliberately, through `features.two_factor.except` or `features.two_factor.except_setup`, `TwoFactorEnforcement::except()` or `exceptSetup()`, or `->withoutMiddleware(EnsureTwoFactorAuthenticated::class)`.

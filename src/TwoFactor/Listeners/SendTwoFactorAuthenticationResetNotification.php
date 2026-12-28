@@ -11,7 +11,7 @@ use LogicException;
 
 /**
  * Tells the user their two-factor authentication was reset, with the
- * notification configured in "authentication.two_factor.reset_notification"
+ * notification configured in "authentication.features.two_factor.reset_notification"
  * (null sends nothing). It is constructed as (?Authenticatable $resetBy,
  * CarbonInterface $resetAt).
  */
@@ -24,11 +24,11 @@ final class SendTwoFactorAuthenticationResetNotification
      */
     public function handle(TwoFactorAuthenticationReset $event): void
     {
-        if ($this->config->get('authentication.two_factor.reset_notification') === null || ! method_exists($event->user, 'notify')) {
+        if ($this->config->get('authentication.features.two_factor.reset_notification') === null || ! method_exists($event->user, 'notify')) {
             return;
         }
 
-        $class = $this->config->string('authentication.two_factor.reset_notification');
+        $class = $this->config->string('authentication.features.two_factor.reset_notification');
         $notification = class_exists($class) ? new $class($event->resetBy, $event->resetAt) : null;
 
         if (! $notification instanceof Notification) {

@@ -43,7 +43,7 @@ describe('session mode', function (): void {
 
     it('trusts the device for "expires_in_days" without remember_device', function (): void {
         $this->freezeSecond();
-        config(['authentication.two_factor.device_trust.expires_in_days' => 7]);
+        config(['authentication.expiration.trusted_device.days' => 7]);
         $user = User::factory()->withTwoFactorAuthentication()->create();
         $this->fromSpa()->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'password'])->assertOk()->assertMatchesOpenApi('authentication.login');
 
@@ -114,7 +114,7 @@ describe('token mode', function (): void {
         $response->assertUnprocessable()->assertJsonValidationErrorFor('code');
     });
 
-    it('expires a challenge after "challenge_lifetime_minutes"', function (): void {
+    it('expires a challenge after "expiration.header_session.challenge_minutes"', function (): void {
         $user = User::factory()->withTwoFactorAuthentication()->create();
         $challenge = $this->loginForChallenge($user);
         $this->travel(11)->minutes();
@@ -183,7 +183,7 @@ describe('trusted devices', function (): void {
 
     it('extends the expiry on use with "extend_on_use", up to 365 days after the verification', function (int $verifiedDaysAgo, int $expectedDaysLeft): void {
         $this->freezeSecond();
-        config(['authentication.two_factor.device_trust.extend_on_use' => true]);
+        config(['authentication.features.two_factor.device_trust.extend_on_use' => true]);
         $user = User::factory()->withTwoFactorAuthentication()->create();
         $device = TrustedDevice::factory()->for($user, 'authenticatable')->withSecret('device-secret')->create([
             'verified_at' => now()->subDays($verifiedDaysAgo),

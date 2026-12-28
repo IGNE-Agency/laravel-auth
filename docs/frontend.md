@@ -27,7 +27,7 @@ Ask the backend team for:
 | Which mode your client uses | Session mode (cookies) for a browser SPA on the same site, token mode for everything else. See [Choose a mode](#choose-a-mode). |
 | For session mode: your SPA's host and port registered as a stateful domain | Without it, the API treats your SPA as a token client. |
 | The frontend URLs the mails link to | The password reset mail and the magic link mail link to pages in your app (see [Forgot and reset password](#forgot-and-reset-password) and [Log in with an emailed code](#log-in-with-an-emailed-code)). |
-| Access to the API docs, and whether two-factor authentication is required | See [See the endpoints and schemas](#see-the-endpoints-and-schemas). With `two_factor.required`, every user must set up 2FA before they can use the app. |
+| Access to the API docs, and whether two-factor authentication is required | See [See the endpoints and schemas](#see-the-endpoints-and-schemas). With `features.two_factor.required`, every user must set up 2FA before they can use the app. |
 
 ## See the endpoints and schemas
 
@@ -198,7 +198,7 @@ Send `recovery_code` instead of `code` when the user lost their authenticator. A
 | 422 `errors.code` (or `errors.recovery_code`) | Wrong code, or the challenge expired. |
 | 429 | Too many codes: five per minute. |
 
-In token mode the `challenge` id works once and expires after about ten minutes (`header_sessions.challenge_lifetime_minutes`); after that, start again at the login. `remember_device` decides how long the device stays trusted (the backend configures it, never longer than 365 days); without it, trust lasts as long as the session or token, or a configured number of days.
+In token mode the `challenge` id works once and expires after about ten minutes (`expiration.header_session.challenge_minutes`); after that, start again at the login. `remember_device` decides how long the device stays trusted (the backend configures it, never longer than 365 days); without it, trust lasts as long as the session or token, or a configured number of days.
 
 ### Log in with an emailed code
 
@@ -207,7 +207,7 @@ Some users have no password and log in with a one-time code from their email:
 1. `POST /auth/magic-link` with `{ "email": "…" }`. It always answers 202 with the same message, also for unknown addresses and when rate-limited, so your screen must not say whether the account exists. Show something like "If the address is known, we sent a code".
 2. The user types the code. Post it as the password: `POST /auth/login` with `{ "email": "…", "password": "<code>" }`. The answers are the same as a password login, including the two-factor challenge.
 
-A code expires (ten minutes by default), works once and allows a few wrong attempts. When the backend sets `magic_link.link_url`, the mail also links to a page in your app with the email and the code in the URL (e.g. `https://app.example.com/login/code?email={email}&code={code}`); that page posts them to `POST /auth/login`.
+A code expires (ten minutes by default), works once and allows a few wrong attempts. When the backend sets `mail_links.magic_link.url`, the mail also links to a page in your app with the email and the code in the URL (e.g. `https://app.example.com/login/code?email={email}&code={code}`); that page posts them to `POST /auth/login`.
 
 Whether a user logs in with a password or a code is decided by the backend. A screen that asks for a password can also accept a code; offer "Email me a code" as the alternative.
 

@@ -247,7 +247,7 @@ final class DeviceTrust
 
     /**
      * Determine whether the cookie session carries a flag for the user's
-     * current two-factor enrollment, verified at most 365 days ago.
+     * current two-factor enrollment, verified at most "max_days" ago.
      */
     private function sessionIsTrusted(Request $request, TwoFactorAuthenticatable $user): bool
     {
@@ -262,7 +262,7 @@ final class DeviceTrust
             && is_string($trust['enrollment'] ?? null)
             && hash_equals($trust['enrollment'], $this->enrollmentOf($user))
             && is_int($trust['verified_at'] ?? null)
-            && $trust['verified_at'] > Date::now()->subDays(DeviceTrustLifetime::MAX_DAYS)->getTimestamp();
+            && $trust['verified_at'] > Date::now()->subDays($this->lifetime()->maxDays)->getTimestamp();
     }
 
     /**
@@ -312,7 +312,7 @@ final class DeviceTrust
 
     /**
      * Record that the device was used, at most once a minute, and extend its
-     * expiry when "extend_on_use" is on, up to 365 days after its verification.
+     * expiry when "extend_on_use" is on, up to "max_days" after its verification.
      */
     private function recordUse(TrustedDevice $device): void
     {
@@ -327,7 +327,7 @@ final class DeviceTrust
 
         if ($lifetime->extendOnUse && $days !== null) {
             $extendedExpiry = Date::now()->addDays($days);
-            $latestExpiry = $device->verified_at->copy()->addDays(DeviceTrustLifetime::MAX_DAYS);
+            $latestExpiry = $device->verified_at->copy()->addDays($lifetime->maxDays);
 
             $device->expires_at = $extendedExpiry->lessThan($latestExpiry) ? $extendedExpiry : $latestExpiry;
         }
@@ -403,7 +403,7 @@ final class DeviceTrust
      */
     private function model(): string
     {
-        $model = $this->config->string('authentication.two_factor.model', TrustedDevice::class);
+        $model = $this->config->string('authentication.features.two_factor.model', TrustedDevice::class);
 
         if (! is_a($model, TrustedDevice::class, true)) {
             throw new LogicException("The trusted device model [{$model}] must extend [".TrustedDevice::class.'].');
@@ -414,11 +414,11 @@ final class DeviceTrust
 
     private function cookieName(): string
     {
-        return $this->config->string('authentication.two_factor.device_trust.cookie', 'two_factor_device');
+        return $this->config->string('authentication.features.two_factor.device_trust.cookie', 'two_factor_device');
     }
 
     private function headerName(): string
     {
-        return $this->config->string('authentication.two_factor.device_trust.header', 'X-Two-Factor-Device');
+        return $this->config->string('authentication.features.two_factor.device_trust.header', 'X-Two-Factor-Device');
     }
 }
