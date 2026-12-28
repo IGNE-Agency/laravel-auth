@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Date;
 
 /**
+ * @api
+ *
  * @extends Factory<AccountSuspension>
  */
 final class AccountSuspensionFactory extends Factory

@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Date;
 
 /**
+ * @api
+ *
  * @extends Factory<EmailToken>
  */
 final class EmailTokenFactory extends Factory

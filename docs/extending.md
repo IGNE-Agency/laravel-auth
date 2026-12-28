@@ -26,11 +26,12 @@ An add-on uses only the classes marked `@api`, and the gates and conventions bel
 - `TwoFactor\Contracts\TwoFactorAuthenticatable` and `Suspension\Contracts\CanBeSuspended`.
 - `TwoFactor\Actions\ResetTwoFactorAuthentication`, `Suspension\Actions\SuspendAccount`, `Suspension\Actions\LiftSuspension` and `Sessions\Actions\LogOutEverywhere`. An add-on checks the gate before it calls them.
 - `TwoFactor\Notifications\TwoFactorAuthenticationResetNotification`.
+- The contracts and traits a user model implements, such as `Passwords\Contracts\PasswordAuthenticatable` with `Passwords\AuthenticatesWithPassword`, which each feature doc names. They bind add-ons as they bind every app.
 
 ### For an add-on's tests
 
 - `AuthenticationServiceProvider`, whose folder holds the package migrations at `../database/migrations`.
-- `EmailTokens\Models\EmailToken` and `Suspension\Models\AccountSuspension`, with their factories.
+- `EmailTokens\Models\EmailToken` and `Suspension\Models\AccountSuspension`, with their factories `EmailTokens\Database\Factories\EmailTokenFactory` and `Suspension\Database\Factories\AccountSuspensionFactory`.
 
 ## Gates
 
