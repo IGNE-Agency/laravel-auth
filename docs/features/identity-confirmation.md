@@ -50,3 +50,5 @@ POST /api/user/confirm-password
 ```
 
 `GET user/confirmed-password-status` tells up front whether the user confirmed recently.
+
+This works the same in both [modes](../authentication-modes.md). In session mode the confirmation is kept in the cookie session; in token mode it is kept per access token, so another token of the same user isn't confirmed.

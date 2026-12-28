@@ -37,6 +37,8 @@ POST /api/auth/verify-email
 { "token": "<token from the URL>" }
 ```
 
+It verifies the address and logs the user in, answering like a password login, which differs per [mode](../authentication-modes.md): see [Login](login.md).
+
 "Send a new link" posts the address; it always answers 202:
 
 ```http

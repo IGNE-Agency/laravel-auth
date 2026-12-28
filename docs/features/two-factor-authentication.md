@@ -5,6 +5,8 @@
 - [Usage](#usage)
     - [Preparing the user model](#preparing-the-user-model)
     - [Passing the challenge](#passing-the-challenge)
+        - [Session mode](#session-mode)
+        - [Token mode](#token-mode)
     - [Setting it up](#setting-it-up)
     - [Stepping up](#stepping-up)
 - [Enforcement](#enforcement)
@@ -54,15 +56,37 @@ The trait includes Fortify's own `TwoFactorAuthenticatable` trait.
 
 ### Passing the challenge
 
-A login on an untrusted device answers `"two_factor": true` (plus a `challenge` in token mode). Post a code from the authenticator app, or a `recovery_code`:
+A login on an untrusted device answers `"two_factor": true`. Post a code from the authenticator app, or a `recovery_code`. How the challenge finds the waiting login, and where the device keeps its trust, depends on the [mode](../authentication-modes.md).
+
+#### Session mode
+
+The session cookie carries the waiting login:
 
 ```http
 POST /api/auth/two-factor-challenge
-X-Auth-Challenge: <challenge>           (token mode only)
 { "code": "123456", "remember_device": true }
 ```
 
-In token mode the answer holds the access token and, when trust outlasts the token, a `device_token`. Send that back as the `device_trust.header` header with the next login to skip the challenge. In session mode the browser gets a cookie.
+It answers 204. When the trust outlasts the session, the browser gets the `device_trust.cookie` cookie and sends it with every next login. Nothing to build.
+
+#### Token mode
+
+The login answer holds a `challenge`. Send it in the `X-Auth-Challenge` header:
+
+```ts
+const { data } = await http.post('/api/auth/two-factor-challenge', { code, remember_device: true }, {
+  headers: { 'X-Auth-Challenge': challenge },
+});
+
+await secureStorage.set('token', data.token);
+await secureStorage.set('known_device', data.known_device);
+
+if (data.device_token) {
+  await secureStorage.set('two_factor_device', data.device_token);
+}
+```
+
+When the trust outlasts the access token, the answer holds a `device_token`. Send it back as the `device_trust.header` header with every next login to skip the challenge.
 
 ### Setting it up
 
@@ -70,7 +94,7 @@ The setup routes are Fortify's: enable, show the QR code and secret key, confirm
 
 ### Stepping up
 
-A logged-in user on a device whose trust ended gets 403 `two_factor_required`. They post a code to the same challenge route, with their session or bearer token and without `X-Auth-Challenge`. Then retry the request.
+A logged-in user on a device whose trust ended gets 403 `two_factor_required`. They post a code to the same challenge route, with their session cookie or bearer token and without `X-Auth-Challenge`, in both modes. Then retry the request.
 
 ## Enforcement
 

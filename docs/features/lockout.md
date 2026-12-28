@@ -3,6 +3,8 @@
 - [Introduction](#introduction)
 - [Configuration](#configuration)
 - [Known devices](#known-devices)
+    - [Session mode](#session-mode)
+    - [Token mode](#token-mode)
 - [What the user sees](#what-the-user-sees)
 
 ## Introduction
@@ -17,17 +19,27 @@ After `lockout.max_failures` wrong ones in a row, the method locks for `minutes`
 
 ## Known devices
 
-A device becomes known once the account completes a login on it. It then holds a known-device token: the `lockout.known_device.cookie` in session mode, or `known_device` in the login answer in token mode. Token clients store it and send it back as the `lockout.known_device.header` header with every next login:
+A device becomes known once the account completes a login on it. It then holds a known-device token. Where it keeps it depends on the [mode](../authentication-modes.md).
+
+A known device neither counts towards the password lock nor gets stopped by it, and it skips the per-email limit. The token ends when the password changes, and after `expiration.known_device`. The same tokens drive the [new device notification](new-device-notification.md).
+
+### Session mode
+
+Nothing to build. The browser gets the token as the `lockout.known_device.cookie` cookie and sends it with every login.
+
+### Token mode
+
+The answer that completes the login holds the token in `known_device`: the login's, or the [two-factor challenge](two-factor-authentication.md#token-mode)'s. Store the latest one and send it back as the `lockout.known_device.header` header with every next login:
 
 ```ts
 const { data } = await http.post('/api/auth/login', credentials, {
   headers: { 'X-Known-Device': await secureStorage.get('known_device') },
 });
 
-await secureStorage.set('known_device', data.known_device);
+if (!data.two_factor) {
+  await secureStorage.set('known_device', data.known_device);
+}
 ```
-
-A known device neither counts towards the password lock nor gets stopped by it, and it skips the per-email limit. The token ends when the password changes, and after `expiration.known_device`. The same tokens drive the [new device notification](new-device-notification.md).
 
 ## What the user sees
 

@@ -7,6 +7,8 @@
     - [Requesting a magic link](#requesting-a-magic-link)
     - [Logging in with the code or the link](#logging-in-with-the-code-or-the-link)
 - [Device binding](#device-binding)
+    - [Session mode](#session-mode)
+    - [Token mode](#token-mode)
 - [Customizing the mail](#customizing-the-mail)
 
 ## Introduction
@@ -76,16 +78,31 @@ POST /api/auth/login
 { "token": "<token from the URL>" }
 ```
 
-Both answer like a password login.
+Both answer like a password login, which differs per [mode](../authentication-modes.md): see [Login](login.md).
 
 ## Device binding
 
-With `device_binding.enabled`, the code and the link only log in on the device that asked for them, so a forwarded mail is of no use. The request's answer gives the device a secret:
-
-- session mode: the browser gets the `device_binding.cookie` cookie, nothing to do;
-- token mode: store `device` from the 202 and send it back as the `device_binding.header` header when logging in.
+With `device_binding.enabled`, the code and the link only log in on the device that asked for them, so a forwarded mail is of no use. The request's answer gives the device a secret. Where it keeps it depends on the [mode](../authentication-modes.md).
 
 The link opened on another device answers 403 `magic_link_other_device` and stays usable on the right device. A code typed on another device fails like a wrong code.
+
+### Session mode
+
+Nothing to build. The browser gets the secret as the `device_binding.cookie` cookie and sends it with the login.
+
+### Token mode
+
+The 202 answer holds the secret in `device`. Store it and send it back as the `device_binding.header` header when logging in with the code or the link:
+
+```ts
+const { data } = await http.post('/api/auth/magic-link', { email });
+await secureStorage.set('magic_link_device', data.device);
+
+// later, with the code or the token from the link
+await http.post('/api/auth/login', { email, password: code }, {
+  headers: { 'X-Magic-Link-Device': await secureStorage.get('magic_link_device') },
+});
+```
 
 ## Customizing the mail
 

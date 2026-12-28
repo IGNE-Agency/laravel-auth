@@ -44,6 +44,7 @@ Most features are turned on per [context](docs/contexts.md). Each doc says what 
 ## Documentation
 
 - [Configuration](docs/configuration.md): the config file and the translations
+- [Session mode and token mode](docs/authentication-modes.md): what a browser SPA and other clients do differently
 - [Contexts](docs/contexts.md): more than one part of the app to log in to
 - [Events](docs/events.md)
 - [Mails](docs/mails.md)

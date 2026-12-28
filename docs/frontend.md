@@ -29,13 +29,9 @@ Paths in the document are relative to the API prefix: `/auth/login` is `https://
 
 ## Choosing a mode
 
-| | Session mode | Token mode |
-|---|---|---|
-| For | A browser SPA on the same site as the API | Mobile apps, other domains, other clients |
-| Logged in by | An HTTP-only session cookie | `Authorization: Bearer <token>` |
-| You store | Nothing; the browser keeps the cookies | The access token and the device tokens the API returns |
+A browser SPA on the same site as the API uses session mode; every other client uses token mode. Pick one before you build anything: login, the two-factor challenge and the device tokens work differently per mode. [Session mode and token mode](authentication-modes.md) lists every difference; [Login](features/login.md) shows the setup of each.
 
-Prefer session mode for a browser app. The API decides the mode per request; [Login](features/login.md) shows the setup of each. If a session-mode SPA gets a `token` back from the login, the API didn't recognise it as stateful: ask the backend team to register its host.
+In the feature docs, an example under a **Session mode** or **Token mode** heading only applies to that mode.
 
 ## Handling responses in one place
 
