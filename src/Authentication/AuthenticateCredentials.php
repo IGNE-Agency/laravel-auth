@@ -13,6 +13,9 @@ use Igne\Auth\EmailVerification\Actions\MarkEmailVerified;
 use Igne\Auth\EmailVerification\Contracts\VerifiesEmail;
 use Igne\Auth\Feature;
 use Igne\Auth\Http\Exceptions\EmailUnverifiedException;
+use Igne\Auth\Lockout\KnownDevices;
+use Igne\Auth\Lockout\Lockout;
+use Igne\Auth\Lockout\LockoutMethod;
 use Igne\Auth\MagicLinks\Contracts\MagicLinkAuthenticatable;
 use Igne\Auth\Suspension\EnsureNotSuspended;
 use Illuminate\Config\Repository;
@@ -34,6 +37,11 @@ use SensitiveParameter;
  * with magic links, when the current context offers them. Instead of the
  * username and password, the request may hold the "token" from the link in
  * a magic link mail.
+ *
+ * Wrong passwords count towards the password lockout. While it is locked,
+ * the password isn't checked on a device the account never logged in on
+ * with it, and the login fails like a wrong password does; the lockout mail
+ * tells the user. Known devices neither count nor get stopped.
  *
  * Fortify calls the callback twice for one login, so the outcome is memoized
  * on the request, and a magic link is consumed only once.
@@ -60,6 +68,8 @@ final class AuthenticateCredentials
         private readonly ConsumeEmailToken $consumeEmailToken,
         private readonly MarkEmailVerified $markEmailVerified,
         private readonly EnsureNotSuspended $ensureNotSuspended,
+        private readonly Lockout $lockout,
+        private readonly KnownDevices $knownDevices,
     ) {}
 
     public function __invoke(Request $request): ?Authenticatable
@@ -81,6 +91,10 @@ final class AuthenticateCredentials
 
         if ($authenticated !== null) {
             $this->recordMethod($request, $authenticated[1]);
+        }
+
+        if ($authenticated !== null && $authenticated[1] === AuthenticationMethod::Password) {
+            $this->setOnRequests($request, KnownDevices::TOKEN_ATTRIBUTE, $this->knownDevices->remember($request, $authenticated[0]));
         }
 
         return $authenticated[0] ?? null;
@@ -118,12 +132,21 @@ final class AuthenticateCredentials
      */
     private function recordMethod(Request $request, AuthenticationMethod $method): void
     {
-        $request->attributes->set(self::METHODS_ATTRIBUTE, [$method]);
+        $this->setOnRequests($request, self::METHODS_ATTRIBUTE, [$method]);
+    }
+
+    /**
+     * Set an attribute on the given request and on the current request, which
+     * the login answer gets.
+     */
+    private function setOnRequests(Request $request, string $attribute, mixed $value): void
+    {
+        $request->attributes->set($attribute, $value);
 
         $currentRequest = $this->container->bound('request') ? $this->container->make('request') : null;
 
         if ($currentRequest instanceof Request && $currentRequest !== $request) {
-            $currentRequest->attributes->set(self::METHODS_ATTRIBUTE, [$method]);
+            $currentRequest->attributes->set($attribute, $value);
         }
     }
 
@@ -159,21 +182,34 @@ final class AuthenticateCredentials
             return null;
         }
 
-        return $this->timebox->call(function (Timebox $timebox) use ($username, $secret): ?array {
+        return $this->timebox->call(function (Timebox $timebox) use ($request, $username, $secret): ?array {
             $user = $this->users->findByUsername($username);
 
             if ($user === null) {
                 return null;
             }
 
+            $passwordCounts = $this->usesPassword($user) && ! $this->knownDevices->isKnown($request, $user);
+            $passwordLocked = $passwordCounts && $this->lockout->lockedUntil($user, LockoutMethod::Password) !== null;
+
             $method = match (true) {
-                $this->authenticateWithPassword($user, $secret) => AuthenticationMethod::Password,
+                ! $passwordLocked && $this->authenticateWithPassword($user, $secret) => AuthenticationMethod::Password,
                 $this->authenticateWithMagicLink($user, $secret) => AuthenticationMethod::MagicLink,
                 default => null,
             };
 
             if ($method === null) {
+                if ($passwordCounts && ! $passwordLocked) {
+                    $this->lockout->recordFailure($user, LockoutMethod::Password);
+                }
+
                 return null;
+            }
+
+            // A known device's login neither counts nor starts the count
+            // over, so it doesn't open the lock for new devices.
+            if ($method === AuthenticationMethod::Password && $passwordCounts) {
+                $this->lockout->reset($user, LockoutMethod::Password);
             }
 
             $timebox->returnEarly();
@@ -188,7 +224,7 @@ final class AuthenticateCredentials
      */
     private function authenticateWithPassword(Authenticatable $user, #[SensitiveParameter] string $password): bool
     {
-        if (! $user instanceof PasswordAuthenticatable || ! $user->canAuthenticateWithPassword()) {
+        if (! $this->usesPassword($user)) {
             return false;
         }
 
@@ -204,6 +240,11 @@ final class AuthenticateCredentials
         }
 
         return true;
+    }
+
+    private function usesPassword(Authenticatable $user): bool
+    {
+        return $user instanceof PasswordAuthenticatable && $user->canAuthenticateWithPassword();
     }
 
     /**

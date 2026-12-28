@@ -166,7 +166,7 @@
         "/auth/login": {
             "post": {
                 "operationId": "authentication.login",
-                "description": "Send \"email\" and \"password\", or \"token\" alone. \"password\" is the user's password, or the code from a magic link mail (POST /auth/magic-link) for users that log in with magic links; \"token\" is the token from the link in that mail. Users with two-factor authentication get \"two_factor\": true and pass the challenge next, unless the device is remembered.\n\n**Session mode:** For an SPA whose requests run through Sanctum's stateful stack: logs in to the cookie session. A remembered device comes along as the two_factor_device cookie.\n\n**Token mode:** Answers with an access token. A remembered device sends its device token in the X-Two-Factor-Device header.",
+                "description": "Send \"email\" and \"password\", or \"token\" alone. \"password\" is the user's password, or the code from a magic link mail (POST /auth/magic-link) for users that log in with magic links; \"token\" is the token from the link in that mail. Users with two-factor authentication get \"two_factor\": true and pass the challenge next, unless the device is remembered. After too many wrong passwords in a row, the password stops working for a while on devices that never logged in to the account with it, and the login fails like a wrong password; the user gets a mail.\n\n**Session mode:** For an SPA whose requests run through Sanctum's stateful stack: logs in to the cookie session. A remembered device comes along as the two_factor_device cookie; a password login sets the known_device cookie.\n\n**Token mode:** Answers with an access token. A remembered device sends its device token in the X-Two-Factor-Device header, and a device that logged in with a password before sends its \"known_device\" in the X-Known-Device header.",
                 "summary": "Log in with email and password or magic link",
                 "tags": [
                     "Authentication"
@@ -176,6 +176,15 @@
                         "name": "X-Two-Factor-Device",
                         "in": "header",
                         "description": "The device token of a remembered device, which skips the two-factor challenge.",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "x-auth-mode": "token"
+                    },
+                    {
+                        "name": "X-Known-Device",
+                        "in": "header",
+                        "description": "The \"known_device\" token of an earlier password login on this device, which keeps the password lockout and the per-email login limit from stopping it.",
                         "schema": {
                             "type": "string"
                         },
@@ -246,6 +255,14 @@
                                             ],
                                             "format": "date-time",
                                             "description": "When the access token expires, or null when it does not.",
+                                            "x-auth-mode": "token"
+                                        },
+                                        "known_device": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "After a login with a password: the device token for the X-Known-Device header, which keeps the password lockout and the per-email login limit from stopping this device. Null after other logins.",
                                             "x-auth-mode": "token"
                                         }
                                     },
@@ -643,6 +660,14 @@
                                             ],
                                             "format": "date-time",
                                             "description": "When the access token expires, or null when it does not.",
+                                            "x-auth-mode": "token"
+                                        },
+                                        "known_device": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "After a login with a password: the device token for the X-Known-Device header, which keeps the password lockout and the per-email login limit from stopping this device. Null after other logins.",
                                             "x-auth-mode": "token"
                                         }
                                     },

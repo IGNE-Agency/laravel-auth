@@ -37,7 +37,7 @@ The package throttles its own routes with its own named limiters, whatever Forti
 
 | Limiter | Route | Limit |
 |---|---|---|
-| `authentication.login` | `auth/login`, `auth/verify-email` | `rate_limiting.login.per_email_and_ip` (5 a minute, the email address hashed); fires Laravel's `Lockout` event when hit |
+| `authentication.login` | `auth/login`, `auth/verify-email` | `rate_limiting.login.per_email_and_ip` (5 a minute) and `per_email` (100 an hour, skipped by a [known device](password-lockout.md#known-devices)), the email address hashed; fires Laravel's `Lockout` event when hit |
 | `authentication.password-confirmation` | `user/confirm-password` | `rate_limiting.password_confirmation.per_user` (5 a minute) |
 | `authentication.password-update` | `user/password` | `rate_limiting.password_update.per_user` (5 a minute) |
 | `authentication-magic-link` | `auth/magic-link` | `rate_limiting.magic_link.requests_per_email` and `requests_per_ip` |

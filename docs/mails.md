@@ -11,7 +11,7 @@ The package sends eight mails. Each is a Laravel notification named in `config/a
 | Email change confirmation | `Igne\Auth\EmailChange\Notifications\ConfirmEmailChangeNotification` | `contexts.default.features.email_change.confirm_notification` | A user asks to change their email address; sent to the new address (see [Email change](email-change.md)). | Yes |
 | Email change requested | `Igne\Auth\EmailChange\Notifications\EmailChangeRequestedNotification` | `contexts.default.features.email_change.requested_notification` | The same request; sent to the old address with a "this wasn't me" link. | Yes |
 | Account exists | `Igne\Auth\Registration\Notifications\AccountExistsNotification` | `contexts.default.features.registration.account_exists_notification` | Someone signs up with an address that has an account. | Yes |
-| Lockout | `Igne\Auth\Lockout\Notifications\LockoutNotification` | `lockout.notification` | Emailed codes or two-factor codes lock for an account after too many wrong ones in a row (see [Magic links](magic-links.md#lockout) and [Two-factor authentication](two-factor-authentication.md#lockout)). | Yes |
+| Lockout | `Igne\Auth\Lockout\Notifications\LockoutNotification` | `lockout.notification` | Emailed codes, two-factor codes or the password lock for an account after too many wrong ones in a row (see [Magic links](magic-links.md#lockout), [Two-factor authentication](two-factor-authentication.md#lockout) and [Password lockout](password-lockout.md)). | Yes |
 
 The package never mails an address it doesn't know: a code request or reset request for an unknown address sends nothing and answers the same as a known one.
 

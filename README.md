@@ -68,6 +68,7 @@ Setting up the package in an app:
 - [Contexts](docs/contexts.md): more than one part of the app to log in to, each with its own routes, guards and features.
 - [Session and token clients](docs/clients.md): the backend setup for an SPA on a cookie session, the token flow for every other client, and Passport.
 - [Magic links](docs/magic-links.md): logging in and confirming identity with an emailed one-time code.
+- [Password lockout](docs/password-lockout.md): the per-account lock after wrong passwords, which only stops new devices, and the per-email login limit.
 - [Two-factor authentication](docs/two-factor-authentication.md): the per-device challenge, its enforcement on the app's routes, and resetting a user's two-factor authentication.
 - [Devices and sessions](docs/devices-and-sessions.md): the endpoints users list and revoke their devices, sessions and access tokens with.
 - [Screens](docs/screens.md): the login, two-factor, password and security screens the frontend builds, how they connect and what each must show.
