@@ -237,7 +237,7 @@ it('records what happened to an account without an actor outside a request', fun
     'a requested login code' => [fn (User $user): object => new LoginCodeRequested($user, LoginCodePurpose::Login), AuditEvent::LoginCodeRequested, ['purpose' => 'login']],
     'a revoked device' => [fn (User $user): object => new DeviceTrustRevoked($user, 'device-id', 'password_reset'), AuditEvent::DeviceRevoked, ['device_id' => 'device-id', 'reason' => 'password_reset']],
     'a revoked access token' => [fn (User $user): object => new AccessTokenRevoked($user, '7', 'two_factor_reset'), AuditEvent::TokenRevoked, ['reason' => 'two_factor_reset']],
-    'a revoked session' => [fn (User $user): object => new SessionRevoked($user, hash('sha256', 'session-id')), AuditEvent::SessionRevoked, []],
+    'a revoked session' => [fn (User $user): object => new SessionRevoked($user, hash('sha256', 'session-id'), 'password_reset'), AuditEvent::SessionRevoked, ['reason' => 'password_reset']],
 ]);
 
 it('records who revoked a session, by the hash of its id', function (): void {

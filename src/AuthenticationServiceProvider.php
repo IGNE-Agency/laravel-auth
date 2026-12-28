@@ -24,6 +24,8 @@ use Igne\Auth\Nova\NovaIntegration;
 use Igne\Auth\OpenApi\Scramble\ScrambleIntegration;
 use Igne\Auth\Sessions\HeaderSessionFactory;
 use Igne\Auth\Sessions\Http\Middleware\StartHeaderSession;
+use Igne\Auth\Sessions\Listeners\RevokeOtherSessionsAfterPasswordUpdate;
+use Igne\Auth\Sessions\Listeners\RevokeSessionsAfterPasswordReset;
 use Igne\Auth\Tokens\Contracts\IssuesAccessTokens;
 use Igne\Auth\TwoFactor\Console\ResetTwoFactorAuthenticationCommand;
 use Igne\Auth\TwoFactor\DeviceTrust;
@@ -114,6 +116,7 @@ final class AuthenticationServiceProvider extends ServiceProvider
         $this->configureFortify();
         $this->configureTokens();
         $this->configureTwoFactor();
+        $this->configureSessions();
         $this->configureAudit();
         $this->configureMiddleware();
         $this->configureRateLimiting();
@@ -197,7 +200,7 @@ final class AuthenticationServiceProvider extends ServiceProvider
         $events = $this->app->make(Dispatcher::class);
         $events->listen([ValidTwoFactorAuthenticationCodeProvided::class, TwoFactorAuthenticationConfirmed::class], IssueDeviceTrust::class);
         $events->listen(RecoveryCodeReplaced::class, RememberRecoveryCodeUse::class);
-        $events->listen([TwoFactorAuthenticationDisabled::class, PasswordUpdatedViaController::class, PasswordReset::class], RevokeDeviceTrust::class);
+        $events->listen([TwoFactorAuthenticationDisabled::class, PasswordUpdatedViaController::class], RevokeDeviceTrust::class);
         $events->listen(TwoFactorAuthenticationReset::class, SendTwoFactorAuthenticationResetNotification::class);
 
         // Trust that is bound to an access token ends with the token. The app
@@ -231,6 +234,17 @@ final class AuthenticationServiceProvider extends ServiceProvider
             'authentication.password.confirmation',
         );
         $enforcement->exceptSetup('authentication.two-factor.*');
+    }
+
+    /**
+     * Log a user out everywhere after a password reset, and elsewhere after a
+     * password change.
+     */
+    private function configureSessions(): void
+    {
+        $events = $this->app->make(Dispatcher::class);
+        $events->listen(PasswordReset::class, RevokeSessionsAfterPasswordReset::class);
+        $events->listen(PasswordUpdatedViaController::class, RevokeOtherSessionsAfterPasswordUpdate::class);
     }
 
     /**
