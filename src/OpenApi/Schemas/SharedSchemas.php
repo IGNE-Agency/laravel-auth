@@ -158,14 +158,17 @@ final class SharedSchemas
     }
 
     /**
-     * 423: the route needs a recent password confirmation.
+     * 423: the route needs a recent identity confirmation.
      */
-    public function passwordConfirmationRequired(): Reference
+    public function identityConfirmationRequired(): Reference
     {
-        return $this->response(
-            'PasswordConfirmationRequired',
-            fn (): Response => $this->message(423, 'Password confirmation required: confirm the password, then retry.'),
-        );
+        return $this->response('IdentityConfirmationRequired', fn (): Response => Response::make(423)
+            ->setDescription('"identity_confirmation_required": '.$this->describe(ErrorCode::IdentityConfirmationRequired).'.')
+            ->setContent('application/json', Schema::fromType(
+                $this->messageObject()
+                    ->addProperty('code', (new StringType)->enum([ErrorCode::IdentityConfirmationRequired->value]))
+                    ->setRequired(['message', 'code']),
+            )));
     }
 
     /**
@@ -184,6 +187,7 @@ final class SharedSchemas
             ErrorCode::TwoFactorSetupRequired => 'the user must set up two-factor authentication first (POST /user/two-factor-authentication)',
             ErrorCode::TwoFactorRequired => 'the user must pass the two-factor challenge on this device first (POST /auth/two-factor-challenge)',
             ErrorCode::CurrentSession => 'the request comes from this session or access token; log out to end it (POST /auth/logout)',
+            ErrorCode::IdentityConfirmationRequired => 'the user must confirm their identity first (POST /user/confirm-password), then retry; a login within the window also counts',
         };
     }
 

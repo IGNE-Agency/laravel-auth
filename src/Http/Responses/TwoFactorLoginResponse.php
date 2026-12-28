@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Igne\Auth\Http\Responses;
 
 use Carbon\CarbonInterface;
+use Igne\Auth\Authentication\IdentityConfirmation;
 use Igne\Auth\Http\Channel;
 use Igne\Auth\Http\Responses\Concerns\IssuesAccessTokenAfterLogin;
+use Igne\Auth\Sessions\HeaderSessionFactory;
 use Igne\Auth\Tokens\Contracts\IssuesAccessTokens;
 use Igne\Auth\TwoFactor\DeviceTrust;
 use Igne\Auth\TwoFactor\Http\Middleware\PrepareTwoFactorStepUp;
@@ -20,8 +22,9 @@ use LogicException;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Answers a passed two-factor challenge. Session mode gets Fortify's own
- * response; the device was trusted when the code was accepted.
+ * Answers a passed two-factor challenge, which confirms the user's identity.
+ * Session mode gets Fortify's own response; the device was trusted when the
+ * code was accepted.
  *
  * Token mode gets {token, expires_at, device_token} after a login challenge,
  * and {device_token} after a step-up of an access token whose trust lapsed.
@@ -36,6 +39,8 @@ final class TwoFactorLoginResponse implements TwoFactorLoginResponseContract
         private readonly IssuesAccessTokens $tokens,
         private readonly StatefulGuard $guard,
         private readonly DeviceTrust $deviceTrust,
+        private readonly HeaderSessionFactory $headerSessions,
+        private readonly IdentityConfirmation $identityConfirmation,
     ) {}
 
     /**
@@ -44,6 +49,8 @@ final class TwoFactorLoginResponse implements TwoFactorLoginResponseContract
     public function toResponse($request): Response
     {
         if (Channel::of($request) === Channel::Session) {
+            $this->identityConfirmation->record($request->session());
+
             return $this->sessionResponse->toResponse($request);
         }
 
@@ -74,6 +81,16 @@ final class TwoFactorLoginResponse implements TwoFactorLoginResponseContract
     private function stepUpResponse(Request $request, Authenticatable $user, Authenticatable $stepUpUser): JsonResponse
     {
         $this->forgetSessionLogin();
+
+        // Fortify regenerated the session id, which would move the data out
+        // of the access token's header session; keep it there instead.
+        $bearerToken = $request->bearerToken();
+
+        if (is_string($bearerToken) && $bearerToken !== '') {
+            $request->session()->setId($this->headerSessions->idForToken($bearerToken));
+        }
+
+        $this->identityConfirmation->record($request->session());
 
         $accessTokenId = $this->tokens->currentTokenId($stepUpUser);
 

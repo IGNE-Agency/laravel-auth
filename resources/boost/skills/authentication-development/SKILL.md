@@ -28,11 +28,11 @@ The middleware stack decides the mode (`Igne\Auth\Http\Channel`), never a header
 - **Routes:** run `php artisan route:list --name=authentication` to see the package routes.
 - **Authenticatable contracts:** `Igne\Auth\Authentication\Contracts\PasswordAuthenticatable`, `Igne\Auth\LoginCodes\Contracts\LoginCodeAuthenticatable`, `Igne\Auth\TwoFactor\Contracts\TwoFactorAuthenticatable`.
 - **Credential check:** `Igne\Auth\Authentication\AuthenticateCredentials`, registered with `Fortify::authenticateUsing`. It checks the password, else consumes a login code, and records the factors in the `authentication.methods` request attribute.
-- **Identity confirmation:** `Igne\Auth\Authentication\ConfirmIdentity`, registered with `Fortify::confirmPasswordsUsing`, takes the strongest factor the user has: password, else TOTP code, else an emailed code.
+- **Identity confirmation:** `Igne\Auth\Authentication\ConfirmIdentity`, registered with `Fortify::confirmPasswordsUsing`, takes the strongest factor the user has: password, else TOTP code, else an emailed code. Every explicit login (password, emailed code, the two-factor challenge or a step-up) also records a confirmation; the `authentication.confirmed` middleware (`EnsureIdentityConfirmed`) checks it against `auth.password_timeout`.
 - **Two-factor enforcement:** `Igne\Auth\TwoFactor\Http\Middleware\EnsureTwoFactorAuthenticated` is appended to the `web` and `api` groups. Exemptions and responders live on `Igne\Auth\TwoFactor\TwoFactorEnforcement`.
 - **Tokens:** `Igne\Auth\Tokens\Contracts\IssuesAccessTokens` (default `SanctumAccessTokenIssuer`), set in `tokens.issuer`.
 - **Audit:** `Igne\Auth\Audit\Listeners\AuditEventSubscriber` writes `Igne\Auth\Audit\AuditEvent` entries through `audit.actions.record_audit_log` to `Igne\Auth\Audit\Models\AuditLog`.
-- **Errors:** package errors are `{message, code}` with `Igne\Auth\Http\ErrorCode`: `password_unavailable`, `login_code_unavailable`, `two_factor_setup_required`, `two_factor_required`, `current_session`.
+- **Errors:** package errors are `{message, code}` with `Igne\Auth\Http\ErrorCode`: `password_unavailable`, `login_code_unavailable`, `two_factor_setup_required`, `two_factor_required`, `current_session`, and 423 `identity_confirmation_required`.
 - **OpenAPI:** with Scramble installed, `Igne\Auth\OpenApi\Scramble\ScrambleIntegration` documents the package routes in the app's default API, from the explicit schemas in `Igne\Auth\OpenApi\Schemas\AuthenticationOperations` (keyed by route name).
 
 ## Workflows
@@ -54,7 +54,7 @@ The middleware stack decides the mode (`Igne\Auth\Http\Channel`), never a header
 - [ ] Register it in the api (or web) group, behind auth:sanctum, so EnsureTwoFactorAuthenticated applies
 - [ ] Authorize the general action on the route (can: middleware or Gate), the model in a Policy, and filter lists with a query scope
 - [ ] Only exempt it from 2FA on purpose: TwoFactorEnforcement::except()/exceptSetup(), two_factor.except/except_setup, or ->withoutMiddleware(EnsureTwoFactorAuthenticated::class)
-- [ ] Put sensitive changes behind password.confirm (423 until the user confirmed recently)
+- [ ] Put sensitive changes behind authentication.confirmed (423 identity_confirmation_required until the user logged in or confirmed recently)
 - [ ] Test the 403 two_factor_setup_required and two_factor_required answers, not only the happy path
 ```
 
