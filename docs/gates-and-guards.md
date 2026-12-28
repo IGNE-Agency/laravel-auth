@@ -64,9 +64,9 @@ The [Nova integration](nova/configuration.md) uses Nova's guard for both, and No
 
 ### On the app's own routes
 
-Put `auth:sanctum` (or another context's `api_guard`) on the app's own routes in the `web` or `api` group. The package's `EnsureTwoFactorAuthenticated` runs right after it there, so the app's routes enforce two-factor authentication too; see [Enforcement](features/two-factor-authentication.md#enforcement).
+Put `auth:sanctum`, the default context's `api_guard`, on the app's own routes in the `web` or `api` group. Routes of another context use its `api_guard` inside [`Route::authenticationContext()`](contexts.md#the-apps-own-routes). The package's `EnsureTwoFactorAuthenticated` runs right after it there, so the app's routes enforce two-factor authentication too; see [Enforcement](features/two-factor-authentication.md#enforcement).
 
-Outside the package's routes the app's own guard config applies: the default guard and the guards in `sanctum.guard` are the app's.
+Outside the package's routes and `Route::authenticationContext()`, the app's own guard config applies: the default guard and the guards in `sanctum.guard` are the app's.
 
 ### More than one model
 

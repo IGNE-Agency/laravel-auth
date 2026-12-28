@@ -1,0 +1,3 @@
+# Larastan boots these providers, so it knows the route macros the package registers.
+providers:
+  - Igne\Auth\AuthenticationServiceProvider

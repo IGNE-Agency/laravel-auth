@@ -3,6 +3,7 @@
 - [Introduction](#introduction)
 - [Configuring a context](#configuring-a-context)
 - [More than one model](#more-than-one-model)
+- [The app's own routes](#the-apps-own-routes)
 - [Reading the current context](#reading-the-current-context)
 
 ## Introduction
@@ -61,6 +62,22 @@ A context's guards pick the model it logs in, so a `patient` context can log in 
 ```
 
 With more than one model, every model needs UUID or ULID keys, every API guard needs a user provider, and contexts of different models can't share a password reset table. Set `morph_key_type` (`int`, `uuid` or `ulid`) before migrating: the package's migrations use it for their morph columns. Sanctum's own `tokenable` column follows Laravel's `Schema::morphUsingUuids()`.
+
+## The app's own routes
+
+The app's own routes run in the `default` context. Put routes that belong to another context in it with `Route::authenticationContext()`, and guard them with that context's `api_guard`:
+
+```php
+Route::authenticationContext('patient')
+    ->middleware(['auth:patient-api', 'authentication.confirmed'])
+    ->group(function (): void {
+        Route::post('payouts', StorePayoutController::class);
+    });
+```
+
+In it, Sanctum accepts the cookie session of the context's `session_guard`, and [identity confirmation](features/identity-confirmation.md) and [two-factor enforcement](features/two-factor-authentication.md#enforcement) check that context. Without it, a patient's cookie session is not accepted there (401), and a confirmation in the patient context doesn't count.
+
+Write the guard's name: a routes file is loaded once, before any request, so `app(Contexts::class)->current()` there is always the default context.
 
 ## Reading the current context
 

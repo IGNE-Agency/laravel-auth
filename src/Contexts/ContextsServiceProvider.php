@@ -10,6 +10,8 @@ use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Routing\Events\RouteMatched;
+use Illuminate\Routing\Router;
+use Illuminate\Routing\RouteRegistrar;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -34,6 +36,28 @@ final class ContextsServiceProvider extends ServiceProvider
 
         $this->app->booted(static function (Application $app): void {
             $app->make(Contexts::class)->validate();
+        });
+
+        $this->registerRouteMacros();
+    }
+
+    /**
+     * Puts the app's own routes in a context, so they authenticate, confirm
+     * identities and enforce two-factor authentication the way its package
+     * routes do.
+     */
+    private function registerRouteMacros(): void
+    {
+        RouteRegistrar::macro('authenticationContext', function (string $name): RouteRegistrar {
+            /** @var RouteRegistrar $this */
+            $this->attributes[Contexts::ROUTE_ACTION] = $name;
+
+            return $this;
+        });
+
+        Router::macro('authenticationContext', function (string $name): RouteRegistrar {
+            /** @var Router $this */
+            return (new RouteRegistrar($this))->authenticationContext($name);
         });
     }
 }

@@ -29,6 +29,8 @@ Route::post('payouts', StorePayoutController::class)
     ->middleware(['auth:sanctum', 'authentication.confirmed:300']);
 ```
 
+`auth:sanctum` is the default context's `api_guard`. Routes of another context use its `api_guard` and [`Route::authenticationContext()`](../contexts.md#the-apps-own-routes), because a confirmation counts only in the context it happened in.
+
 Without a recent confirmation the route answers 423 `identity_confirmation_required`.
 
 ### Confirming from the frontend

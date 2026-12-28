@@ -6,6 +6,7 @@ use Igne\Auth\Tests\Fixtures\Member;
 use Igne\Auth\Tests\Fixtures\Patient;
 use Igne\Auth\Tests\Support\WithPatientContext;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Fortify;
@@ -106,4 +107,26 @@ it('checks the current password of a patient on the patient context\'s API guard
     ])->assertOk();
 
     expect(Hash::check('new-password-123', $patient->fresh()->password))->toBeTrue();
+});
+
+it('puts the app\'s own routes in the patient context, so they accept its session and identity confirmation', function (): void {
+    Route::authenticationContext('patient')->middleware(['api', 'auth:patient-api', 'authentication.confirmed'])->group(function (): void {
+        Route::post('/api/patient-payouts', fn (): string => 'paid');
+    });
+    Route::middleware(['api', 'auth:patient-api', 'authentication.confirmed'])->authenticationContext('patient')->delete('/api/patient-records', fn (): string => 'deleted');
+    [$member, $patient] = memberAndPatientWithTheSameId();
+
+    $this->fromSpa()->postJson('/api/patient/auth/login', ['email' => $patient->email, 'password' => 'password'])->assertOk();
+
+    $this->fromSpa()->postJson('/api/patient-payouts')->assertOk()->assertSee('paid');
+    $this->fromSpa()->deleteJson('/api/patient-records')->assertOk()->assertSee('deleted');
+});
+
+it('keeps the app\'s own routes in the default context without the route macro', function (): void {
+    Route::middleware(['api', 'auth:patient-api'])->get('/api/patient-overview', fn (): string => 'overview');
+    [$member, $patient] = memberAndPatientWithTheSameId();
+
+    $this->fromSpa()->postJson('/api/patient/auth/login', ['email' => $patient->email, 'password' => 'password'])->assertOk();
+
+    $this->fromSpa()->getJson('/api/patient-overview')->assertUnauthorized();
 });
