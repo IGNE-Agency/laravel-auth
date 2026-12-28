@@ -9,6 +9,7 @@ use Igne\Auth\AccountDeletion\Events\AccountDeleted;
 use Igne\Auth\Audit\Actions\RecordAuditLogAction;
 use Igne\Auth\Audit\AuditEntry;
 use Igne\Auth\Audit\AuditEvent;
+use Igne\Auth\Audit\AuditRequestDetails;
 use Igne\Auth\Audit\Models\AuditLog;
 use Igne\Auth\Authentication\AuthenticationMethod;
 use Igne\Auth\EmailChange\Events\EmailChangeCancelled;
@@ -373,12 +374,12 @@ final class AuditEventSubscriber
             actor: $actor,
             subject: $subject,
             guard: $guard,
-            channel: $requestDetails['channel'] ?? null,
-            authMethods: $requestDetails['authMethods'] ?? null,
-            ipAddress: $requestDetails['ipAddress'] ?? null,
-            userAgent: $requestDetails['userAgent'] ?? null,
+            channel: $requestDetails?->channel,
+            authMethods: $requestDetails?->authMethods,
+            ipAddress: $requestDetails?->ipAddress,
+            userAgent: $requestDetails?->userAgent,
             credentialHash: $credentialHash,
-            requestId: $requestDetails['requestId'] ?? null,
+            requestId: $requestDetails?->requestId,
             metadata: $metadata,
         ));
     }
@@ -398,18 +399,15 @@ final class AuditEventSubscriber
         return $action;
     }
 
-    /**
-     * @return array{channel: string, authMethods: list<string>|null, ipAddress: string|null, userAgent: string|null, requestId: string}
-     */
-    private function requestDetailsOf(Request $request): array
+    private function requestDetailsOf(Request $request): AuditRequestDetails
     {
-        return [
-            'channel' => $this->channelOf($request)->value,
-            'authMethods' => $this->authMethodsOf($request),
-            'ipAddress' => $request->ip(),
-            'userAgent' => $this->userAgentOf($request),
-            'requestId' => $this->requestIdOf($request),
-        ];
+        return new AuditRequestDetails(
+            channel: $this->channelOf($request)->value,
+            authMethods: $this->authMethodsOf($request),
+            ipAddress: $request->ip(),
+            userAgent: $this->userAgentOf($request),
+            requestId: $this->requestIdOf($request),
+        );
     }
 
     /**

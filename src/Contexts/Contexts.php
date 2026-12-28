@@ -23,7 +23,7 @@ final class Contexts
     private ?string $current = null;
 
     /**
-     * @var array<string, array{factory: Closure(): Context, matcher: Closure(Route): bool}>
+     * @var array<string, ContextExtension>
      */
     private array $extensions = [];
 
@@ -37,7 +37,7 @@ final class Contexts
      */
     public function extend(string $name, Closure $factory, Closure $matcher): void
     {
-        $this->extensions[$name] = ['factory' => $factory, 'matcher' => $matcher];
+        $this->extensions[$name] = new ContextExtension($factory, $matcher);
     }
 
     /**
@@ -66,7 +66,7 @@ final class Contexts
     public function get(string $name): Context
     {
         if (isset($this->extensions[$name])) {
-            return ($this->extensions[$name]['factory'])();
+            return ($this->extensions[$name]->factory)();
         }
 
         $settings = $this->settings();
@@ -112,7 +112,7 @@ final class Contexts
         }
 
         foreach ($this->extensions as $extensionName => $extension) {
-            if (($extension['matcher'])($route)) {
+            if (($extension->matcher)($route)) {
                 return $this->get((string) $extensionName);
             }
         }
@@ -258,7 +258,8 @@ final class Contexts
      */
     private function validateBrokerTables(): void
     {
-        $ownersByTable = [];
+        $contextNamesByTable = [];
+        $modelsByTable = [];
 
         foreach ($this->all() as $context) {
             $model = $this->modelOf($context->sessionGuard);
@@ -268,13 +269,12 @@ final class Contexts
                 continue;
             }
 
-            $owner = $ownersByTable[$table] ?? null;
-
-            if ($owner !== null && $owner['model'] !== $model) {
-                throw new LogicException("The [{$owner['context']}] and [{$context->name}] authentication contexts log in different models, so their password brokers can't share the [{$table}] table.");
+            if (isset($modelsByTable[$table]) && $modelsByTable[$table] !== $model) {
+                throw new LogicException("The [{$contextNamesByTable[$table]}] and [{$context->name}] authentication contexts log in different models, so their password brokers can't share the [{$table}] table.");
             }
 
-            $ownersByTable[$table] = ['context' => $context->name, 'model' => $model];
+            $contextNamesByTable[$table] = $context->name;
+            $modelsByTable[$table] = $model;
         }
     }
 

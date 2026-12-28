@@ -66,21 +66,19 @@ final class AuthenticateCredentials
             return $memoizedUser instanceof Authenticatable ? $memoizedUser : null;
         }
 
-        $authenticated = $this->authenticate($request);
+        $credentials = $this->authenticate($request);
 
-        if ($authenticated === null) {
+        if ($credentials === null) {
             $request->attributes->set(self::USER_ATTRIBUTE, null);
 
             return null;
         }
 
-        [$user, $method] = $authenticated;
+        ($this->ensureNotSuspended)($credentials->user);
+        $this->ensureEmailVerified($credentials->user, $credentials->method);
+        $this->remember($request, $credentials->user, $credentials->method);
 
-        ($this->ensureNotSuspended)($user);
-        $this->ensureEmailVerified($user, $method);
-        $this->remember($request, $user, $method);
-
-        return $user;
+        return $credentials->user;
     }
 
     /**
@@ -122,18 +120,15 @@ final class AuthenticateCredentials
         throw new EmailUnverifiedException;
     }
 
-    /**
-     * @return array{Authenticatable, AuthenticationMethod}|null
-     */
-    private function authenticate(Request $request): ?array
+    private function authenticate(Request $request): ?ProvenCredentials
     {
         $token = $request->input('token');
 
         if (\is_string($token) && $token !== '') {
-            return $this->timeboxedCheck->run(function () use ($request, $token): ?array {
+            return $this->timeboxedCheck->run(function () use ($request, $token): ?ProvenCredentials {
                 $user = $this->authenticateWithMagicLinkToken($request, $token);
 
-                return $user === null ? null : [$user, AuthenticationMethod::MagicLink];
+                return $user === null ? null : new ProvenCredentials($user, AuthenticationMethod::MagicLink);
             });
         }
 
@@ -144,11 +139,11 @@ final class AuthenticateCredentials
             return null;
         }
 
-        return $this->timeboxedCheck->run(function () use ($request, $username, $secret): ?array {
+        return $this->timeboxedCheck->run(function () use ($request, $username, $secret): ?ProvenCredentials {
             $user = $this->users->findByUsername($username);
             $method = $user === null ? null : $this->methodProvedBy($request, $user, $secret);
 
-            return $user === null || $method === null ? null : [$user, $method];
+            return $user === null || $method === null ? null : new ProvenCredentials($user, $method);
         });
     }
 

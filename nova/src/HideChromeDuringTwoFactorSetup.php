@@ -10,7 +10,6 @@ use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Http\Request;
 use Laravel\Fortify\Features;
-use Laravel\Nova\Menu\Menu;
 use Laravel\Nova\Nova;
 use Laravel\Nova\Util;
 
@@ -26,10 +25,8 @@ final class HideChromeDuringTwoFactorSetup
 {
     /**
      * Nova's values before this request changed them.
-     *
-     * @var array{mainMenuCallback: (callable(Request, Menu): (iterable<mixed>|Menu))|null, withGlobalSearch: bool, withNotificationCenter: bool, fortifyFeatures: mixed}|null
      */
-    private ?array $saved = null;
+    private ?NovaChromeSettings $saved = null;
 
     public function __construct(
         private readonly AuthFactory $auth,
@@ -51,12 +48,12 @@ final class HideChromeDuringTwoFactorSetup
             throw new TwoFactorSetupRequiredException;
         }
 
-        $this->saved ??= [
-            'mainMenuCallback' => Nova::$mainMenuCallback,
-            'withGlobalSearch' => Nova::$withGlobalSearch,
-            'withNotificationCenter' => Nova::$withNotificationCenter,
-            'fortifyFeatures' => $this->config->get('fortify.features'),
-        ];
+        $this->saved ??= new NovaChromeSettings(
+            Nova::$mainMenuCallback,
+            Nova::$withGlobalSearch,
+            Nova::$withNotificationCenter,
+            $this->config->get('fortify.features'),
+        );
 
         Nova::mainMenu(static fn (): array => []);
         Nova::withoutGlobalSearch();
@@ -77,10 +74,10 @@ final class HideChromeDuringTwoFactorSetup
             return;
         }
 
-        Nova::$mainMenuCallback = $this->saved['mainMenuCallback'];
-        Nova::$withGlobalSearch = $this->saved['withGlobalSearch'];
-        Nova::$withNotificationCenter = $this->saved['withNotificationCenter'];
-        $this->config->set('fortify.features', $this->saved['fortifyFeatures']);
+        Nova::$mainMenuCallback = $this->saved->mainMenuCallback;
+        Nova::$withGlobalSearch = $this->saved->withGlobalSearch;
+        Nova::$withNotificationCenter = $this->saved->withNotificationCenter;
+        $this->config->set('fortify.features', $this->saved->fortifyFeatures);
 
         $this->saved = null;
     }

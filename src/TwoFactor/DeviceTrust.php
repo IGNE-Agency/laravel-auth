@@ -93,12 +93,12 @@ final class DeviceTrust
         $days = $recoveryCodeUsed ? null : $this->lifetime()->daysFor($remember);
 
         if ($days === null) {
-            $request->session()->put($this->sessionKey(), [
-                'type' => self::userType($user),
-                'user' => self::userId($user),
-                'enrollment' => $this->enrollmentOf($user),
-                'verified_at' => Date::now()->getTimestamp(),
-            ]);
+            $request->session()->put($this->sessionKey(), (new SessionTrust(
+                self::userType($user),
+                self::userId($user),
+                $this->enrollmentOf($user),
+                Date::now()->getTimestamp(),
+            ))->toSession());
 
             $this->events->dispatch(new DeviceTrusted($user, null, false, null));
 
@@ -211,15 +211,13 @@ final class DeviceTrust
             return false;
         }
 
-        $trust = $request->session()->get($this->sessionKey());
+        $trust = SessionTrust::fromSession($request->session()->get($this->sessionKey()));
 
-        return \is_array($trust)
-            && ($trust['type'] ?? null) === self::userType($user)
-            && ($trust['user'] ?? null) === self::userId($user)
-            && \is_string($trust['enrollment'] ?? null)
-            && hash_equals($trust['enrollment'], $this->enrollmentOf($user))
-            && \is_int($trust['verified_at'] ?? null)
-            && $trust['verified_at'] > Date::now()->subDays($this->lifetime()->maxDays)->getTimestamp();
+        return $trust !== null
+            && $trust->userType === self::userType($user)
+            && $trust->userId === self::userId($user)
+            && hash_equals($trust->enrollment, $this->enrollmentOf($user))
+            && $trust->verifiedAt > Date::now()->subDays($this->lifetime()->maxDays)->getTimestamp();
     }
 
     private function rememberedDevice(Request $request, TwoFactorAuthenticatable $user): ?TrustedDevice
