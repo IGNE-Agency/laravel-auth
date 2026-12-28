@@ -41,7 +41,8 @@
         "opis/json-schema": "^2.6",
         "orchestra/testbench": "^11.0",
         "pestphp/pest": "^5.3",
-        "pestphp/pest-plugin-laravel": "^5.0"
+        "pestphp/pest-plugin-laravel": "^5.0",
+        "phpstan/phpstan": "^2.2.6"
     },
     "conflict": {
         "dedoc/scramble": "<0.13.48 || >=0.14"
