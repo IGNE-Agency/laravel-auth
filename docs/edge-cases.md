@@ -22,6 +22,7 @@ Cases that rarely happen, grouped by feature. The feature docs cover the normal 
 - Trust that ends with its session or access token fires no `DeviceTrustRevoked`; listen to the session or token event instead.
 - A pending challenge remembers its context; another context's challenge route drops it, so a login never resolves to another model's user with the same id.
 - A token-mode challenge works once and expires; after that the client starts again at the login.
+- One two-factor code of an account is checked at a time. A second challenge or confirmation that arrives while one is checked gets 429 with `Retry-After: 1`, so the same code can't be used twice at once.
 
 ## Lockout
 

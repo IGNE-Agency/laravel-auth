@@ -7,6 +7,7 @@ namespace Igne\Auth\Nova;
 use Igne\Auth\Contexts\Context;
 use Igne\Auth\Contexts\Contexts;
 use Igne\Auth\Feature;
+use Igne\Auth\Nova\Http\Controllers\TwoFactorAuthenticatedSessionController;
 use Igne\Auth\TwoFactor\TwoFactorEnforcement;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Events\Dispatcher;
@@ -22,6 +23,7 @@ use Laravel\Fortify\Contracts\TwoFactorConfirmedResponse;
 use Laravel\Fortify\Contracts\TwoFactorDisabledResponse;
 use Laravel\Fortify\Features;
 use Laravel\Nova\Events\ServingNova;
+use Laravel\Nova\Http\Controllers\Fortify\TwoFactorAuthenticatedSessionController as NovaTwoFactorAuthenticatedSessionController;
 use Laravel\Nova\Nova;
 use Laravel\Nova\NovaCoreServiceProvider;
 use Laravel\Nova\Util;
@@ -50,6 +52,7 @@ final class NovaAuthenticationServiceProvider extends ServiceProvider
         $this->loadTranslationsFrom(self::path('lang'), 'authentication-nova');
 
         $this->app->make(Contexts::class)->extend('nova', $this->context(...), self::isNovaRoute(...));
+        $this->app->bind(NovaTwoFactorAuthenticatedSessionController::class, TwoFactorAuthenticatedSessionController::class);
 
         $enforcement = $this->app->make(TwoFactorEnforcement::class);
         $enforcement->except(...$this->exemptions());

@@ -6,6 +6,8 @@ use Igne\Auth\Http\Middleware\AcceptJson;
 use Igne\Auth\Suspension\Actions\SuspendAccount;
 use Igne\Auth\Tests\Fixtures\User;
 use Igne\Auth\TwoFactor\Models\TrustedDevice;
+use Igne\Auth\TwoFactor\TwoFactorCodeLock;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 
@@ -290,5 +292,33 @@ describe('a login that waits for the challenge', function (): void {
 
         $response->assertUnprocessable();
         expect($user->tokens()->count())->toBe(0);
+    });
+});
+
+describe('one code at a time', function (): void {
+    it('refuses a challenge while another request checks a code of the same account', function (): void {
+        $user = User::factory()->withTwoFactorAuthentication()->create();
+        $challenge = $this->loginForChallenge($user);
+        $otherRequest = Cache::lock(TwoFactorCodeLock::key($user), 10);
+        $otherRequest->get();
+
+        $whileLocked = $this->passChallenge($challenge, ['code' => $this->twoFactorCode($user)]);
+        $otherRequest->release();
+        $afterwards = $this->passChallenge($challenge, ['code' => $this->twoFactorCode($user)]);
+
+        $whileLocked->assertTooManyRequests()->assertHeader('Retry-After');
+        $afterwards->assertOk();
+    });
+
+    it('refuses an authenticator code to confirm the identity while another request checks one', function (): void {
+        $user = User::factory()->withoutPassword()->withTwoFactorAuthentication()->create();
+        $this->actingAs($user, 'sanctum');
+        $otherRequest = Cache::lock(TwoFactorCodeLock::key($user), 10);
+        $otherRequest->get();
+
+        $response = $this->postJson('/api/user/confirm-password', ['password' => $this->twoFactorCode($user)]);
+        $otherRequest->release();
+
+        $response->assertTooManyRequests()->assertMatchesOpenApi('authentication.password.confirm.store');
     });
 });

@@ -6,7 +6,9 @@ use Igne\Auth\Contexts\Contexts;
 use Igne\Auth\Feature;
 use Igne\Auth\Tests\Fixtures\User;
 use Igne\Auth\TwoFactor\Notifications\TwoFactorAuthenticationResetNotification;
+use Igne\Auth\TwoFactor\TwoFactorCodeLock;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
@@ -276,4 +278,18 @@ it('locks Nova\'s two-factor challenge after wrong codes in a row', function ():
 
     $locked->assertTooManyRequests()->assertHeader('Retry-After');
     $this->assertGuest('web');
+});
+
+it('checks one code of an admin at a time on Nova\'s two-factor challenge', function (): void {
+    $this->admin->forceFill(User::factory()->withTwoFactorAuthentication()->raw())->save();
+    $this->postJson(route('nova.login'), ['email' => $this->admin->email, 'password' => 'password'])->assertOk()->assertExactJson(['two_factor' => true]);
+    $otherRequest = Cache::lock(TwoFactorCodeLock::key($this->admin), 10);
+    $otherRequest->get();
+
+    $whileLocked = $this->postJson($this->novaUrl('/user-security/two-factor-challenge'), ['code' => $this->twoFactorCode($this->admin->fresh())]);
+    $otherRequest->release();
+    $afterwards = $this->postJson($this->novaUrl('/user-security/two-factor-challenge'), ['code' => $this->twoFactorCode($this->admin->fresh())]);
+
+    $whileLocked->assertTooManyRequests()->assertHeader('Retry-After');
+    $afterwards->assertOk();
 });
