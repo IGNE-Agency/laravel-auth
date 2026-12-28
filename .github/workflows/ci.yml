@@ -23,7 +23,7 @@ jobs:
         dependencies: [prefer-lowest, prefer-stable]
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: shivammathur/setup-php@v2
         with:
@@ -78,7 +78,7 @@ jobs:
             echo "::notice::The COMPOSER_AUTH secret is not set, so Nova is not installed and the Nova checks are skipped."
           fi
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: steps.nova-credentials.outputs.has_auth == 'true'
 
       - uses: shivammathur/setup-php@v2
