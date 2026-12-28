@@ -196,7 +196,7 @@ Send `recovery_code` instead of `code` when the user lost their authenticator. A
 | 204 (session) | Logged in. A remembered device got the `two_factor_device` cookie. |
 | 200 `{"token", "expires_at", "device_token"}` (token) | Logged in. Store the token and, when it isn't `null`, the device token. |
 | 422 `errors.code` (or `errors.recovery_code`) | Wrong code, or the challenge expired. |
-| 429 | Too many codes: five per minute. |
+| 429 | Too many codes: five per minute, or ten wrong codes in a row, which lock the challenge for the account for 15 minutes and longer after each further lock. Wait `Retry-After` seconds. |
 
 In token mode the `challenge` id works once and expires after about ten minutes (`expiration.header_session.challenge_minutes`); after that, start again at the login. `remember_device` decides how long the device stays trusted (the backend configures it, never longer than 365 days); without it, trust lasts as long as the session or token, or a configured number of days.
 
