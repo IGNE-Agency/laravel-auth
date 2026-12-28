@@ -3,7 +3,15 @@ name: CI
 on:
   push:
     branches: [main]
+    paths-ignore: ['docs/**', '**.md']
   pull_request:
+    paths-ignore: ['docs/**', '**.md']
+
+# A push to a pull request makes its running checks obsolete; restacking a
+# chain of pull requests pushes every branch in it, often more than once.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   checks:
@@ -25,7 +33,9 @@ jobs:
       - name: Install dependencies
         run: composer update --${{ matrix.dependencies }} --prefer-dist --no-interaction
 
+      # Pint's result does not depend on the dependency versions.
       - name: Pint
+        if: matrix.dependencies == 'prefer-stable'
         run: vendor/bin/pint --test
 
       - name: Larastan
@@ -34,25 +44,13 @@ jobs:
       - name: Pest
         run: composer test
 
-  without-scramble:
-    name: PHP 8.4 without Scramble
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.4'
-          coverage: none
-
-      - name: Install dependencies
-        run: composer update --prefer-stable --prefer-dist --no-interaction
-
+      # Reuses this job's install instead of a runner of its own.
       - name: Remove Scramble and the JSON Schema validator
+        if: matrix.dependencies == 'prefer-stable'
         run: composer remove --dev dedoc/scramble opis/json-schema --no-interaction
 
-      - name: Pest
+      - name: Pest without Scramble
+        if: matrix.dependencies == 'prefer-stable'
         run: composer test
 
   nova:
