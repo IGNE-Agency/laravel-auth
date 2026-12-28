@@ -8,7 +8,7 @@
 
 ## Introduction
 
-This guide is for developers who connect a web app, mobile app or other client to an API that uses this package. The package is headless: every screen is yours to build. [Screens](screens.md) lists which ones.
+This guide is for developers who connect a web app, mobile app or other client to an API that uses this package. The package is headless: every screen is yours to build. [Screens](screens.md) lists which ones, and [Flows](flows.md) shows how they connect.
 
 ## Reading the API
 
