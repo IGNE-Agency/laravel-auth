@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Igne\Auth\Tests\Fixtures\Member;
 use Igne\Auth\Tests\Fixtures\User;
 use Igne\Auth\TwoFactor\Actions\ResetTwoFactorAuthentication;
 use Igne\Auth\TwoFactor\Events\TwoFactorAuthenticationReset;
@@ -59,6 +60,26 @@ it('finds the user for the command by id too, and fails for an unknown user', fu
     $this->artisan('authentication:two-factor:reset', ['user' => 'nobody@example.com'])->assertFailed();
 
     expect($user->fresh()->two_factor_secret)->toBeNull();
+});
+
+it('never compares an email address to the key, which PostgreSQL rejects', function (string $model): void {
+    config(['auth.providers.users.model' => $model]);
+    DB::enableQueryLog();
+
+    $this->artisan('authentication:two-factor:reset', ['user' => 'nobody@example.com'])->assertFailed();
+
+    expect(array_column(DB::getQueryLog(), 'query'))->toHaveCount(1)
+        ->each->toContain('where "email" = ?');
+})->with(['integer key' => User::class, 'UUID key' => Member::class]);
+
+it('finds a user with a UUID for the command by id', function (): void {
+    config(['auth.providers.users.model' => Member::class]);
+    Notification::fake();
+    $member = Member::factory()->withTwoFactorAuthentication()->create();
+
+    $this->artisan('authentication:two-factor:reset', ['user' => $member->id])->assertSuccessful();
+
+    expect($member->fresh()->two_factor_secret)->toBeNull();
 });
 
 it('announces who reset it, and sends the configured notification', function (): void {

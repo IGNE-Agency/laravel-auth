@@ -11,6 +11,9 @@ use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Config\Repository;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\UserProvider;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 use Laravel\Fortify\Fortify;
 use LogicException;
 
@@ -54,6 +57,30 @@ final class UserProviderResolver
         }
 
         return $this->resolve();
+    }
+
+    /**
+     * An id that can't be a key of the model matches no user, and some
+     * databases reject comparing it to one.
+     */
+    public function findById(string $id, ?Context $context = null): ?Authenticatable
+    {
+        $provider = $this->resolve($context);
+
+        if ($provider instanceof EloquentUserProvider && ! self::canBeKeyOf($provider->createModel(), $id)) {
+            return null;
+        }
+
+        return $provider->retrieveById($id);
+    }
+
+    private static function canBeKeyOf(Model $model, string $id): bool
+    {
+        if ($model->getKeyType() === 'int') {
+            return ctype_digit($id);
+        }
+
+        return ! \in_array(HasUuids::class, class_uses_recursive($model), true) || Str::isUuid($id);
     }
 
     public function findByUsername(string $username, ?Context $context = null): ?Authenticatable

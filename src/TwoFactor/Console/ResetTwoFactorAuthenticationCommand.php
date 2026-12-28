@@ -39,7 +39,7 @@ final class ResetTwoFactorAuthenticationCommand extends Command
         $context = $contexts->get($contextName);
         $contexts->use($context->name);
 
-        $user = $users->findByUsername($identifier, $context) ?? $users->resolve($context)->retrieveById($identifier);
+        $user = $users->findByUsername($identifier, $context) ?? $users->findById($identifier, $context);
 
         if (! $user instanceof TwoFactorAuthenticatable) {
             $this->components->error("No user with two-factor authentication matches [{$identifier}].");
