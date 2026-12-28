@@ -17,6 +17,7 @@ use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\TwoFactorConfirmedResponse;
 use Laravel\Fortify\Contracts\TwoFactorDisabledResponse;
 use Laravel\Fortify\Features;
@@ -123,13 +124,7 @@ final class NovaAuthenticationServiceProvider extends ServiceProvider
      */
     private static function isNovaRoute(Route $route): bool
     {
-        foreach ($route->middleware() as $middleware) {
-            if ($middleware === 'nova' || str_starts_with($middleware, 'nova:')) {
-                return true;
-            }
-        }
-
-        return false;
+        return collect($route->middleware())->contains(fn (string $middleware): bool => Str::is(['nova', 'nova:*'], $middleware));
     }
 
     /**

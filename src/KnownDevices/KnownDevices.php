@@ -48,13 +48,7 @@ final class KnownDevices
             return false;
         }
 
-        foreach ($this->keys() as $key) {
-            if (hash_equals($this->sign($user, (int) $expiresAt, $key), $signature)) {
-                return true;
-            }
-        }
-
-        return false;
+        return collect($this->keys())->contains(fn (string $key): bool => hash_equals($this->sign($user, (int) $expiresAt, $key), $signature));
     }
 
     /**

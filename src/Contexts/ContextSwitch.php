@@ -70,11 +70,7 @@ final class ContextSwitch
 
     private function saveConfig(): void
     {
-        $this->saved = [];
-
-        foreach (self::KEYS as $key) {
-            $this->saved[$key] = $this->config->get($key);
-        }
+        $this->saved = collect(self::KEYS)->mapWithKeys(fn (string $key): array => [$key => $this->config->get($key)])->all();
     }
 
     private function applyConfigOf(Context $context): void

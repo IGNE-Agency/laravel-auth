@@ -13,6 +13,7 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\FailedTwoFactorLoginResponse;
 use Laravel\Fortify\Http\Requests\TwoFactorLoginRequest as FortifyTwoFactorLoginRequest;
 
@@ -86,22 +87,23 @@ final class TwoFactorLoginRequest extends FortifyTwoFactorLoginRequest
      */
     public function validRecoveryCode(): ?string
     {
-        $submittedCode = $this->input('recovery_code');
+        // The rules let only a string or nothing through.
+        $submittedCode = $this->string('recovery_code')->trim()->upper()->toString();
 
-        if (! \is_string($submittedCode) || trim($submittedCode) === '') {
+        if ($submittedCode === '') {
             return null;
         }
 
         $user = $this->challengedUser();
         $recoveryCodes = \is_object($user) && method_exists($user, 'recoveryCodes') ? $user->recoveryCodes() : [];
-        $normalizedCode = mb_strtoupper(trim($submittedCode));
 
-        foreach (\is_array($recoveryCodes) ? $recoveryCodes : [] as $recoveryCode) {
-            if (\is_string($recoveryCode) && hash_equals(mb_strtoupper($recoveryCode), $normalizedCode)) {
-                PendingTwoFactorChallenge::forget($this->session());
+        $recoveryCode = collect(\is_array($recoveryCodes) ? $recoveryCodes : [])
+            ->first(fn (mixed $recoveryCode): bool => \is_string($recoveryCode) && hash_equals(Str::upper($recoveryCode), $submittedCode));
 
-                return $recoveryCode;
-            }
+        if (\is_string($recoveryCode)) {
+            PendingTwoFactorChallenge::forget($this->session());
+
+            return $recoveryCode;
         }
 
         return null;

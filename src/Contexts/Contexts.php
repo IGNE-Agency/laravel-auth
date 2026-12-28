@@ -9,6 +9,7 @@ use Igne\Auth\Feature;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Routing\Route;
+use Illuminate\Support\Collection;
 use InvalidArgumentException;
 use LogicException;
 
@@ -47,7 +48,7 @@ final class Contexts
      */
     public function configured(): array
     {
-        return array_map($this->get(...), array_map(strval(...), array_keys($this->settings())));
+        return $this->named(array_keys($this->settings()));
     }
 
     /**
@@ -57,7 +58,7 @@ final class Contexts
      */
     public function all(): array
     {
-        return [...$this->configured(), ...array_map($this->get(...), array_map(strval(...), array_keys($this->extensions)))];
+        return [...$this->configured(), ...$this->named(array_keys($this->extensions))];
     }
 
     /**
@@ -111,13 +112,9 @@ final class Contexts
             return $this->get($name);
         }
 
-        foreach ($this->extensions as $extensionName => $extension) {
-            if (($extension->matcher)($route)) {
-                return $this->get((string) $extensionName);
-            }
-        }
+        $extensionName = collect($this->extensions)->search(fn (ContextExtension $extension): bool => ($extension->matcher)($route));
 
-        return null;
+        return $extensionName === false ? null : $this->get($extensionName);
     }
 
     /**
@@ -145,16 +142,14 @@ final class Contexts
      */
     private function validatePrefixes(): void
     {
-        $contextNamesByPrefix = [];
+        $contextsSharingPrefix = collect($this->configured())
+            ->groupBy(fn (Context $context): string => trim($context->prefix, '/'))
+            ->first(fn (Collection $contexts): bool => $contexts->count() > 1);
 
-        foreach ($this->configured() as $context) {
-            $prefix = trim($context->prefix, '/');
+        if ($contextsSharingPrefix !== null) {
+            [$first, $second] = $contextsSharingPrefix->all();
 
-            if (isset($contextNamesByPrefix[$prefix])) {
-                throw new LogicException("The [{$contextNamesByPrefix[$prefix]}] and [{$context->name}] authentication contexts both use the [{$prefix}] prefix.");
-            }
-
-            $contextNamesByPrefix[$prefix] = $context->name;
+            throw new LogicException(\sprintf('The [%s] and [%s] authentication contexts both use the [%s] prefix.', $first->name, $second->name, trim($first->prefix, '/')));
         }
     }
 
@@ -167,10 +162,11 @@ final class Contexts
             throw new LogicException("The [{$context->name}] authentication context is defined by an integration; pick another name.");
         }
 
-        foreach ([$context->sessionGuard, $context->apiGuard] as $guard) {
-            if (! \is_array($this->config->get("auth.guards.{$guard}"))) {
-                throw new LogicException("The [{$context->name}] authentication context uses the [{$guard}] guard, which is not defined.");
-            }
+        $undefinedGuard = collect([$context->sessionGuard, $context->apiGuard])
+            ->first(fn (string $guard): bool => ! \is_array($this->config->get("auth.guards.{$guard}")));
+
+        if ($undefinedGuard !== null) {
+            throw new LogicException("The [{$context->name}] authentication context uses the [{$undefinedGuard}] guard, which is not defined.");
         }
 
         if ($context->passwordBroker !== null && ! \is_array($this->config->get("auth.passwords.{$context->passwordBroker}"))) {
@@ -187,12 +183,14 @@ final class Contexts
      */
     private function validateMagicLinkUrls(): void
     {
-        foreach ($this->all() as $context) {
+        $context = collect($this->all())->first(function (Context $context): bool {
             $url = $context->mailLink(Feature::MagicLink, 'url');
 
-            if (\is_string($url) && str_contains($url, '{code}')) {
-                throw new LogicException("The [mail_links.magic_link.url] setting of the [{$context->name}] context holds [{code}]; link with [{token}] instead.");
-            }
+            return \is_string($url) && str_contains($url, '{code}');
+        });
+
+        if ($context !== null) {
+            throw new LogicException("The [mail_links.magic_link.url] setting of the [{$context->name}] context holds [{code}]; link with [{token}] instead.");
         }
     }
 
@@ -201,26 +199,26 @@ final class Contexts
      */
     private function validateModels(): void
     {
-        $models = [];
-        $apiGuardsWithoutModel = [];
+        $contexts = collect($this->all());
 
-        foreach ($this->all() as $context) {
-            $model = $this->modelOf($context->sessionGuard);
+        $contextWithMixedModels = $contexts->first(function (Context $context): bool {
             $apiModel = $this->modelOf($context->apiGuard);
 
-            if ($apiModel === null) {
-                $apiGuardsWithoutModel[] = $context->apiGuard;
-            } elseif ($apiModel !== $model) {
-                throw new LogicException("The [{$context->name}] authentication context's guards [{$context->sessionGuard}] and [{$context->apiGuard}] use different models.");
-            }
+            return $apiModel !== null && $apiModel !== $this->modelOf($context->sessionGuard);
+        });
 
-            if ($model !== null) {
-                $models[$model] = true;
-            }
+        if ($contextWithMixedModels !== null) {
+            throw new LogicException("The [{$contextWithMixedModels->name}] authentication context's guards [{$contextWithMixedModels->sessionGuard}] and [{$contextWithMixedModels->apiGuard}] use different models.");
         }
 
-        if (\count($models) > 1) {
-            $this->validateMultipleModels(array_keys($models), $apiGuardsWithoutModel);
+        $models = $contexts->map(fn (Context $context): ?string => $this->modelOf($context->sessionGuard))->filter()->unique()->values();
+
+        if ($models->count() > 1) {
+            $apiGuardsWithoutModel = $contexts
+                ->filter(fn (Context $context): bool => $this->modelOf($context->apiGuard) === null)
+                ->map(fn (Context $context): string => $context->apiGuard);
+
+            $this->validateMultipleModels($models->all(), $apiGuardsWithoutModel->unique()->values()->all());
         }
     }
 
@@ -228,8 +226,8 @@ final class Contexts
      * Sanctum accepts the token of any model on a guard without a provider,
      * and integer keys of different models collide in the shared tables.
      *
-     * @param  list<class-string<Model>>  $models
-     * @param  list<string>  $apiGuardsWithoutModel
+     * @param  array<int, class-string<Model>>  $models
+     * @param  array<int, string>  $apiGuardsWithoutModel
      *
      * @throws LogicException
      */
@@ -238,18 +236,18 @@ final class Contexts
         if ($apiGuardsWithoutModel !== []) {
             throw new LogicException(\sprintf(
                 'The authentication contexts log in more than one model, so every API guard needs a user provider, but [%s] has none.',
-                implode(', ', array_unique($apiGuardsWithoutModel)),
+                implode(', ', $apiGuardsWithoutModel),
             ));
         }
 
-        foreach ($models as $model) {
-            if ((new $model)->getKeyType() === 'int') {
-                throw new LogicException(\sprintf(
-                    'The authentication contexts log in more than one model [%s], so every model needs UUID or ULID keys, but [%s] has integer keys.',
-                    implode(', ', $models),
-                    $model,
-                ));
-            }
+        $modelWithIntegerKeys = collect($models)->first(fn (string $model): bool => (new $model)->getKeyType() === 'int');
+
+        if ($modelWithIntegerKeys !== null) {
+            throw new LogicException(\sprintf(
+                'The authentication contexts log in more than one model [%s], so every model needs UUID or ULID keys, but [%s] has integer keys.',
+                implode(', ', $models),
+                $modelWithIntegerKeys,
+            ));
         }
     }
 
@@ -258,23 +256,18 @@ final class Contexts
      */
     private function validateBrokerTables(): void
     {
-        $contextNamesByTable = [];
-        $modelsByTable = [];
+        $contextsByTable = collect($this->all())
+            ->filter(fn (Context $context): bool => $context->configuresFortify && $this->modelOf($context->sessionGuard) !== null && $this->brokerTableOf($context) !== null)
+            ->groupBy(fn (Context $context): string => (string) $this->brokerTableOf($context));
 
-        foreach ($this->all() as $context) {
-            $model = $this->modelOf($context->sessionGuard);
-            $table = $context->configuresFortify ? $this->brokerTableOf($context) : null;
+        foreach ($contextsByTable as $table => $contexts) {
+            $firstContextPerModel = $contexts->unique(fn (Context $context): ?string => $this->modelOf($context->sessionGuard))->values();
 
-            if ($model === null || $table === null) {
-                continue;
+            if ($firstContextPerModel->count() > 1) {
+                [$first, $second] = $firstContextPerModel->all();
+
+                throw new LogicException("The [{$first->name}] and [{$second->name}] authentication contexts log in different models, so their password brokers can't share the [{$table}] table.");
             }
-
-            if (isset($modelsByTable[$table]) && $modelsByTable[$table] !== $model) {
-                throw new LogicException("The [{$contextNamesByTable[$table]}] and [{$context->name}] authentication contexts log in different models, so their password brokers can't share the [{$table}] table.");
-            }
-
-            $contextNamesByTable[$table] = $context->name;
-            $modelsByTable[$table] = $model;
         }
     }
 
@@ -295,6 +288,15 @@ final class Contexts
         $model = \is_string($provider) ? $this->config->get("auth.providers.{$provider}.model") : null;
 
         return \is_string($model) && is_a($model, Model::class, true) ? $model : null;
+    }
+
+    /**
+     * @param  list<array-key>  $names
+     * @return list<Context>
+     */
+    private function named(array $names): array
+    {
+        return array_map(fn (int|string $name): Context => $this->get((string) $name), $names);
     }
 
     /**

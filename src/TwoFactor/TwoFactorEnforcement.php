@@ -81,13 +81,8 @@ final class TwoFactorEnforcement
 
     public function responderFor(Request $request): RespondsToMissingTwoFactor
     {
-        foreach ($this->responders as $responder) {
-            if ($responder->handles($request)) {
-                return $responder;
-            }
-        }
-
-        return new JsonResponder;
+        return collect($this->responders)->first(fn (RespondsToMissingTwoFactor $responder): bool => $responder->handles($request))
+            ?? new JsonResponder;
     }
 
     /**
@@ -111,12 +106,8 @@ final class TwoFactorEnforcement
     {
         $path = trim($path, '/');
 
-        foreach ($patterns as $pattern) {
-            if (($routeName !== null && Str::is($pattern, $routeName)) || Str::is(trim($pattern, '/'), $path)) {
-                return true;
-            }
-        }
-
-        return false;
+        return collect($patterns)->contains(
+            fn (string $pattern): bool => ($routeName !== null && Str::is($pattern, $routeName)) || Str::is(trim($pattern, '/'), $path),
+        );
     }
 }

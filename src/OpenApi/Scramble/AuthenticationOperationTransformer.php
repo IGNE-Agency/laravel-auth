@@ -100,16 +100,13 @@ final class AuthenticationOperationTransformer implements OperationTransformer
      */
     private function parametersOf(Operation $operation, OperationSchema $definition): array
     {
-        $definedPathParameters = array_map(
-            fn (Parameter $parameter): string => $parameter->name,
-            array_filter($definition->parameters, fn (Parameter $parameter): bool => $parameter->in === 'path'),
-        );
+        $definedPathParameters = collect($definition->parameters)->where('in', 'path')->pluck('name');
 
         return [
-            ...array_values(array_filter(
-                $operation->parameters,
-                fn (Parameter|Reference $parameter): bool => $parameter instanceof Parameter && $parameter->in === 'path' && ! \in_array($parameter->name, $definedPathParameters, true),
-            )),
+            ...collect($operation->parameters)
+                ->filter(fn (Parameter|Reference $parameter): bool => $parameter instanceof Parameter && $parameter->in === 'path' && ! $definedPathParameters->contains($parameter->name))
+                ->values()
+                ->all(),
             ...$definition->parameters,
         ];
     }
@@ -123,11 +120,11 @@ final class AuthenticationOperationTransformer implements OperationTransformer
         $routeName = $route->getName();
         $context = $this->contexts->forRoute($route);
 
-        if ($routeName === null || $context === null || ! $context->configuresFortify || ! str_starts_with($routeName, $context->routeNamePrefix())) {
+        if ($routeName === null || $context === null || ! $context->configuresFortify) {
             return $routeName;
         }
 
-        return 'authentication.'.substr($routeName, \strlen($context->routeNamePrefix()));
+        return Str::replaceStart($context->routeNamePrefix(), 'authentication.', $routeName);
     }
 
     /**
@@ -135,13 +132,11 @@ final class AuthenticationOperationTransformer implements OperationTransformer
      */
     private static function describe(string $description, array $modeDescriptions): string
     {
-        $paragraphs = [$description];
-
-        foreach ($modeDescriptions as $label => $modeDescription) {
-            $paragraphs[] = $modeDescription === '' || \is_int($label) ? $modeDescription : "**{$label}:** {$modeDescription}";
-        }
-
-        return implode("\n\n", array_filter($paragraphs, fn (string $paragraph): bool => $paragraph !== ''));
+        return collect($modeDescriptions)
+            ->map(fn (string $modeDescription, int|string $label): string => $modeDescription === '' || \is_int($label) ? $modeDescription : "**{$label}:** {$modeDescription}")
+            ->prepend($description)
+            ->filter(fn (string $paragraph): bool => $paragraph !== '')
+            ->implode("\n\n");
     }
 
     /**

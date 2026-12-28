@@ -82,13 +82,7 @@ class EmailToken extends Model
             return false;
         }
 
-        foreach (self::hashesFor($code) as $hash) {
-            if (hash_equals($this->code_hash, $hash)) {
-                return true;
-            }
-        }
-
-        return false;
+        return collect(self::hashesFor($code))->contains(fn (string $hash): bool => hash_equals($this->code_hash, $hash));
     }
 
     /**
@@ -104,13 +98,7 @@ class EmailToken extends Model
             return false;
         }
 
-        foreach (self::hashesFor($deviceSecret) as $hash) {
-            if (hash_equals($this->device_hash, $hash)) {
-                return true;
-            }
-        }
-
-        return false;
+        return collect(self::hashesFor($deviceSecret))->contains(fn (string $hash): bool => hash_equals($this->device_hash, $hash));
     }
 
     /**
