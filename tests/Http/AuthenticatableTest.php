@@ -55,3 +55,17 @@ it('answers a failed login with JSON, even without an Accept header', function (
 
     $response->assertUnprocessable()->assertJsonValidationErrorFor('email')->assertMatchesOpenApi('authentication.login');
 });
+
+it('keeps every answer of the package out of caches, errors included', function (): void {
+    $user = User::factory()->create();
+
+    $login = $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'password']);
+    $current = $this->withToken((string) $login->json('token'))->getJson('/api/user');
+    $this->flushHeaders();
+    $failed = $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'wrong']);
+
+    foreach ([$login, $current, $failed] as $response) {
+        expect($response->headers->getCacheControlDirective('no-store'))->toBeTrue()
+            ->and($response->headers->getCacheControlDirective('private'))->toBeTrue();
+    }
+});

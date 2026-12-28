@@ -8,6 +8,7 @@ use Closure;
 use Igne\Auth\Contexts\Context;
 use Igne\Auth\Contexts\Contexts;
 use Igne\Auth\Http\Middleware\AcceptJson;
+use Igne\Auth\Http\Middleware\PreventCaching;
 use Igne\Auth\PackageServiceProvider;
 use Illuminate\Contracts\Foundation\CachesRoutes;
 use Illuminate\Routing\Router;
@@ -40,7 +41,7 @@ final class RoutesServiceProvider extends ServiceProvider
         foreach ($this->app->make(Contexts::class)->configured() as $context) {
             Route::group([
                 'prefix' => $context->prefix,
-                'middleware' => [AcceptJson::class, ...$context->middleware],
+                'middleware' => [AcceptJson::class, PreventCaching::class, ...$context->middleware],
                 'as' => $context->routeNamePrefix(),
                 Contexts::ROUTE_ACTION => $context->name,
             ], static fn () => $routes($context));
