@@ -95,7 +95,9 @@ return static function (Context $context): void {
                 ->middleware(['throttle:authentication.password-reset', ConcealPasswordResetOutcome::class])
                 ->name('password.email');
 
-            Route::post('reset-password', NewPasswordController::class)->name('password.update');
+            Route::post('reset-password', NewPasswordController::class)
+                ->middleware('throttle:authentication.password-reset-submission')
+                ->name('password.update');
         }
     });
 

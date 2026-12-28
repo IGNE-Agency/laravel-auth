@@ -126,6 +126,24 @@ describe('reset password', function (): void {
         Event::assertDispatched(DeviceTrustRevoked::class, fn (DeviceTrustRevoked $event): bool => $event->reason === 'password_reset');
     });
 
+    it('limits the resets for one address, from every IP address', function (): void {
+        config(['authentication.rate_limiting.password_reset.resets_per_email.max' => 2]);
+        $user = User::factory()->create();
+        $attempt = fn (string $ip, string $token): TestResponse => $this->withServerVariables(['REMOTE_ADDR' => $ip])->postJson('/api/auth/reset-password', [
+            'token' => $token,
+            'email' => strtoupper($user->email),
+            'password' => 'new-password',
+            'password_confirmation' => 'new-password',
+        ]);
+
+        $attempt('10.0.0.1', 'guess-1')->assertUnprocessable();
+        $attempt('10.0.0.2', 'guess-2')->assertUnprocessable();
+        $response = $attempt('10.0.0.3', Password::broker()->createToken($user));
+
+        $response->assertTooManyRequests()->assertMatchesOpenApi('authentication.password.update');
+        expect(Hash::check('password', $user->fresh()->password))->toBeTrue();
+    });
+
     it('rejects an invalid reset token with 422', function (): void {
         $user = User::factory()->create();
 

@@ -12,7 +12,7 @@ A reset doesn't log the user in, and it [logs them out everywhere](sessions-and-
 
 ## Configuration
 
-Turn it on with `features.password_reset` in a [context](../contexts.md). Its `notification` option swaps the mail.
+Turn it on with `features.password_reset` in a [context](../contexts.md). Its `notification` option swaps the mail. Its limits live under `rate_limiting.password_reset`: `per_ip` and `per_email` for link requests, `resets_per_ip` and `resets_per_email` for new passwords.
 
 `mail_links.password_reset.url` is the frontend page the mail links to, with the `{token}` and `{email}` placeholders. Without it, the mail links to Laravel's `password.reset` route. `ResetPassword::createUrlUsing()` and `toMailUsing()` callbacks still win.
 

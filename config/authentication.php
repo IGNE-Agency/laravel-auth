@@ -179,6 +179,8 @@ return [
         'password_reset' => [
             'per_ip' => ['max' => 5, 'per_seconds' => 60],
             'per_email' => ['max' => 3, 'per_seconds' => 60],
+            'resets_per_ip' => ['max' => 10, 'per_seconds' => 60],
+            'resets_per_email' => ['max' => 5, 'per_seconds' => 60],
         ],
         'magic_link' => [
             'requests_per_email' => ['max' => 3, 'per_seconds' => 60],

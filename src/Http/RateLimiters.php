@@ -37,6 +37,7 @@ final class RateLimiters
         RateLimiter::for('authentication.password-confirmation', static fn (Request $request): Limit => self::perUser($request, 'password_confirmation.per_user'));
         RateLimiter::for('authentication.password-update', static fn (Request $request): Limit => self::perUser($request, 'password_update.per_user'));
         RateLimiter::for('authentication.password-reset', static fn (Request $request): array => self::perIpAndEmail($request, Fortify::email(), 'password_reset.per_ip', 'password_reset.per_email'));
+        RateLimiter::for('authentication.password-reset-submission', static fn (Request $request): array => self::perIpAndEmail($request, Fortify::email(), 'password_reset.resets_per_ip', 'password_reset.resets_per_email'));
         RateLimiter::for('authentication.magic-link', static fn (Request $request): array => self::perIpAndEmail($request, Fortify::username(), 'magic_link.requests_per_ip', 'magic_link.requests_per_email', new MagicLinkRequestedResponse));
         RateLimiter::for('authentication.registration', static fn (Request $request): array => self::perIpAndEmail($request, Fortify::username(), 'registration.per_ip', 'registration.per_email', new RegistrationRequestedResponse));
         RateLimiter::for('authentication.email-verification', static fn (Request $request): array => self::perIpAndEmail($request, Fortify::username(), 'email_verification.resends_per_ip', 'email_verification.resends_per_email', new EmailVerificationSentResponse));
