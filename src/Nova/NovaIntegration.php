@@ -7,14 +7,17 @@ namespace Igne\Auth\Nova;
 use Igne\Auth\TwoFactor\TwoFactorEnforcement;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Foundation\CachesRoutes;
+use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Routing\Router;
+use Laravel\Fortify\Contracts\TwoFactorConfirmedResponse;
+use Laravel\Fortify\Contracts\TwoFactorDisabledResponse;
 use Laravel\Nova\Nova;
 
 /**
  * Lets Nova's own screens handle two-factor authentication: its login,
  * challenge and password reset pages skip the enforcement, its User Security
- * page sets two-factor authentication up, and its users are sent to those
- * pages instead of getting a JSON 403.
+ * page sets two-factor authentication up and reloads once it is, and its
+ * users are sent to those pages instead of getting a JSON 403.
  */
 final class NovaIntegration
 {
@@ -29,6 +32,7 @@ final class NovaIntegration
         $this->enforcement->except(...$this->exemptions());
         $this->enforcement->exceptSetup(...$this->setupExemptions());
         $this->enforcement->respondUsing($this->responder);
+        $this->reloadUserSecurityAfterTwoFactorChange();
 
         // Nova registers its routes once the app booted.
         $this->app->booted(function (): void {
@@ -75,6 +79,18 @@ final class NovaIntegration
             'nova-api/nova-notifications',
             'nova-api/nova-notifications/*',
         ];
+    }
+
+    /**
+     * Decorate the responses of confirming and disabling two-factor
+     * authentication, which Nova's User Security page shares with the API,
+     * also when the app binds its own.
+     */
+    private function reloadUserSecurityAfterTwoFactorChange(): void
+    {
+        foreach ([TwoFactorConfirmedResponse::class, TwoFactorDisabledResponse::class] as $contract) {
+            $this->app->extend($contract, static fn (Responsable $response): ReloadUserSecurityAfterTwoFactorChange => new ReloadUserSecurityAfterTwoFactorChange($response));
+        }
     }
 
     /**
