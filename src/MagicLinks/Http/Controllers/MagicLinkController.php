@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Igne\Auth\MagicLinks\Http\Controllers;
 
 use Igne\Auth\Authentication\UserProviderResolver;
+use Igne\Auth\Contexts\Contexts;
 use Igne\Auth\Events\MagicLinkRequested;
+use Igne\Auth\Feature;
 use Igne\Auth\MagicLinks\Actions\CreateMagicLinkAction;
 use Igne\Auth\MagicLinks\Contracts\MagicLinkAuthenticatable;
 use Igne\Auth\MagicLinks\Http\Requests\RequestMagicLinkRequest;
@@ -28,6 +30,7 @@ final class MagicLinkController
     public function __construct(
         private readonly UserProviderResolver $users,
         private readonly Repository $config,
+        private readonly Contexts $contexts,
         private readonly Container $container,
         private readonly Dispatcher $events,
         private readonly Timebox $timebox,
@@ -42,7 +45,7 @@ final class MagicLinkController
                 return;
             }
 
-            $actionClass = $this->config->string('authentication.features.magic_link.actions.create_magic_link');
+            $actionClass = $this->contexts->current()->stringOption(Feature::MagicLink, 'actions.create_magic_link', CreateMagicLinkAction::class);
             $action = $this->container->make($actionClass);
 
             if (! $action instanceof CreateMagicLinkAction) {

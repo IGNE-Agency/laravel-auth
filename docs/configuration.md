@@ -1,30 +1,36 @@
 # Configuration
 
-`config/authentication.php` groups its keys by what they set: how each feature behaves (`features`), where the mails link to (`mail_links`), how often something may happen (`rate_limiting`) and how long things last (`expiration`). Inside each group, the keys are the features.
+`config/authentication.php` groups its keys by what they set: the parts of the app users log in to (`contexts`), each with the features it offers and where its mails link to, how often something may happen (`rate_limiting`) and how long things last (`expiration`). Inside each group, the keys are the features. See [Contexts](contexts.md).
 
 ## Key reference
 
 | Key | Default | Sets |
 |---|---|---|
 | `routes.enabled` | `true` | Whether the package registers its routes. |
-| `routes.prefix` | `'api'` | The prefix of every package route. |
-| `routes.middleware` | `['api']` | The middleware of every package route, next to `AcceptJson`. |
+| `contexts.{name}.prefix` | `'api'` | The prefix of the context's routes. |
+| `contexts.{name}.middleware` | `['api']` | The middleware of the context's routes, next to `AcceptJson`. |
+| `contexts.{name}.session_guard`, `.api_guard` | `'web'`, `'sanctum'` | The guard Fortify logs in on (and Sanctum's session guard), and the guard of API requests. |
+| `contexts.{name}.password_broker` | `null` | The password broker of resets; `null` keeps `fortify.passwords`. |
+| `contexts.{name}.session_cookie` | `null` | The session cookie on the context's routes; `null` keeps `session.cookie`. |
+| `contexts.{name}.features.{feature}` | all on in `default` | Whether the context offers the feature (`true` or its options) or not (`false` or left out): `magic_link`, `two_factor`, `password_reset`, `password_update`, `sessions`. |
+| `contexts.{name}.features.two_factor.confirm`, `.confirm_password` | `true`, `true` | Fortify's `confirm` and `confirmPassword` options of its two-factor feature. |
 | `auth_resource` | `AuthenticatableResource` | The resource `GET user` answers with. |
-| `features.magic_link.code.length` | `6` | The number of characters of an emailed code. |
-| `features.magic_link.code.generator` | `NumericMagicLinkCodeGenerator` | The class that generates the codes (`MagicLinkCodeGenerator`). |
-| `features.magic_link.code.max_attempts` | `5` | Wrong attempts one code takes before it stops working. |
-| `features.magic_link.only_one_active_per_user` | `true` | Whether a new code ends the user's earlier ones. |
-| `features.magic_link.model`, `.notification`, `.actions` | the package's | The model, the mail and the create and consume actions. |
-| `features.two_factor.required` | `true` | Whether users must set up two-factor authentication before they can use the app. |
-| `features.two_factor.device_trust.extend_on_use` | `false` | Whether each use of a remembered device extends its trust, up to `expiration.trusted_device.max_days` after the last challenge. |
-| `features.two_factor.device_trust.cookie`, `.header` | `two_factor_device`, `X-Two-Factor-Device` | Where a remembered device sends its device token in session and token mode. |
-| `features.two_factor.except`, `.except_setup` | `[]` | Route names or URI patterns that skip every two-factor check, or only the setup check. |
-| `features.two_factor.reset_notification`, `.model` | the package's | The mail after a two-factor reset (`null` sends none) and the trusted device model. |
-| `features.password_reset.notification` | `ResetPasswordNotification` | The password reset mail. |
-| `mail_links.magic_link.url` | `AUTH_MAGIC_LINK_URL` | The frontend page the magic link mail links to; without it the mail holds the code only. |
-| `mail_links.magic_link.placeholders` | `['email', 'code']` | The placeholders filled in; the feature offers `{email}` and `{code}`. |
-| `mail_links.password_reset.url` | `AUTH_PASSWORD_RESET_URL` | The frontend page the reset mail links to; without it, Laravel's `password.reset` route. |
-| `mail_links.password_reset.placeholders` | `['token', 'email']` | The placeholders filled in; the feature offers `{token}` and `{email}`. |
+| `contexts.{name}.features.magic_link.code.length` | `6` | The number of characters of an emailed code. |
+| `contexts.{name}.features.magic_link.code.generator` | `NumericMagicLinkCodeGenerator` | The class that generates the codes (`MagicLinkCodeGenerator`). |
+| `contexts.{name}.features.magic_link.code.max_attempts` | `5` | Wrong attempts one code takes before it stops working. |
+| `contexts.{name}.features.magic_link.only_one_active_per_user` | `true` | Whether a new code ends the user's earlier ones. |
+| `contexts.{name}.features.magic_link.model`, `.notification`, `.actions` | the package's | The model, the mail and the create and consume actions. |
+| `contexts.{name}.features.two_factor.required` | `true` | Whether users must set up two-factor authentication before they can use the app. |
+| `contexts.{name}.features.two_factor.device_trust.extend_on_use` | `false` | Whether each use of a remembered device extends its trust, up to `expiration.trusted_device.max_days` after the last challenge. |
+| `contexts.{name}.features.two_factor.device_trust.cookie`, `.header` | `two_factor_device`, `X-Two-Factor-Device` | Where a remembered device sends its device token in session and token mode. |
+| `contexts.{name}.features.two_factor.except`, `.except_setup` | `[]` | Route names or URI patterns that skip every two-factor check, or only the setup check. |
+| `contexts.{name}.features.two_factor.reset_notification`, `.model` | the package's | The mail after a two-factor reset (`null` sends none) and the trusted device model. |
+| `contexts.{name}.features.password_reset.notification` | `ResetPasswordNotification` | The password reset mail. |
+| `contexts.{name}.mail_links.magic_link.url` | `AUTH_MAGIC_LINK_URL` | The frontend page the magic link mail links to; without it the mail holds the code only. |
+| `contexts.{name}.mail_links.magic_link.placeholders` | `['email', 'code']` | The placeholders filled in; the feature offers `{email}` and `{code}`. |
+| `contexts.{name}.mail_links.password_reset.url` | `AUTH_PASSWORD_RESET_URL` | The frontend page the reset mail links to; without it, Laravel's `password.reset` route. |
+| `contexts.{name}.mail_links.password_reset.placeholders` | `['token', 'email']` | The placeholders filled in; the feature offers `{token}` and `{email}`. |
+| `nova.features`, `nova.mail_links` | `[]` | The Nova context's feature options, over the default context's, and its mail links. Nova's own Fortify setup turns `two_factor`, `password_reset` and `password_update` on; listing `magic_link` or `sessions` turns those on. |
 | `rate_limiting.login.per_email_and_ip` | 5 per 60 s | Login attempts per email address and IP address. |
 | `rate_limiting.password_confirmation.per_user` | 5 per 60 s | Identity confirmations per user. |
 | `rate_limiting.password_update.per_user` | 5 per 60 s | Password changes per user. |
@@ -50,8 +56,8 @@
 | `openapi.session_cookie` | `null` | The session cookie name in the OpenAPI document. |
 | `schedule` | `true` | Whether the package schedules its daily pruning. |
 
-Each `rate_limiting` entry is `['max' => …, 'per_seconds' => …]`. A cookie session lasts Laravel's own `session.lifetime` (`SESSION_LIFETIME`), and the identity confirmation window is Laravel's `auth.password_timeout`.
+Each `rate_limiting` entry is `['max' => …, 'per_seconds' => …]`, and every context counts apart. A cookie session lasts Laravel's own `session.lifetime` (`SESSION_LIFETIME`), and the identity confirmation window is Laravel's `auth.password_timeout`.
 
-The provider validates `expiration.trusted_device` at boot and throws `InvalidConfigurationException` for a lifetime that isn't `'session'` or 1 to `max_days` days. A `mail_links` entry that lists a placeholder its feature doesn't offer throws a `LogicException` when the mail is built. Fortify's own options stay in `config/fortify.php`.
+The provider validates `expiration.trusted_device` at boot and throws `InvalidConfigurationException` for a lifetime that isn't `'session'` or 1 to `max_days` days. Once the app booted it checks the contexts and throws a `LogicException` without a `default` context, for two contexts with the same prefix, or for a guard or password broker that isn't defined. A `mail_links` entry that lists a placeholder its feature doesn't offer throws a `LogicException` when the mail is built. On the package's routes the context sets Fortify's `guard`, `passwords`, `features`, two-factor options and login limiter; the rest of `config/fortify.php` (such as `username` and `lowercase_usernames`), and Fortify's features on the app's own routes, stay the app's.
 
-Everything the package sends to users is a notification named in the config (`features.magic_link.notification`, `features.two_factor.reset_notification`, `features.password_reset.notification`). Swap one for a notification of your own with the same constructor. The strings are in the `authentication::messages` translations (publish tag `authentication-lang`). See [Mails](mails.md).
+Everything the package sends to users is a notification named in the config (the context's `features.magic_link.notification`, `features.two_factor.reset_notification` and `features.password_reset.notification`). Swap one for a notification of your own with the same constructor. The strings are in the `authentication::messages` translations (publish tag `authentication-lang`). See [Mails](mails.md).

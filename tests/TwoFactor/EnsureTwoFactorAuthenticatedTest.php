@@ -22,7 +22,7 @@ beforeEach(function (): void {
 
 describe('a user who must set up two-factor authentication', function (): void {
     beforeEach(function (): void {
-        config(['authentication.features.two_factor.required' => true]);
+        config(['authentication.contexts.default.features.two_factor.required' => true]);
     });
 
     it('gets "two_factor_setup_required" on app API routes', function (): void {
@@ -157,17 +157,30 @@ describe('step-up', function (): void {
     });
 });
 
-it('checks nothing without Fortify\'s two-factor feature', function (): void {
-    config(['authentication.features.two_factor.required' => true, 'fortify.features' => []]);
-    $user = User::factory()->withTwoFactorAuthentication()->create();
+describe('a context without the two-factor feature', function (): void {
+    beforeEach(function (): void {
+        config(['authentication.contexts.default.features.two_factor' => false]);
+    });
 
-    $response = $this->withToken($user->createToken('test')->plainTextToken)->getJson('/api-area');
+    it('still checks a user who set two-factor authentication up', function (): void {
+        $user = User::factory()->withTwoFactorAuthentication()->create();
 
-    $response->assertOk();
+        $response = $this->withToken($user->createToken('test')->plainTextToken)->getJson('/api-area');
+
+        $response->assertForbidden()->assertJson(['code' => 'two_factor_required']);
+    });
+
+    it('does not require the setup', function (): void {
+        $user = User::factory()->create();
+
+        $response = $this->withToken($user->createToken('test')->plainTextToken)->getJson('/api-area');
+
+        $response->assertOk();
+    });
 });
 
 it('lets guests and routes without the middleware through', function (): void {
-    config(['authentication.features.two_factor.required' => true]);
+    config(['authentication.contexts.default.features.two_factor.required' => true]);
     $user = User::factory()->create();
 
     $guest = $this->getJson('/public-area');
@@ -179,9 +192,9 @@ it('lets guests and routes without the middleware through', function (): void {
 
 it('skips the routes listed in "except" and the setup check for those in "except_setup"', function (): void {
     config([
-        'authentication.features.two_factor.required' => true,
-        'authentication.features.two_factor.except' => ['api-area'],
-        'authentication.features.two_factor.except_setup' => ['throttled-area'],
+        'authentication.contexts.default.features.two_factor.required' => true,
+        'authentication.contexts.default.features.two_factor.except' => ['api-area'],
+        'authentication.contexts.default.features.two_factor.except_setup' => ['throttled-area'],
     ]);
     $user = User::factory()->create();
     $this->withToken($user->createToken('test')->plainTextToken);

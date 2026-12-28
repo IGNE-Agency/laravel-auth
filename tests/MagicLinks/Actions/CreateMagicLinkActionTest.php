@@ -47,7 +47,7 @@ it('makes the previous code for the same purpose stop working when a new one is 
 });
 
 it('links to the configured URL with the email address and code filled in', function (): void {
-    config(['authentication.mail_links.magic_link.url' => 'https://app.example.com/login?email={email}&code={code}']);
+    config(['authentication.contexts.default.mail_links.magic_link.url' => 'https://app.example.com/login?email={email}&code={code}']);
     $user = User::factory()->withoutPassword()->create(['email' => 'ada+test@example.com']);
     Notification::fake();
 
@@ -58,7 +58,7 @@ it('links to the configured URL with the email address and code filled in', func
 });
 
 it('sends no link when no link URL is configured', function (): void {
-    config(['authentication.mail_links.magic_link.url' => null]);
+    config(['authentication.contexts.default.mail_links.magic_link.url' => null]);
     $user = User::factory()->withoutPassword()->create();
     Notification::fake();
 
