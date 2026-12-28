@@ -13,24 +13,36 @@ Every security moment fires an event the app can listen to, to send a mail of it
 
 Each event lives in the `Events` namespace of its feature, under `Igne\Auth\`. Their properties are public and read-only.
 
-| Event | Fired when | Properties |
-|---|---|---|
-| `MagicLinks\Events\MagicLinkRequested` | A [magic link](features/magic-links.md) or confirmation code was created and sent. Not fired when nothing was sent, such as for an unknown address or a rate-limited request. | `user`, `purpose` (`EmailTokenPurpose::MagicLink` or `::Confirmation`) |
-| `Lockout\Events\AuthenticationMethodLockedOut` | Emailed codes, two-factor codes or the password [locked](features/lockout.md) for an account after too many wrong ones in a row. Fired once per lock. | `user`, `method` (`LockoutMethod::EmailCode`, `::TwoFactor` or `::Password`), `lockedUntil` |
-| `KnownDevices\Events\LoggedInOnNewDevice` | A login completed on a device the account didn't log in on before. Not fired for a "remember me" login, a two-factor step-up or the login of the verification link. Fired whether the context [mails about it](features/new-device-notification.md) or not. | `user`, `deviceName`, `loggedInAt` |
-| `Tokens\Events\AccessTokenIssued` | A token client logged in and got an [access token](features/login.md#access-tokens). | `user`, `tokenId`, `name`, `expiresAt` (null when tokens don't expire) |
-| `Tokens\Events\AccessTokenRevoked` | An access token was revoked. | `user`, `tokenId`, `reason` |
-| `Sessions\Events\SessionRevoked` | A cookie session of a user was revoked (only with the `database` session driver). | `user`, `sessionHash` (SHA-256 of the session id), `reason` |
-| `TwoFactor\Events\DeviceTrusted` | A user passed the [two-factor](features/two-factor-authentication.md) challenge or confirmed their setup, so their device is trusted. | `user`, `deviceId` (null when only the cookie session is trusted), `remembered`, `expiresAt` |
-| `TwoFactor\Events\DeviceTrustRevoked` | A trusted device was revoked. | `user`, `deviceId`, `reason` |
-| `TwoFactor\Events\TwoFactorAuthenticationReset` | The two-factor authentication of a user was reset from the console or the Nova action. | `user`, `resetBy` (null from the console), `resetAt` |
-| `EmailChange\Events\EmailChangeRequested` | A [change of a user's email address](features/email-change.md) was requested. | `user`, `newEmail`, `requestedBy` (the admin, or null when the user asked) |
-| `EmailChange\Events\EmailChanged` | The new address confirmed the change. | `user`, `oldEmail`, `newEmail` |
-| `EmailChange\Events\EmailChangeCancelled` | A "this wasn't me" link stopped a change before the new address confirmed it. | `user` |
-| `EmailChange\Events\EmailChangeReverted` | A "this wasn't me" link put the old address back. | `user`, `restoredEmail`, `revertedEmail` |
-| `Suspension\Events\AccountSuspended` | An account was [suspended](features/account-suspension.md) and logged out everywhere. | `user`, `suspension` (the `AccountSuspension`), `suspendedBy` (null from code without an admin) |
-| `Suspension\Events\AccountSuspensionLifted` | The suspension of an account was lifted. | `user`, `liftedBy` (null from code without an admin) |
-| `AccountDeletion\Events\AccountDeleted` | A user [deleted their own account](features/account-deletion.md). The user may no longer exist. | `user` |
+| Feature | Events |
+|---|---|
+| [Magic links](features/magic-links.md) | `MagicLinks\Events\MagicLinkRequested` |
+| [Lockout](features/lockout.md) | `Lockout\Events\AuthenticationMethodLockedOut` |
+| [New device notification](features/new-device-notification.md) | `KnownDevices\Events\LoggedInOnNewDevice` |
+| [Login](features/login.md#access-tokens) | `Tokens\Events\AccessTokenIssued`, `Tokens\Events\AccessTokenRevoked` |
+| [Sessions and devices](features/sessions-and-devices.md) | `Sessions\Events\SessionRevoked` |
+| [Two-factor authentication](features/two-factor-authentication.md) | `TwoFactor\Events\DeviceTrusted`, `TwoFactor\Events\DeviceTrustRevoked`, `TwoFactor\Events\TwoFactorAuthenticationReset` |
+| [Email change](features/email-change.md) | `EmailChange\Events\EmailChangeRequested`, `EmailChanged`, `EmailChangeCancelled`, `EmailChangeReverted` |
+| [Account suspension](features/account-suspension.md) | `Suspension\Events\AccountSuspended`, `AccountSuspensionLifted` |
+| [Account deletion](features/account-deletion.md) | `AccountDeletion\Events\AccountDeleted` |
+
+| Event | Fired when |
+|---|---|
+| `MagicLinkRequested` | A magic link or confirmation code was created and sent. Not fired when nothing was sent, such as for an unknown address or a rate-limited request. |
+| `AuthenticationMethodLockedOut` | Emailed codes, two-factor codes or the password locked for an account after too many wrong ones in a row. Fired once per lock. |
+| `LoggedInOnNewDevice` | A login completed on a device the account didn't log in on before. Not fired for a "remember me" login, a two-factor step-up or the login of the verification link. Fired whether the context mails about it or not. |
+| `AccessTokenIssued` | A token client logged in and got an access token. |
+| `AccessTokenRevoked` | An access token was revoked. |
+| `SessionRevoked` | A cookie session of a user was revoked (only with the `database` session driver). |
+| `DeviceTrusted` | A user passed the two-factor challenge or confirmed their setup, so their device is trusted. |
+| `DeviceTrustRevoked` | A trusted device was revoked. |
+| `TwoFactorAuthenticationReset` | The two-factor authentication of a user was reset from the console or the Nova action. |
+| `EmailChangeRequested` | A change of a user's email address was requested. |
+| `EmailChanged` | The new address confirmed the change. |
+| `EmailChangeCancelled` | A "this wasn't me" link stopped a change before the new address confirmed it. |
+| `EmailChangeReverted` | A "this wasn't me" link put the old address back. |
+| `AccountSuspended` | An account was suspended and logged out everywhere. |
+| `AccountSuspensionLifted` | The suspension of an account was lifted. |
+| `AccountDeleted` | A user deleted their own account. The user may no longer exist. |
 
 The `reason` tells what caused a revocation:
 
