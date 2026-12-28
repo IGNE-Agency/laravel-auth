@@ -9,6 +9,7 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\Str;
 
 /**
  * The default mail that tells a user their account logged in on a new
@@ -50,8 +51,9 @@ class NewDeviceNotification extends Notification implements ShouldQueue
      */
     private function plainDeviceName(): string
     {
-        $withoutMarkdown = str_replace(['\\', '`', '*', '_', '[', ']', '<', '>', '|', '~'], '', $this->deviceName);
+        $withoutMarkdown = Str::remove(['\\', '`', '*', '_', '[', ']', '<', '>', '|', '~'], $this->deviceName);
 
-        return trim((string) preg_replace('/\s+/', ' ', $withoutMarkdown));
+        // A user agent can hold invalid UTF-8, on which squish returns null.
+        return Str::squish(mb_scrub($withoutMarkdown));
     }
 }
