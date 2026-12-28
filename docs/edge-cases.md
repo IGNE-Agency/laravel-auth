@@ -7,6 +7,7 @@ Cases that rarely happen, grouped by feature. The feature docs cover the normal 
 - Fortify calls the credential check twice for one login. The outcome is remembered on the request, so a code is used and counted only once.
 - A token client's `remember` is ignored.
 - One browser holds one known-device cookie: the one of the account that last logged in there.
+- Tokens, codes and email addresses take at most 255 characters, passwords at most 1024. Longer input answers 422, and a longer password never confirms an identity.
 
 ## Magic links
 
@@ -31,6 +32,7 @@ Cases that rarely happen, grouped by feature. The feature docs cover the normal 
 
 ## Sessions and devices
 
+- The new-device mail drops Markdown characters (`` \ ` * _ [ ] < > | ~ ``) and line breaks from the device name, which the client chooses, so a crafted name can't put a link in the mail. The stored name keeps them.
 - With a session driver other than `database`, cookie sessions can't be listed or ended. Sanctum's `AuthenticateSession` middleware ends them after a password change.
 
 ## Registration
