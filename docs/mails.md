@@ -1,12 +1,14 @@
 # Mails
 
-The package sends four mails. Each is a Laravel notification named in `config/authentication.php`, so the app can change its text, replace it, or turn it off without touching the package.
+The package sends six mails. Each is a Laravel notification named in `config/authentication.php`, so the app can change its text, replace it, or turn it off without touching the package.
 
 | Mail | Default notification | Config key | Sent when | Queued |
 |---|---|---|---|---|
 | Magic link and confirmation code | `Igne\Auth\MagicLinks\Notifications\MagicLinkNotification` | `contexts.default.features.magic_link.notification` | A user requests a magic link on `POST auth/magic-link` (purpose `magic_link`) or a code on `POST user/confirm-password/code` (purpose `confirmation`). | Yes |
 | Password reset | `Igne\Auth\Authentication\Notifications\ResetPasswordNotification` | `contexts.default.features.password_reset.notification` | A user requests a reset link on Fortify's forgot-password route. | No (extends Laravel's `ResetPassword`) |
 | Two-factor authentication reset | `Igne\Auth\TwoFactor\Notifications\TwoFactorAuthenticationResetNotification` | `contexts.default.features.two_factor.reset_notification` | The two-factor authentication of a user is reset with `authentication:two-factor:reset` or the Nova action. | Yes |
+| Email verification | `Igne\Auth\EmailVerification\Notifications\VerifyEmailNotification` | `contexts.default.features.email_verification.notification` | A user signs up, logs in unverified, or asks for a new link (see [Sign-up and email verification](registration-and-email-verification.md)). | Yes |
+| Account exists | `Igne\Auth\Registration\Notifications\AccountExistsNotification` | `contexts.default.features.registration.account_exists_notification` | Someone signs up with an address that has an account. | Yes |
 | Lockout | `Igne\Auth\Lockout\Notifications\LockoutNotification` | `lockout.notification` | Emailed codes or two-factor codes lock for an account after too many wrong ones in a row (see [Magic links](magic-links.md#lockout) and [Two-factor authentication](two-factor-authentication.md#lockout)). | Yes |
 
 The package never mails an address it doesn't know: a code request or reset request for an unknown address sends nothing and answers the same as a known one.
@@ -25,7 +27,7 @@ AUTH_PASSWORD_RESET_URL="https://app.example.com/reset-password?token={token}&em
 
 ## Changing the text
 
-The magic link, two-factor reset and lockout mails take their text from the `authentication::messages` translations (`magic_link_mail`, `confirmation_code_mail`, `code_mail`, `two_factor_reset_mail` and `lockout_mail`), in English and Dutch. Publish them and edit the copy in `lang/vendor/authentication/{locale}/messages.php`:
+The magic link, two-factor reset and lockout mails take their text from the `authentication::messages` translations (`magic_link_mail`, `confirmation_code_mail`, `code_mail`, `two_factor_reset_mail`, `lockout_mail`, `email_verification_mail` and `account_exists_mail`), in English and Dutch. Publish them and edit the copy in `lang/vendor/authentication/{locale}/messages.php`:
 
 ```bash
 php artisan vendor:publish --tag=authentication-lang
@@ -45,6 +47,8 @@ Set the config key to a notification of your own. The package constructs it itse
 | `contexts.default.features.password_reset.notification` | `(string $token)` |
 | `contexts.default.features.two_factor.reset_notification` | `(?Authenticatable $resetBy, CarbonInterface $resetAt)` |
 | `lockout.notification` | `(LockoutMethod $method, CarbonInterface $lockedUntil)` |
+| `contexts.default.features.email_verification.notification` | `(string $url, CarbonInterface $expiresAt)` |
+| `contexts.default.features.registration.account_exists_notification` | `()` |
 
 The defaults aren't final, so extending one and overriding `toMail()` (or `via()`, to send over another channel too) keeps the constructor right:
 

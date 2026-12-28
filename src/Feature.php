@@ -14,4 +14,6 @@ enum Feature: string
     case PasswordReset = 'password_reset';
     case PasswordUpdate = 'password_update';
     case Sessions = 'sessions';
+    case Registration = 'registration';
+    case EmailVerification = 'email_verification';
 }
