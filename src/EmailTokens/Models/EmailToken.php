@@ -78,11 +78,13 @@ class EmailToken extends Model
 
     public function matchesCode(#[SensitiveParameter] string $code): bool
     {
-        if ($this->code_hash === null) {
+        $codeHash = $this->code_hash;
+
+        if ($codeHash === null) {
             return false;
         }
 
-        return collect(self::hashesFor($code))->contains(fn (string $hash): bool => hash_equals($this->code_hash, $hash));
+        return collect(self::hashesFor($code))->contains(fn (string $hash): bool => hash_equals($codeHash, $hash));
     }
 
     /**
@@ -90,7 +92,9 @@ class EmailToken extends Model
      */
     public function matchesDevice(#[SensitiveParameter] ?string $deviceSecret): bool
     {
-        if ($this->device_hash === null) {
+        $deviceHash = $this->device_hash;
+
+        if ($deviceHash === null) {
             return true;
         }
 
@@ -98,7 +102,7 @@ class EmailToken extends Model
             return false;
         }
 
-        return collect(self::hashesFor($deviceSecret))->contains(fn (string $hash): bool => hash_equals($this->device_hash, $hash));
+        return collect(self::hashesFor($deviceSecret))->contains(fn (string $hash): bool => hash_equals($deviceHash, $hash));
     }
 
     /**
