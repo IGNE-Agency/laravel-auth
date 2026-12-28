@@ -33,6 +33,12 @@ jobs:
       - name: Install dependencies
         run: composer update --${{ matrix.dependencies }} --prefer-dist --no-interaction
 
+      # The lowest versions are only there to prove the constraints hold, and
+      # always have known advisories: the audit covers what installs today.
+      - name: Audit dependencies
+        if: matrix.dependencies == 'prefer-stable'
+        run: composer audit --abandoned=report
+
       # Pint's result does not depend on the dependency versions.
       - name: Pint
         if: matrix.dependencies == 'prefer-stable'

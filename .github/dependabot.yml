@@ -1,0 +1,14 @@
+version: 2
+updates:
+  # A package without a lock file: widen the constraints for a new major
+  # version instead of raising the lowest version the package supports.
+  - package-ecosystem: composer
+    directory: /
+    schedule:
+      interval: weekly
+    versioning-strategy: widen
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
