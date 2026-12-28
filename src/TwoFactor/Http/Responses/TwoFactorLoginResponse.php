@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Igne\Auth\TwoFactor\Http\Responses;
 
-use Carbon\CarbonInterface;
 use Igne\Auth\Http\Channel;
 use Igne\Auth\IdentityConfirmation\IdentityConfirmation;
 use Igne\Auth\KnownDevices\KnownDevices;
@@ -68,7 +67,7 @@ final class TwoFactorLoginResponse implements TwoFactorLoginResponseContract
         return new JsonResponse([
             'token' => $token->plainTextToken,
             'expires_at' => $token->expiresAt?->toJSON(),
-            'device_token' => $this->trust($request, $user, $token->id, $token->expiresAt),
+            'device_token' => $this->trust($request, $user, $token->id),
             'known_device' => $this->knownDevices->issuedToken(),
         ]);
     }
@@ -94,13 +93,12 @@ final class TwoFactorLoginResponse implements TwoFactorLoginResponseContract
         ]);
     }
 
-    private function trust(Request $request, Authenticatable $user, string $accessTokenId, ?CarbonInterface $expiresAt = null): ?string
+    private function trust(Request $request, Authenticatable $user, string $accessTokenId): ?string
     {
         return $this->deviceTrust->trustAccessToken(
             $request,
             $user,
             $accessTokenId,
-            $expiresAt,
             $request->boolean('remember_device'),
             $request->attributes->get(DeviceTrust::RECOVERY_CODE_ATTRIBUTE) === true,
         );

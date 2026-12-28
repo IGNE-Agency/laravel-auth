@@ -21,6 +21,8 @@ final class PendingTwoFactorChallenge
 
     private const string PASSWORD_KEY = 'authentication.login_password';
 
+    private const string STEP_UP_KEY = 'authentication.login_step_up';
+
     public static function start(Session $session, Authenticatable $user, Context $context, bool $remember): void
     {
         $session->put([
@@ -28,7 +30,19 @@ final class PendingTwoFactorChallenge
             'login.remember' => $remember,
             self::CONTEXT_KEY => $context->name,
             self::PASSWORD_KEY => self::passwordFingerprint($user),
+            self::STEP_UP_KEY => false,
         ]);
+    }
+
+    /**
+     * A logged-in user passes the challenge again, so there is no login to
+     * finish.
+     */
+    public static function startStepUp(Session $session, Authenticatable $user, Context $context): void
+    {
+        self::start($session, $user, $context, false);
+
+        $session->put(self::STEP_UP_KEY, true);
     }
 
     public static function belongTo(Session $session, Context $context, Authenticatable $user): void
@@ -37,13 +51,18 @@ final class PendingTwoFactorChallenge
             $session->put([
                 self::CONTEXT_KEY => $context->name,
                 self::PASSWORD_KEY => self::passwordFingerprint($user),
+                self::STEP_UP_KEY => false,
             ]);
         }
     }
 
-    public static function exists(Session $session): bool
+    /**
+     * Whether a login waits for the challenge, not a step-up after a wrong
+     * code.
+     */
+    public static function isLogin(Session $session): bool
     {
-        return $session->has('login.id');
+        return $session->has('login.id') && $session->get(self::STEP_UP_KEY) !== true;
     }
 
     /**
@@ -65,7 +84,7 @@ final class PendingTwoFactorChallenge
 
     public static function forget(Session $session): void
     {
-        $session->forget(['login.id', 'login.remember', self::CONTEXT_KEY, self::PASSWORD_KEY]);
+        $session->forget(['login.id', 'login.remember', self::CONTEXT_KEY, self::PASSWORD_KEY, self::STEP_UP_KEY]);
     }
 
     /**

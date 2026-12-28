@@ -9,6 +9,7 @@ use DateTimeInterface;
 use Igne\Auth\Contexts\Contexts;
 use Igne\Auth\Feature;
 use Igne\Auth\Http\DeviceName;
+use Igne\Auth\Tokens\AccessToken;
 use Igne\Auth\Tokens\Contracts\IssuesAccessTokens;
 use Igne\Auth\TwoFactor\Contracts\TwoFactorAuthenticatable;
 use Igne\Auth\TwoFactor\Events\DeviceTrusted;
@@ -117,7 +118,6 @@ final class DeviceTrust
         Request $request,
         Authenticatable $user,
         string $accessTokenId,
-        ?CarbonInterface $accessTokenExpiresAt = null,
         bool $remember = false,
         bool $recoveryCodeUsed = false,
     ): ?string {
@@ -133,7 +133,7 @@ final class DeviceTrust
             return $this->createDevice($request, $user, $remember, $days, $accessTokenId);
         }
 
-        $device = $this->newDevice($request, $user, false, $accessTokenExpiresAt);
+        $device = $this->newDevice($request, $user, false, $this->accessTokenExpiry($user, $accessTokenId));
         $device->access_token_id = $accessTokenId;
         $device->save();
 
@@ -255,6 +255,17 @@ final class DeviceTrust
             ->where('access_token_id', $accessTokenId)
             ->get()
             ->first(static fn (TrustedDevice $device): bool => $device->isActive());
+    }
+
+    /**
+     * Trust that lasts as long as the access token ends with it, also when the
+     * token is pruned without an event.
+     */
+    private function accessTokenExpiry(Authenticatable $user, string $accessTokenId): ?CarbonInterface
+    {
+        return $this->tokens->list($user)
+            ->first(static fn (AccessToken $token): bool => $token->id === $accessTokenId)
+            ?->expiresAt;
     }
 
     private function recordUse(TrustedDevice $device): void
