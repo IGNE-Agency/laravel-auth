@@ -11,6 +11,8 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 /**
  * A user that can have TOTP two-factor authentication.
+ *
+ * @api
  */
 interface TwoFactorAuthenticatable extends Authenticatable
 {

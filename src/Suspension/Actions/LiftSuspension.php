@@ -12,6 +12,9 @@ use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Date;
 
+/**
+ * @api
+ */
 final class LiftSuspension
 {
     public function __construct(private readonly Dispatcher $events) {}

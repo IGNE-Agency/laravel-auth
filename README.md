@@ -56,5 +56,5 @@ Most features are turned on per [context](docs/contexts.md). Each doc says what 
 - [Glossary](docs/glossary.md): the shared words for authentication and authorization
 - [Concepts](docs/concepts.md): what the package builds of them, naming and authorization layers
 - [AI guidelines](docs/ai-guidelines.md)
-- [Nova](docs/nova/README.md)
+- [Extending](docs/extending.md): what a package that adds to this one, such as [igne-agency/laravel-nova-auth](https://github.com/IGNE-Agency/laravel-nova-auth) for Nova, may rely on
 - [Development](docs/development.md)

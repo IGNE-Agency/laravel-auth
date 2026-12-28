@@ -16,6 +16,8 @@ use LogicException;
 /**
  * Contexts are built from the config on every call, so a changed config
  * applies at once.
+ *
+ * @api
  */
 final class Contexts
 {

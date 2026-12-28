@@ -19,9 +19,9 @@ The package defines three gates for admin actions on another user. Each gets the
 
 | Gate | Allows the admin to | Checked by |
 |---|---|---|
-| `resetTwoFactorAuthentication` | [Reset the two-factor authentication](features/two-factor-authentication.md#resetting-a-users-two-factor-authentication) of the target, after they lost their authenticator. | The Nova action `ResetTwoFactorAuthentication` |
-| `suspendAccount` | [Suspend](features/account-suspension.md) the target, and lift their suspension. | The Nova actions `SuspendAccount` and `LiftSuspension` |
-| `logOutEverywhere` | [Log the target out everywhere](features/sessions-and-devices.md#logging-out-everywhere). | The Nova action `LogOutEverywhere` |
+| `resetTwoFactorAuthentication` | [Reset the two-factor authentication](features/two-factor-authentication.md#resetting-a-users-two-factor-authentication) of the target, after they lost their authenticator. | The Nova action of [igne-agency/laravel-nova-auth](https://github.com/IGNE-Agency/laravel-nova-auth) |
+| `suspendAccount` | [Suspend](features/account-suspension.md) the target, and lift their suspension. | The Nova actions of [igne-agency/laravel-nova-auth](https://github.com/IGNE-Agency/laravel-nova-auth) |
+| `logOutEverywhere` | [Log the target out everywhere](features/sessions-and-devices.md#logging-out-everywhere). | The Nova action of [igne-agency/laravel-nova-auth](https://github.com/IGNE-Agency/laravel-nova-auth) |
 
 ### Defining them
 
@@ -36,7 +36,7 @@ Gate::define('logOutEverywhere', fn (User $admin, User $target): bool => $admin-
 
 ### Where they are checked
 
-- **Nova actions** check the gate for every selected user, to show the action and to run it. See [Account actions](nova/account-actions.md).
+- **The Nova actions** of [igne-agency/laravel-nova-auth](https://github.com/IGNE-Agency/laravel-nova-auth) check the gate for every selected user, to show the action and to run it.
 - **The actions in PHP** (`SuspendAccount`, `LiftSuspension`, `LogOutEverywhere`, `ResetTwoFactorAuthentication`) don't check a gate; the admin they take, where they take one, only records who acted. A route or screen of the app that calls them authorizes first:
 
   ```php
@@ -60,7 +60,7 @@ Each [context](contexts.md) names two guards. Both must exist in `config/auth.ph
 
 `password_broker` names the broker for password resets on the context's routes; `null` keeps Fortify's.
 
-The [Nova integration](nova/configuration.md) uses Nova's guard for both, and Nova's password broker.
+The Nova context of [igne-agency/laravel-nova-auth](https://github.com/IGNE-Agency/laravel-nova-auth) uses Nova's guard for both, and Nova's password broker.
 
 ### On the app's own routes
 

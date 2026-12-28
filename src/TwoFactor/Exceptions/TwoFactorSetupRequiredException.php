@@ -6,6 +6,9 @@ namespace Igne\Auth\TwoFactor\Exceptions;
 
 use Igne\Auth\Http\ErrorCode;
 
+/**
+ * @api
+ */
 final class TwoFactorSetupRequiredException extends MissingTwoFactorAuthenticationException
 {
     public function __construct()

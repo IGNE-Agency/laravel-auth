@@ -28,6 +28,8 @@ use LogicException;
 /**
  * Decides which devices skip the two-factor challenge, and trusts a device
  * once the user verified two-factor authentication on it.
+ *
+ * @api
  */
 final class DeviceTrust
 {

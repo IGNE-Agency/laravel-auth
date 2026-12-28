@@ -17,6 +17,8 @@ use LogicException;
  * Checks one two-factor code of an account at a time. Fortify checks a code
  * and marks it used in two steps, so two requests at the same moment could
  * otherwise both use the same authenticator or recovery code.
+ *
+ * @api
  */
 final class TwoFactorCodeLock
 {

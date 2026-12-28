@@ -15,6 +15,8 @@ use Illuminate\Notifications\Notification;
 /**
  * The default mail that tells a user their two-factor authentication was
  * reset.
+ *
+ * @api
  */
 class TwoFactorAuthenticationResetNotification extends Notification implements ShouldQueue
 {

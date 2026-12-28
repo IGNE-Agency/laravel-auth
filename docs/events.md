@@ -35,7 +35,7 @@ Each event lives in the `Events` namespace of its feature, under `Igne\Auth\`. T
 | `SessionRevoked` | A cookie session of a user was revoked (only with the `database` session driver). |
 | `DeviceTrusted` | A user passed the two-factor challenge or confirmed their setup, so their device is trusted. |
 | `DeviceTrustRevoked` | A trusted device was revoked. |
-| `TwoFactorAuthenticationReset` | The two-factor authentication of a user was reset from the console or the Nova action. |
+| `TwoFactorAuthenticationReset` | The two-factor authentication of a user was reset from the console, or by an admin, such as with the Nova action of igne-agency/laravel-nova-auth. |
 | `EmailChangeRequested` | A change of a user's email address was requested. |
 | `EmailChanged` | The new address confirmed the change. |
 | `EmailChangeCancelled` | A "this wasn't me" link stopped a change before the new address confirmed it. |

@@ -20,6 +20,8 @@ use Illuminate\Support\Facades\Date;
 /**
  * The reason is for admins only; the user never sees it.
  *
+ * @api
+ *
  * @property string $id
  * @property string $authenticatable_type
  * @property int|string $authenticatable_id

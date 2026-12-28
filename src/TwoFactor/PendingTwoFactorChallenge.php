@@ -14,6 +14,8 @@ use Illuminate\Contracts\Session\Session;
  * login never resolves to a user of another model with the same id. It also
  * keeps a fingerprint of the user's password, so a password change ends the
  * logins that wait for the challenge on other devices.
+ *
+ * @api
  */
 final class PendingTwoFactorChallenge
 {

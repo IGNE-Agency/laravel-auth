@@ -13,6 +13,9 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * @api
+ */
 final class SuspendAccount
 {
     public function __construct(

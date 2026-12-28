@@ -17,6 +17,8 @@ use Illuminate\Http\Request;
 /**
  * When the request runs in a session of the same user, that session ends
  * too, also with a session driver the session list can't reach.
+ *
+ * @api
  */
 final class LogOutEverywhere
 {

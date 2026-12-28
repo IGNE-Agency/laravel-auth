@@ -6,6 +6,8 @@ namespace Igne\Auth;
 
 /**
  * The package's features, by the key that names them in the config.
+ *
+ * @api
  */
 enum Feature: string
 {

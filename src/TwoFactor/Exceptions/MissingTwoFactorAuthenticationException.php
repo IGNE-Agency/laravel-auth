@@ -12,6 +12,8 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * The user must set up or pass two-factor authentication before the request
  * can continue. The responder registered for the request renders it.
+ *
+ * @api
  */
 abstract class MissingTwoFactorAuthenticationException extends AuthenticationException
 {
