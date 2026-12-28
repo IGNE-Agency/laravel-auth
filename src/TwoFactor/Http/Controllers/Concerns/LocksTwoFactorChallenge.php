@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Igne\Auth\TwoFactor\Http\Controllers\Concerns;
 
 use Igne\Auth\TwoFactor\TwoFactorCodeLock;
-use Illuminate\Container\Container;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Laravel\Fortify\Http\Requests\TwoFactorLoginRequest;
 
@@ -23,6 +22,6 @@ trait LocksTwoFactorChallenge
             return parent::store($request);
         }
 
-        return Container::getInstance()->make(TwoFactorCodeLock::class)->run($user, fn (): mixed => parent::store($request));
+        return app(TwoFactorCodeLock::class)->run($user, fn (): mixed => parent::store($request));
     }
 }
