@@ -9,10 +9,6 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use LogicException;
 
-/**
- * Returns the authenticated user, through the resource configured in
- * "authentication.auth_resource".
- */
 final class AuthenticatableController
 {
     public function __invoke(Request $request): JsonResponse

@@ -5,21 +5,21 @@ declare(strict_types=1);
 use Igne\Auth\Audit\AuditEntry;
 use Igne\Auth\Audit\AuditEvent;
 use Igne\Auth\Audit\Models\AuditLog;
+use Igne\Auth\EmailChange\Events\EmailChangeCancelled;
+use Igne\Auth\EmailChange\Events\EmailChanged;
+use Igne\Auth\EmailChange\Events\EmailChangeRequested;
+use Igne\Auth\EmailChange\Events\EmailChangeReverted;
 use Igne\Auth\EmailTokens\EmailTokenPurpose;
-use Igne\Auth\Events\AccessTokenRevoked;
-use Igne\Auth\Events\DeviceTrusted;
-use Igne\Auth\Events\DeviceTrustRevoked;
-use Igne\Auth\Events\EmailChangeCancelled;
-use Igne\Auth\Events\EmailChanged;
-use Igne\Auth\Events\EmailChangeRequested;
-use Igne\Auth\Events\EmailChangeReverted;
-use Igne\Auth\Events\MagicLinkRequested;
-use Igne\Auth\Events\SessionRevoked;
+use Igne\Auth\MagicLinks\Events\MagicLinkRequested;
+use Igne\Auth\Sessions\Events\SessionRevoked;
 use Igne\Auth\Suspension\Actions\LiftSuspension;
 use Igne\Auth\Suspension\Actions\SuspendAccount;
 use Igne\Auth\Tests\Fixtures\RecordingAuditLogAction;
 use Igne\Auth\Tests\Fixtures\User;
+use Igne\Auth\Tokens\Events\AccessTokenRevoked;
 use Igne\Auth\TwoFactor\Actions\ResetTwoFactorAuthentication;
+use Igne\Auth\TwoFactor\Events\DeviceTrusted;
+use Igne\Auth\TwoFactor\Events\DeviceTrustRevoked;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Auth\Events\PasswordResetLinkSent;
@@ -136,25 +136,25 @@ it('records a login with a recovery code', function (): void {
         ->and(auditEntry(AuditEvent::TwoFactorSucceeded)->auth_methods)->toBe(['recovery_code']);
 });
 
-it('records a failed login with the submitted username only', function (): void {
+it('records a failed login with a hash of the submitted username only', function (): void {
     $user = User::factory()->create();
 
     $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'not-the-secret-password'])->assertUnprocessable()->assertMatchesOpenApi('authentication.login');
 
     $failed = auditEntry(AuditEvent::LoginFailed);
-    expect($failed->metadata)->toBe(['username' => $user->email])
+    expect($failed->metadata)->toBe(['username_hash' => AuditLog::usernameHash(strtoupper($user->email))])
         ->and($failed->actor)->toBeNull()
-        ->and((string) json_encode($failed->getAttributes()))->not->toContain('not-the-secret-password');
+        ->and((string) json_encode($failed->getAttributes()))->not->toContain('not-the-secret-password')->not->toContain($user->email);
 });
 
-it('records a login lockout with the submitted username', function (): void {
+it('records a login lockout with a hash of the submitted username', function (): void {
     $user = User::factory()->create();
 
     foreach (range(1, 6) as $attempt) {
         $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'wrong-password'])->assertMatchesOpenApi('authentication.login');
     }
 
-    expect(auditEntry(AuditEvent::LoginLockout)->metadata)->toBe(['username' => $user->email]);
+    expect(auditEntry(AuditEvent::LoginLockout)->metadata)->toBe(['username_hash' => AuditLog::usernameHash($user->email)]);
 });
 
 it('skips a login restored from a "remember me" cookie', function (): void {

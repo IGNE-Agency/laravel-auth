@@ -249,7 +249,7 @@ describe('the Nova context', function (): void {
     });
 
     it('follows its own two-factor options on Nova\'s pages', function (): void {
-        config(['authentication.nova.features.two_factor.required' => false]);
+        config(['authentication-nova.features.two_factor.required' => false]);
 
         $this->actingAs($this->admin)
             ->get(route('nova.pages.index', ['resource' => 'users']))

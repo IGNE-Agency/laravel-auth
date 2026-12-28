@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 use Igne\Auth\Audit\Actions\RecordAuditLogAction;
 use Igne\Auth\Audit\Models\AuditLog;
-use Igne\Auth\Authentication\Notifications\ResetPasswordNotification;
 use Igne\Auth\EmailTokens\Models\EmailToken;
 use Igne\Auth\Http\Resources\AuthenticatableResource;
 use Igne\Auth\Lockout\Notifications\LockoutNotification;
 use Igne\Auth\MagicLinks\Actions\CreateMagicLinkAction;
 use Igne\Auth\MagicLinks\Generators\NumericMagicLinkCodeGenerator;
 use Igne\Auth\MagicLinks\Notifications\MagicLinkNotification;
+use Igne\Auth\Passwords\Notifications\ResetPasswordNotification;
 use Igne\Auth\Tokens\SanctumAccessTokenIssuer;
 use Igne\Auth\TwoFactor\Generators\ReadableRecoveryCodeGenerator;
 use Igne\Auth\TwoFactor\Models\TrustedDevice;
@@ -23,9 +23,9 @@ return [
     | Routes
     |--------------------------------------------------------------------------
     |
-    | The package registers its own JSON routes for every context and points
-    | them at Fortify's controllers. Every route also gets the AcceptJson
-    | middleware, so Fortify always answers with its JSON responses.
+    | Whether the package registers its JSON routes for every context.
+    |
+    | See vendor/igne-agency/laravel-auth/docs/features/login.md.
     |
     */
 
@@ -38,8 +38,8 @@ return [
     | Authenticatable resource
     |--------------------------------------------------------------------------
     |
-    | The JSON resource that GET /api/user returns. Extend the default
-    | resource to add project fields.
+    | The JSON resource that returns the authenticated user. Extend the
+    | default resource to add project fields.
     |
     */
 
@@ -50,95 +50,14 @@ return [
     | Contexts
     |--------------------------------------------------------------------------
     |
-    | The parts of the app users log in to, keyed by name. Each context gets
-    | its own routes under "prefix", with "middleware": the "default" context
-    | keeps the "authentication.*" route names, others get
-    | "authentication.{context}.*". On a context's routes Fortify logs in on
-    | "session_guard" and resets passwords with "password_broker" (null keeps
-    | Fortify's "passwords"), Sanctum checks the session of "session_guard",
-    | and "session_cookie" (null keeps "session.cookie") names the cookie.
-    | Nova is a context of its own, which the package adds when Nova is
-    | installed (see "nova" below).
+    | The parts of the app users log in to, keyed by name: each with its own
+    | routes, guards, password broker, features and mail links. A feature that
+    | is false or left out is off. Other contexts start from the default
+    | context's feature options and override what they list.
     |
-    | "features" lists the features a context offers, with their options; a
-    | feature that is false or left out is off. Other contexts start from the
-    | default context's options and override what they list.
-    |
-    | "magic_link": users that implement MagicLinkAuthenticatable log in with an
-    | emailed one-time code or link instead of a password (POST
-    | /auth/magic-link sends both; the login route takes the code in the
-    | "password" field or the link's token as "token"), and users without a
-    | password confirm their identity with an emailed code. Only HMACs are
-    | stored; a code takes "code.max_attempts" wrong attempts, and wrong codes
-    | lock the account's codes (see "lockout"). With "device_binding.enabled"
-    | (on by default) the link and the code only log in on the device that
-    | asked for them, so a forwarded mail is of no use: that device gets a
-    | secret as the "device_binding.cookie" (session mode) or as "device" in
-    | the answer, sent back as the "device_binding.header" (token mode).
-    |
-    | "two_factor": the routes that set up and manage TOTP two-factor
-    | authentication for users that implement TwoFactorAuthenticatable. Users
-    | who set it up always pass the challenge when they log in, also in a
-    | context without the feature. With "required", users must set it up
-    | before they can use the app ("two_factor_setup_required"), and a
-    | logged-in user on a device that did not pass the challenge gets
-    | "two_factor_required" on every route in the "web" and "api" groups.
-    | "confirm" and "confirm_password" are Fortify's options of the same
-    | name. A trusted device sends its device token back as the
-    | "device_trust.cookie" (session mode) or "device_trust.header" (token
-    | mode); "device_trust.extend_on_use" extends its expiry on every use.
-    | "except" lists route names or URI patterns that skip every check, and
-    | "except_setup" those that only skip the setup check. "recovery_codes"
-    | sets the recovery codes: "length" characters (at least 8) from the
-    | "generator", by default capitals and digits in two halves ("K7MX-Q2PR").
-    | Codes made before keep working.
-    |
-    | "password_reset", "password_update" and "sessions": the routes that
-    | reset a forgotten password, change the password, and list and end
-    | sessions.
-    |
-    | "registration" (off by default): POST /auth/register signs a user up
-    | with the app's CreatesNewUsers action (Fortify::createUsersUsing()). It
-    | always answers 202; an address that has an account gets the
-    | "account_exists_notification" mail (null sends none) instead, and never
-    | reaches the action. Pair it with "email_verification".
-    |
-    | "email_verification" (off by default): users that implement
-    | VerifiesEmail get a link instead of Laravel's signed URL (the
-    | "notification" mail); POST /auth/verify-email with its token verifies
-    | the address and logs them in. Until then their login answers 403
-    | "email_unverified" and sends a new link; a magic link verifies the
-    | address instead. POST /auth/verify-email/resend sends a new link.
-    |
-    | "email_change" (off by default): PATCH /user/email, behind identity
-    | confirmation, mails a confirmation link to the new address and a "this
-    | wasn't me" link to the old one; the address changes once the new one
-    | confirms (POST /auth/email-change/confirm). The revert link
-    | (POST /auth/email-change/revert) stops or undoes the change, logs the
-    | user out everywhere, sends a password user a reset link, and resets
-    | two-factor authentication that changed since. "confirm_notification"
-    | and "requested_notification" swap the two mails.
-    |
-    | "account_deletion" (off by default): DELETE /user, behind identity
-    | confirmation, logs the user out everywhere and deletes the account with
-    | the app's DeletesAccounts binding, which the package needs at boot.
-    |
-    | "new_device_notification" (off by default): a login on a device the
-    | account didn't log in on before (see "lockout") mails the user the
-    | "notification" (NewDeviceNotification unless set). The first login
-    | after verifying an email address doesn't count. Turn it on with true,
-    | or with ['notification' => YourNotification::class].
-    |
-    | "mail_links" holds the frontend pages the mails link to, keyed by
-    | feature. The package fills in the "{name}" placeholders that
-    | "placeholders" lists; leave one out of the list to keep that value out
-    | of the URL. Without a "url", the reset mail links to Laravel's own
-    | "password.reset" route. "magic_link" offers "{token}" and "{email}" and
-    | needs "{token}"; it may not hold the typed code, which the mail shows
-    | apart. "password_reset" offers "{token}" and "{email}".
-    | "email_verification" offers "{token}" and "{email}" and needs a "url".
-    | "email_change" offers "{token}" and needs a "url" (the confirmation)
-    | and a "revert_url".
+    | Contexts: vendor/igne-agency/laravel-auth/docs/contexts.md
+    | Each feature: vendor/igne-agency/laravel-auth/docs/features/
+    | Mail links: vendor/igne-agency/laravel-auth/docs/mails.md
     |
     */
 
@@ -148,8 +67,8 @@ return [
             'middleware' => ['api'],
             'session_guard' => 'web',
             'api_guard' => 'sanctum',
-            'password_broker' => null,
-            'session_cookie' => null,
+            'password_broker' => null, // null: Fortify's broker
+            'session_cookie' => null, // null: the app's session cookie
             'features' => [
                 'magic_link' => [
                     'code' => [
@@ -212,7 +131,7 @@ return [
                     'placeholders' => ['token'],
                 ],
                 'password_reset' => [
-                    'url' => env('AUTH_PASSWORD_RESET_URL'),
+                    'url' => env('AUTH_PASSWORD_RESET_URL'), // null: Laravel's password.reset route
                     'placeholders' => ['token', 'email'],
                 ],
             ],
@@ -224,11 +143,11 @@ return [
     | Morph key type
     |--------------------------------------------------------------------------
     |
-    | The key type of the models that log in ("int", "uuid" or "ulid"), for
-    | the morph columns of the package's migrations, such as the trusted
-    | device's "authenticatable". Contexts that log in more than one model
-    | need UUID or ULID keys; the package checks that at boot. Sanctum's own
-    | "tokenable" column follows Laravel's Schema::morphUsingUuids().
+    | The key type of the models that log in ("int", "uuid" or "ulid"),
+    | for the morph columns of the package's migrations. Set it before
+    | migrating.
+    |
+    | See vendor/igne-agency/laravel-auth/docs/contexts.md.
     |
     */
 
@@ -236,32 +155,13 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Nova
-    |--------------------------------------------------------------------------
-    |
-    | The Nova context, when Nova is installed. It offers the features Nova's
-    | own Fortify setup (Nova::fortify()) turns on, with the default
-    | context's options; "features" overrides those options and turns on
-    | "magic_link", "sessions" or "new_device_notification", which Fortify
-    | doesn't have. "mail_links"
-    | sets its mail links.
-    |
-    */
-
-    'nova' => [
-        'features' => [],
-        'mail_links' => [],
-    ],
-
-    /*
-    |--------------------------------------------------------------------------
     | Rate limiting
     |--------------------------------------------------------------------------
     |
-    | The package's limits, keyed by feature and then by what a limit counts
-    | per: at most "max" requests (or failures) per "per_seconds" seconds. A
-    | throttled request answers 429 with Retry-After, except a magic link
-    | request, which answers as any other so it never reveals an account.
+    | At most "max" requests per "per_seconds" seconds, keyed by feature and
+    | then by what a limit counts per.
+    |
+    | See vendor/igne-agency/laravel-auth/docs/configuration.md.
     |
     */
 
@@ -279,6 +179,8 @@ return [
         'password_reset' => [
             'per_ip' => ['max' => 5, 'per_seconds' => 60],
             'per_email' => ['max' => 3, 'per_seconds' => 60],
+            'resets_per_ip' => ['max' => 10, 'per_seconds' => 60],
+            'resets_per_email' => ['max' => 5, 'per_seconds' => 60],
         ],
         'magic_link' => [
             'requests_per_email' => ['max' => 3, 'per_seconds' => 60],
@@ -310,19 +212,10 @@ return [
     | Expiration
     |--------------------------------------------------------------------------
     |
-    | How long things last, keyed by feature; the key names the unit.
+    | How long things last, keyed by feature; each key names its unit. The
+    | "prune_after_*" keys set when expired or used rows are deleted.
     |
-    | "trusted_device": without "remember device", trust lasts the session
-    | ("session", the cookie session or the access token) or a number of days
-    | (1 up to "max_days"); with it, "remembered_days". No device stays
-    | trusted longer than "max_days" after its last challenge.
-    |
-    | "access_token": "minutes" is an absolute lifetime (null = no limit) and
-    | "idle_minutes" rejects a token that was not used for that long (null =
-    | no idle limit).
-    |
-    | The "prune_after_*" values tell "model:prune" and "sanctum:prune-expired"
-    | when to delete what is expired or used (null keeps audit entries).
+    | See vendor/igne-agency/laravel-auth/docs/configuration.md.
     |
     */
 
@@ -344,13 +237,13 @@ return [
             'days' => 180,
         ],
         'trusted_device' => [
-            'days' => 'session',
+            'days' => 'session', // the session or access token, or days up to max_days
             'remembered_days' => 30,
             'max_days' => 365,
         ],
         'access_token' => [
             'minutes' => 60 * 24 * 30,
-            'idle_minutes' => null,
+            'idle_minutes' => null, // null: no idle limit
             'prune_after_hours' => 24,
         ],
         'header_session' => [
@@ -360,6 +253,9 @@ return [
         'audit_log' => [
             'prune_after_days' => 365,
         ],
+        'account_suspension' => [
+            'prune_after_days' => 365,
+        ],
     ],
 
     /*
@@ -367,7 +263,9 @@ return [
     | Access tokens
     |--------------------------------------------------------------------------
     |
-    | Bearer-token clients get an access token from the issuer after login.
+    | The issuer that gives bearer-token clients an access token after login.
+    |
+    | See vendor/igne-agency/laravel-auth/docs/features/login.md.
     |
     */
 
@@ -380,16 +278,16 @@ return [
     | Header sessions
     |--------------------------------------------------------------------------
     |
-    | Bearer-token clients get a server-side session that is identified by a
-    | header instead of a cookie: the bearer token after login, or the
-    | challenge header before login. Fortify's challenge and password
-    | confirmation flows run on it unchanged.
+    | The server-side sessions of bearer-token clients, identified by a
+    | header instead of a cookie.
+    |
+    | See vendor/igne-agency/laravel-auth/docs/features/login.md.
     |
     */
 
     'header_sessions' => [
         'challenge_header' => 'X-Auth-Challenge',
-        'cache_store' => null,
+        'cache_store' => null, // null: the default store
     ],
 
     /*
@@ -397,29 +295,11 @@ return [
     | Lockout
     |--------------------------------------------------------------------------
     |
-    | Typed emailed codes, two-factor codes (authenticator and recovery codes
-    | together) and passwords each lock for an account after "max_failures"
-    | wrong ones in a row, across codes, challenges and logins: the first
-    | lock lasts "minutes", each further one twice as long. A correct one
-    | starts over. The "notification" mail (null sends none) tells the user.
-    | The link in a magic link mail keeps working; a locked two-factor
-    | challenge answers 429 with Retry-After.
+    | Locks typed emailed codes, two-factor codes and passwords for an
+    | account after too many wrong ones in a row. The cache store must
+    | survive a deploy and be shared by every server: never "array".
     |
-    | The password lock only stops new devices. Every completed login gives
-    | the device a token, the "known_device.cookie" in session mode or
-    | "known_device" in the answer, sent back as the "known_device.header",
-    | in token mode. Such a device neither counts nor gets stopped, and it
-    | skips the "login.per_email" limit, so nobody can lock the owner out.
-    | Its token lasts "expiration.known_device.days" and ends when the
-    | password changes. While the lock lasts, a login with the password from
-    | a new device fails like a wrong password.
-    |
-    | Without a correct one, time starts over too: wrong ones count for
-    | "reset_after_minutes" after the first one, and the doubling is
-    | forgotten that long after a lock ends.
-    |
-    | The counters live in "cache_store" (null is the default store), which
-    | must survive a deploy and be shared by every server: not "array".
+    | See vendor/igne-agency/laravel-auth/docs/features/lockout.md.
     |
     */
 
@@ -427,7 +307,7 @@ return [
         'max_failures' => 10,
         'minutes' => 15,
         'reset_after_minutes' => 1440,
-        'cache_store' => null,
+        'cache_store' => null, // null: the default store
         'notification' => LockoutNotification::class,
         'known_device' => [
             'cookie' => 'known_device',
@@ -440,8 +320,8 @@ return [
     | Emailed tokens
     |--------------------------------------------------------------------------
     |
-    | The model of the codes and links the package emails (magic links and
-    | confirmation codes). Extend it to customize it.
+    | The model of the codes and links the package emails. Extend it to
+    | customize it.
     |
     */
 
@@ -454,11 +334,10 @@ return [
     | Audit log
     |--------------------------------------------------------------------------
     |
-    | The package writes security events (logins, two-factor authentication,
-    | trusted devices, access tokens, sessions and passwords) to the
-    | append-only "audit_logs" table. Entries never hold credentials. Extend
-    | the "record_audit_log" action to send entries elsewhere too, such as to
-    | a SIEM.
+    | The append-only log of security events. Extend the "record_audit_log"
+    | action to send entries elsewhere too, such as to a SIEM.
+    |
+    | See vendor/igne-agency/laravel-auth/docs/features/audit-log.md.
     |
     */
 
@@ -476,8 +355,8 @@ return [
     |--------------------------------------------------------------------------
     |
     | The session cookie name in the generated OpenAPI document. Null uses
-    | "session.cookie", which usually derives from APP_NAME. Pin it when the
-    | document is committed, so every environment generates the same one.
+    | the app's session cookie. Pin it when the document is committed, so
+    | every environment generates the same one.
     |
     */
 
@@ -491,8 +370,7 @@ return [
     |--------------------------------------------------------------------------
     |
     | When enabled, the package schedules "sanctum:prune-expired" and
-    | "model:prune" for its prunable models (the emailed token, trusted device
-    | and audit log models) to run daily.
+    | "model:prune" for its prunable models to run daily.
     |
     */
 

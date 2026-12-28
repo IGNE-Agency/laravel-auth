@@ -22,5 +22,12 @@ return new class extends Migration
                 $table->timestamps();
             });
         }
+
+        // The patient context's password broker keeps its tokens apart.
+        Schema::create('patient_password_reset_tokens', function (Blueprint $table): void {
+            $table->string('email')->primary();
+            $table->string('token');
+            $table->timestamp('created_at')->nullable();
+        });
     }
 };

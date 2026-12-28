@@ -13,9 +13,7 @@ use Illuminate\Support\Facades\Date;
 use SensitiveParameter;
 
 /**
- * The default mail with the link that verifies an email address. Apps send
- * their own by setting a context's "email_verification.notification" to a
- * notification with the same constructor.
+ * The default mail with the link that verifies an email address.
  */
 class VerifyEmailNotification extends Notification implements ShouldQueue
 {
@@ -37,15 +35,15 @@ class VerifyEmailNotification extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject(__('authentication::messages.email_verification_mail.subject'))
-            ->line(__('authentication::messages.email_verification_mail.introduction'))
-            ->action(__('authentication::messages.email_verification_mail.action'), $this->url)
-            ->line(__('authentication::messages.email_verification_mail.expiry', ['minutes' => $this->minutesLeft()]))
-            ->line(__('authentication::messages.email_verification_mail.ignore'));
+            ->subject(__('authentication::mails.email_verification.subject'))
+            ->line(__('authentication::mails.email_verification.introduction'))
+            ->action(__('authentication::mails.email_verification.action'), $this->url)
+            ->line(__('authentication::mails.email_verification.expiry', ['minutes' => $this->minutesLeft()]))
+            ->line(__('authentication::mails.email_verification.ignore'));
     }
 
     /**
-     * Get the minutes until the link expires, counted when the mail is sent.
+     * Counted when the queued mail is sent.
      */
     protected function minutesLeft(): int
     {

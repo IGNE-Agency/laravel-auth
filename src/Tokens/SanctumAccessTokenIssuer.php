@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Igne\Auth\Tokens;
 
 use Carbon\CarbonInterface;
-use Igne\Auth\Events\AccessTokenIssued;
-use Igne\Auth\Events\AccessTokenRevoked;
 use Igne\Auth\Tokens\Contracts\IssuesAccessTokens;
+use Igne\Auth\Tokens\Events\AccessTokenIssued;
+use Igne\Auth\Tokens\Events\AccessTokenRevoked;
 use Illuminate\Config\Repository;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Events\Dispatcher;
@@ -114,7 +114,7 @@ class SanctumAccessTokenIssuer implements IssuesAccessTokens
     }
 
     /**
-     * Delete the token, which also fires its model events, and announce it.
+     * Deleted through the model, so its model events fire.
      */
     private function revokeToken(Authenticatable $user, PersonalAccessToken $token, string $reason): void
     {
@@ -126,9 +126,7 @@ class SanctumAccessTokenIssuer implements IssuesAccessTokens
     }
 
     /**
-     * Get the personal access token the current request was authenticated
-     * with. Sanctum gives a TransientToken to session requests, which is not
-     * a revocable token.
+     * Sanctum gives session requests a TransientToken, which can't be revoked.
      */
     private function currentToken(Authenticatable $user): ?PersonalAccessToken
     {
@@ -151,32 +149,29 @@ class SanctumAccessTokenIssuer implements IssuesAccessTokens
      */
     private function tokensOf(Model $tokenable): Builder
     {
+        // Sanctum only bounds its token model by an interface, which leaves
+        // editors without the Eloquent model behind it.
+        /** @var class-string<PersonalAccessToken> $model */
         $model = Sanctum::personalAccessTokenModel();
 
         return $model::query()->whereMorphedTo('tokenable', $tokenable);
     }
 
-    /**
-     * Get the ID of a token, as the string the package passes around.
-     */
     private static function idOf(PersonalAccessToken $token): string
     {
         $id = $token->getKey();
 
-        if (! is_int($id) && ! is_string($id)) {
-            throw new LogicException(sprintf('The access token model [%s] needs an integer or string key.', $token::class));
+        if (! \is_int($id) && ! \is_string($id)) {
+            throw new LogicException(\sprintf('The access token model [%s] needs an integer or string key.', $token::class));
         }
 
         return (string) $id;
     }
 
-    /**
-     * Ensure the user can hold Sanctum tokens.
-     */
     private function tokenable(Authenticatable $user): Model
     {
-        if (! $user instanceof Model || ! in_array(HasApiTokens::class, class_uses_recursive($user), true)) {
-            throw new LogicException(sprintf('[%s] must be a model that uses [%s] to receive access tokens.', $user::class, HasApiTokens::class));
+        if (! $user instanceof Model || ! \in_array(HasApiTokens::class, class_uses_recursive($user), true)) {
+            throw new LogicException(\sprintf('[%s] must be a model that uses [%s] to receive access tokens.', $user::class, HasApiTokens::class));
         }
 
         return $user;

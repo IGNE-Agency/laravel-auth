@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Igne\Auth\Authentication\IdentityConfirmation;
-use Igne\Auth\Events\SessionRevoked;
+use Igne\Auth\IdentityConfirmation\IdentityConfirmation;
+use Igne\Auth\Sessions\Events\SessionRevoked;
 use Igne\Auth\Tests\Fixtures\User;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;

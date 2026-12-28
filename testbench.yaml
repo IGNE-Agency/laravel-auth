@@ -1,0 +1,11 @@
+# Larastan boots these providers, so it knows the route macros the package
+# registers. They are listed instead of discovered: every PHPStan worker boots
+# the app, and workers writing the discovery cache at once can boot one without
+# Sanctum, whose guard the package's context check needs.
+providers:
+  - Igne\Auth\AuthenticationServiceProvider
+  - Laravel\Fortify\FortifyServiceProvider
+  - Laravel\Sanctum\SanctumServiceProvider
+
+dont-discover:
+  - '*'

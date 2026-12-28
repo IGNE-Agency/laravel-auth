@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 use Igne\Auth\AccountDeletion\Contracts\DeletesAccounts;
 use Igne\Auth\AccountDeletion\EnsureDeletesAccountsIsBound;
+use Igne\Auth\AccountDeletion\Events\AccountDeleted;
 use Igne\Auth\Audit\AuditEvent;
 use Igne\Auth\Audit\Models\AuditLog;
-use Igne\Auth\Events\AccountDeleted;
 use Igne\Auth\Tests\Fixtures\User;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\DB;
@@ -38,6 +38,15 @@ it('ends the SPA\'s own cookie session', function (): void {
     $this->fromSpa()->postJson('/api/auth/login', ['email' => $this->user->email, 'password' => 'password'])->assertOk();
 
     $this->fromSpa()->deleteJson('/api/user')->assertNoContent()->assertMatchesOpenApi('authentication.user.destroy');
+
+    $this->assertGuest('web');
+    $this->assertModelMissing($this->user);
+});
+
+it('keeps the account deleted when the SPA ticked "remember me"', function (): void {
+    $this->fromSpa()->postJson('/api/auth/login', ['email' => $this->user->email, 'password' => 'password', 'remember' => true])->assertOk();
+
+    $this->fromSpa()->deleteJson('/api/user')->assertNoContent();
 
     $this->assertGuest('web');
     $this->assertModelMissing($this->user);

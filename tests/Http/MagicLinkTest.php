@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Igne\Auth\EmailTokens\EmailTokenPurpose;
 use Igne\Auth\EmailTokens\Models\EmailToken;
-use Igne\Auth\Events\MagicLinkRequested;
+use Igne\Auth\MagicLinks\Events\MagicLinkRequested;
 use Igne\Auth\MagicLinks\Notifications\MagicLinkNotification;
 use Igne\Auth\Tests\Fixtures\User;
 use Illuminate\Support\Facades\Event;
@@ -92,7 +92,7 @@ describe('logging in with a code', function (): void {
 
         $response = $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => '123456']);
 
-        $response->assertUnprocessable()->assertJsonValidationErrors(['email' => 'These credentials do not match our records.'])->assertMatchesOpenApi('authentication.login');
+        $response->assertUnprocessable()->assertJsonValidationErrors(['email' => __('auth.failed')])->assertMatchesOpenApi('authentication.login');
         expect($user->tokens()->count())->toBe(1);
     });
 
@@ -155,6 +155,20 @@ describe('logging in with the link', function (): void {
         $this->assertAuthenticatedAs($user, 'web');
     });
 
+    it('does not count token logins under one shared key, so junk tokens from other addresses can\'t block a valid link', function (): void {
+        config(['authentication.rate_limiting.login.per_email.max' => 2]);
+        $user = User::factory()->withoutPassword()->create();
+        $token = Str::random(64);
+        EmailToken::factory()->for($user, 'authenticatable')->withToken($token)->create();
+
+        foreach (['10.0.0.1', '10.0.0.2', '10.0.0.3'] as $ip) {
+            $this->withServerVariables(['REMOTE_ADDR' => $ip])->postJson('/api/auth/login', ['token' => Str::random(64)])->assertUnprocessable();
+        }
+
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.4'])->postJson('/api/auth/login', ['token' => $token])
+            ->assertOk()->assertMatchesOpenApi('authentication.login');
+    });
+
     it('sends a user with two-factor authentication to the challenge', function (): void {
         $user = User::factory()->withoutPassword()->withTwoFactorAuthentication()->create();
         $token = Str::random(64);
@@ -192,7 +206,7 @@ describe('logging in with the link', function (): void {
 
         $response = $this->postJson('/api/auth/login', ['token' => $token]);
 
-        $response->assertUnprocessable()->assertJsonValidationErrors(['email' => 'These credentials do not match our records.'])->assertMatchesOpenApi('authentication.login');
+        $response->assertUnprocessable()->assertJsonValidationErrors(['email' => __('auth.failed')])->assertMatchesOpenApi('authentication.login');
         expect($user->tokens()->count())->toBe(0);
     })->with(['used', 'unknown', 'confirmation']);
 

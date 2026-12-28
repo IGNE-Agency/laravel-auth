@@ -8,8 +8,8 @@ use Igne\Auth\Exceptions\InvalidConfigurationException;
 use Illuminate\Config\Repository;
 
 /**
- * The lockout's limits from "authentication.lockout". Each must be at least
- * 1: a zero would keep no counter, so nothing would ever lock.
+ * Each limit must be at least 1: a zero would keep no counter, so nothing
+ * would ever lock.
  */
 final readonly class LockoutSettings
 {
@@ -20,8 +20,6 @@ final readonly class LockoutSettings
     ) {}
 
     /**
-     * Read and validate the settings from the config.
-     *
      * @throws InvalidConfigurationException
      */
     public static function fromConfig(Repository $config): self
@@ -39,8 +37,8 @@ final readonly class LockoutSettings
     private static function positive(string $key, mixed $value): int
     {
         $number = match (true) {
-            is_int($value) => $value,
-            is_string($value) && ctype_digit($value) => (int) $value,
+            \is_int($value) => $value,
+            \is_string($value) && ctype_digit($value) => (int) $value,
             default => null,
         };
 

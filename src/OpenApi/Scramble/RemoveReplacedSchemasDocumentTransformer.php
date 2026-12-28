@@ -40,14 +40,12 @@ final class RemoveReplacedSchemasDocumentTransformer implements DocumentTransfor
     }
 
     /**
-     * Get the schema names the operation transformer recorded on the operation.
-     *
      * @return list<string>
      */
     private static function replacedSchemaNames(Operation $operation): array
     {
         $names = $operation->getAttribute(AuthenticationOperationTransformer::REPLACED_SCHEMAS_ATTRIBUTE, []);
 
-        return is_array($names) ? array_values(array_filter($names, is_string(...))) : [];
+        return \is_array($names) ? array_values(array_filter($names, is_string(...))) : [];
     }
 }

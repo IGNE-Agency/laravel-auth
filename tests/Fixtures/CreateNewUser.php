@@ -27,8 +27,8 @@ final class CreateNewUser implements CreatesNewUsers
         $password = $validated['password'];
 
         $user = new User;
-        $user->email = is_string($email) ? $email : '';
-        $user->password = Hash::make(is_string($password) ? $password : '');
+        $user->email = \is_string($email) ? $email : '';
+        $user->password = Hash::make(\is_string($password) ? $password : '');
         $user->save();
 
         return $user;

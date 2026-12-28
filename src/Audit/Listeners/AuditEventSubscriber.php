@@ -5,28 +5,30 @@ declare(strict_types=1);
 namespace Igne\Auth\Audit\Listeners;
 
 use Carbon\CarbonInterface;
+use Igne\Auth\AccountDeletion\Events\AccountDeleted;
 use Igne\Auth\Audit\Actions\RecordAuditLogAction;
 use Igne\Auth\Audit\AuditEntry;
 use Igne\Auth\Audit\AuditEvent;
-use Igne\Auth\Authentication\AuthenticateCredentials;
+use Igne\Auth\Audit\AuditRequestDetails;
+use Igne\Auth\Audit\Models\AuditLog;
 use Igne\Auth\Authentication\AuthenticationMethod;
-use Igne\Auth\Events\AccessTokenIssued;
-use Igne\Auth\Events\AccessTokenRevoked;
-use Igne\Auth\Events\AccountDeleted;
-use Igne\Auth\Events\AccountSuspended;
-use Igne\Auth\Events\AccountSuspensionLifted;
-use Igne\Auth\Events\AuthenticationMethodLockedOut;
-use Igne\Auth\Events\DeviceTrusted;
-use Igne\Auth\Events\DeviceTrustRevoked;
-use Igne\Auth\Events\EmailChangeCancelled;
-use Igne\Auth\Events\EmailChanged;
-use Igne\Auth\Events\EmailChangeRequested;
-use Igne\Auth\Events\EmailChangeReverted;
-use Igne\Auth\Events\MagicLinkRequested;
-use Igne\Auth\Events\SessionRevoked;
-use Igne\Auth\Events\TwoFactorAuthenticationReset;
+use Igne\Auth\EmailChange\Events\EmailChangeCancelled;
+use Igne\Auth\EmailChange\Events\EmailChanged;
+use Igne\Auth\EmailChange\Events\EmailChangeRequested;
+use Igne\Auth\EmailChange\Events\EmailChangeReverted;
 use Igne\Auth\Http\Channel;
+use Igne\Auth\Lockout\Events\AuthenticationMethodLockedOut;
+use Igne\Auth\Login\AuthenticateCredentials;
+use Igne\Auth\MagicLinks\Events\MagicLinkRequested;
 use Igne\Auth\Sessions\ActiveSessions;
+use Igne\Auth\Sessions\Events\SessionRevoked;
+use Igne\Auth\Suspension\Events\AccountSuspended;
+use Igne\Auth\Suspension\Events\AccountSuspensionLifted;
+use Igne\Auth\Tokens\Events\AccessTokenIssued;
+use Igne\Auth\Tokens\Events\AccessTokenRevoked;
+use Igne\Auth\TwoFactor\Events\DeviceTrusted;
+use Igne\Auth\TwoFactor\Events\DeviceTrustRevoked;
+use Igne\Auth\TwoFactor\Events\TwoFactorAuthenticationReset;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Auth\Events\Login;
@@ -56,26 +58,11 @@ use Laravel\Fortify\Fortify;
 use LogicException;
 
 /**
- * Writes Laravel's, Fortify's and the package's security events to the audit
- * log, through the action configured in
- * "authentication.audit.actions.record_audit_log".
- *
- * Every entry gets the context of the HTTP request it happened in: the
- * channel, the factors the user proved ("authentication.methods"), the IP
- * address, the user agent and an id shared by the request's entries. The
- * actor is the request's authenticated user, or else the user the event is
- * about when they act themselves (such as logging in).
- *
- * It never stores credentials: a failed login keeps only the submitted
- * username, and sessions and access tokens are identified by the SHA-256
- * hash of their id. Logins restored from a "remember me" cookie are skipped,
- * and a token client's logout is recorded from the revoked access token.
+ * Writes security events to the audit log. It never stores credentials:
+ * sessions and access tokens are identified by a hash of their id.
  */
 final class AuditEventSubscriber
 {
-    /**
-     * The request attribute that holds the id the request's entries share.
-     */
     public const string REQUEST_ID_ATTRIBUTE = 'authentication.audit.request_id';
 
     public function __construct(private readonly Container $container) {}
@@ -138,10 +125,6 @@ final class AuditEventSubscriber
         );
     }
 
-    /**
-     * Record the failed attempt with the submitted username only, never the
-     * other credentials.
-     */
     public function handleFailed(Failed $event): void
     {
         $this->record(
@@ -158,8 +141,8 @@ final class AuditEventSubscriber
     }
 
     /**
-     * Record a logout of a session. A token client's logout has no user on
-     * the session guard; it is recorded from the revoked access token.
+     * A token client's logout has no user on the session guard; it is
+     * recorded from the revoked access token.
      */
     public function handleLogout(Logout $event): void
     {
@@ -192,10 +175,6 @@ final class AuditEventSubscriber
         $this->record(AuditEvent::PasswordResetRequested, subject: $this->authenticatable($event->user), actor: $this->actorOr(null));
     }
 
-    /**
-     * Record Fortify's two-factor and password events, which carry only the
-     * user.
-     */
     public function handleUserEvent(TwoFactorAuthenticationEvent|RecoveryCodeReplaced|RecoveryCodesGenerated|PasswordUpdatedViaController $event): void
     {
         $auditEvent = match (true) {
@@ -276,8 +255,7 @@ final class AuditEventSubscriber
     }
 
     /**
-     * Record a revoked access token; one revoked by a logout is the token
-     * client's logout.
+     * An access token revoked by a logout is the token client's logout.
      */
     public function handleAccessTokenRevoked(AccessTokenRevoked $event): void
     {
@@ -364,18 +342,12 @@ final class AuditEventSubscriber
         $this->record(AuditEvent::AccountDeleted, subject: $event->user, actor: $event->user);
     }
 
-    /**
-     * Get the hash that identifies a session or access token in the log.
-     */
     public static function hashCredential(string $id): string
     {
         return hash('sha256', $id);
     }
 
     /**
-     * Write the entry, with the context of the current request, unless the
-     * audit log is disabled.
-     *
      * @param  array<string, mixed>  $metadata
      */
     private function record(
@@ -394,8 +366,29 @@ final class AuditEventSubscriber
         }
 
         $request = $this->request();
-        $httpRequest = $request !== null && $request->route() !== null ? $request : null;
+        $requestDetails = $request !== null && $request->route() !== null ? $this->requestDetailsOf($request) : null;
 
+        $this->recordAction($config)->execute(new AuditEntry(
+            event: $event,
+            occurredAt: $occurredAt ?? Date::now(),
+            actor: $actor,
+            subject: $subject,
+            guard: $guard,
+            channel: $requestDetails?->channel,
+            authMethods: $requestDetails?->authMethods,
+            ipAddress: $requestDetails?->ipAddress,
+            userAgent: $requestDetails?->userAgent,
+            credentialHash: $credentialHash,
+            requestId: $requestDetails?->requestId,
+            metadata: $metadata,
+        ));
+    }
+
+    /**
+     * @throws LogicException
+     */
+    private function recordAction(Repository $config): RecordAuditLogAction
+    {
         $actionClass = $config->string('authentication.audit.actions.record_audit_log', RecordAuditLogAction::class);
         $action = $this->container->make($actionClass);
 
@@ -403,26 +396,22 @@ final class AuditEventSubscriber
             throw new LogicException("The record audit log action [{$actionClass}] must extend [".RecordAuditLogAction::class.'].');
         }
 
-        $action->execute(new AuditEntry(
-            event: $event,
-            occurredAt: $occurredAt ?? Date::now(),
-            actor: $actor,
-            subject: $subject,
-            guard: $guard,
-            channel: $httpRequest === null ? null : $this->channelOf($httpRequest)->value,
-            authMethods: $httpRequest === null ? null : $this->authMethodsOf($httpRequest),
-            ipAddress: $httpRequest?->ip(),
-            userAgent: $httpRequest === null ? null : $this->userAgentOf($httpRequest),
-            credentialHash: $credentialHash,
-            requestId: $httpRequest === null ? null : $this->requestIdOf($httpRequest),
-            metadata: $metadata,
-        ));
+        return $action;
+    }
+
+    private function requestDetailsOf(Request $request): AuditRequestDetails
+    {
+        return new AuditRequestDetails(
+            channel: $this->channelOf($request)->value,
+            authMethods: $this->authMethodsOf($request),
+            ipAddress: $request->ip(),
+            userAgent: $this->userAgentOf($request),
+            requestId: $this->requestIdOf($request),
+        );
     }
 
     /**
-     * Get the authenticated user of the current request, or the fallback when
-     * nobody is authenticated (yet). Asking the guard if it has a user does
-     * not authenticate the request.
+     * Asking the guard if it has a user does not authenticate the request.
      */
     private function actorOr(?Authenticatable $fallback): ?Authenticatable
     {
@@ -452,7 +441,7 @@ final class AuditEventSubscriber
     {
         $methods = $request->attributes->get(AuthenticateCredentials::METHODS_ATTRIBUTE);
 
-        if (! is_array($methods)) {
+        if (! \is_array($methods)) {
             return null;
         }
 
@@ -468,14 +457,14 @@ final class AuditEventSubscriber
     {
         $userAgent = $request->userAgent();
 
-        return is_string($userAgent) && $userAgent !== '' ? Str::limit($userAgent, 255, '') : null;
+        return \is_string($userAgent) && $userAgent !== '' ? Str::limit($userAgent, 255, '') : null;
     }
 
     private function requestIdOf(Request $request): string
     {
         $requestId = $request->attributes->get(self::REQUEST_ID_ATTRIBUTE);
 
-        if (! is_string($requestId)) {
+        if (! \is_string($requestId)) {
             $requestId = (string) Str::ulid();
             $request->attributes->set(self::REQUEST_ID_ATTRIBUTE, $requestId);
         }
@@ -484,11 +473,11 @@ final class AuditEventSubscriber
     }
 
     /**
-     * @return array{username?: string}
+     * @return array{username_hash?: string}
      */
     private function usernameMetadata(mixed $username): array
     {
-        return is_string($username) && $username !== '' ? ['username' => Str::limit($username, 255, '')] : [];
+        return \is_string($username) && trim($username) !== '' ? ['username_hash' => AuditLog::usernameHash($username)] : [];
     }
 
     private function authenticatable(mixed $user): ?Authenticatable
@@ -498,6 +487,6 @@ final class AuditEventSubscriber
 
     private function guardName(mixed $guard): ?string
     {
-        return is_string($guard) ? $guard : null;
+        return \is_string($guard) ? $guard : null;
     }
 }

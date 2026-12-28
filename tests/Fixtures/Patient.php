@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Igne\Auth\Tests\Fixtures;
 
 use Carbon\CarbonInterface;
-use Igne\Auth\Authentication\AuthenticatesWithPassword;
-use Igne\Auth\Authentication\Contracts\PasswordAuthenticatable;
+use Igne\Auth\Passwords\AuthenticatesWithPassword;
+use Igne\Auth\Passwords\Contracts\PasswordAuthenticatable;
 use Igne\Auth\TwoFactor\Contracts\TwoFactorAuthenticatable;
 use Igne\Auth\TwoFactor\InteractsWithTwoFactorAuthentication;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;

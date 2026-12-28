@@ -21,9 +21,8 @@ use Illuminate\Support\Facades\Date;
 use SensitiveParameter;
 
 /**
- * A secret the package emails a user: a short code to type, a long token for
- * a link, or both. Only HMACs keyed with the app key are stored, so a leaked
- * table reveals nothing usable. Using either secret uses the row up.
+ * A code or link token the package emails a user. Only HMACs keyed with the
+ * app key are stored, so a leaked table reveals nothing usable.
  *
  * @property string $id
  * @property string $authenticatable_type
@@ -50,19 +49,14 @@ class EmailToken extends Model
     /** @use HasFactory<EmailTokenFactory> */
     use HasFactory, HasUuids, MassPrunable;
 
-    /**
-     * Get the hash that is stored for a code or token: an HMAC-SHA256 keyed
-     * with the current app key.
-     */
     public static function hashFor(#[SensitiveParameter] string $secret): string
     {
         return self::hashWithKey($secret, self::currentKey());
     }
 
     /**
-     * Get the hashes a secret may be stored under: with the current app key
-     * and every previous one ("app.previous_keys"), so rotating the key
-     * doesn't break tokens that are on their way.
+     * Previous app keys count too, so rotating the key doesn't break tokens
+     * that are on their way.
      *
      * @return list<string>
      */
@@ -75,8 +69,6 @@ class EmailToken extends Model
     }
 
     /**
-     * Get the user the token belongs to.
-     *
      * @return MorphTo<Model, $this>
      */
     public function authenticatable(): MorphTo
@@ -84,31 +76,25 @@ class EmailToken extends Model
         return $this->morphTo();
     }
 
-    /**
-     * Determine whether the given code is this token's code.
-     */
     public function matchesCode(#[SensitiveParameter] string $code): bool
     {
-        if ($this->code_hash === null) {
+        $codeHash = $this->code_hash;
+
+        if ($codeHash === null) {
             return false;
         }
 
-        foreach (self::hashesFor($code) as $hash) {
-            if (hash_equals($this->code_hash, $hash)) {
-                return true;
-            }
-        }
-
-        return false;
+        return collect(self::hashesFor($code))->contains(fn (string $hash): bool => hash_equals($codeHash, $hash));
     }
 
     /**
-     * Determine whether the given device secret is the one of the device the
-     * token was issued to. A token not bound to a device matches any.
+     * A token not bound to a device matches any.
      */
     public function matchesDevice(#[SensitiveParameter] ?string $deviceSecret): bool
     {
-        if ($this->device_hash === null) {
+        $deviceHash = $this->device_hash;
+
+        if ($deviceHash === null) {
             return true;
         }
 
@@ -116,19 +102,10 @@ class EmailToken extends Model
             return false;
         }
 
-        foreach (self::hashesFor($deviceSecret) as $hash) {
-            if (hash_equals($this->device_hash, $hash)) {
-                return true;
-            }
-        }
-
-        return false;
+        return collect(self::hashesFor($deviceSecret))->contains(fn (string $hash): bool => hash_equals($deviceHash, $hash));
     }
 
     /**
-     * Get the tokens that can be deleted: expired or used more than
-     * "authentication.expiration.email_token.prune_after_days" ago.
-     *
      * @return Builder<static>
      */
     public function prunable(): Builder
@@ -163,7 +140,7 @@ class EmailToken extends Model
     {
         $key = config('app.key');
 
-        if (! is_string($key) || $key === '') {
+        if (! \is_string($key) || $key === '') {
             throw new MissingAppKeyException;
         }
 
@@ -177,6 +154,6 @@ class EmailToken extends Model
     {
         $keys = config('app.previous_keys', []);
 
-        return array_values(array_filter(is_array($keys) ? $keys : [], static fn (mixed $key): bool => is_string($key) && $key !== ''));
+        return array_values(array_filter(\is_array($keys) ? $keys : [], static fn (mixed $key): bool => \is_string($key) && $key !== ''));
     }
 }

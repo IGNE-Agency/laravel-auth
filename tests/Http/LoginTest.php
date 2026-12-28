@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Igne\Auth\Events\AccessTokenRevoked;
 use Igne\Auth\Tests\Fixtures\User;
+use Igne\Auth\Tokens\Events\AccessTokenRevoked;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Support\Facades\Event;
 use Laravel\Sanctum\PersonalAccessToken;
@@ -24,7 +24,7 @@ describe('session mode', function (): void {
 
         $response = $this->fromSpa()->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'wrong']);
 
-        $response->assertUnprocessable()->assertJsonValidationErrors(['email' => 'These credentials do not match our records.'])->assertMatchesOpenApi('authentication.login');
+        $response->assertUnprocessable()->assertJsonValidationErrors(['email' => __('auth.failed')])->assertMatchesOpenApi('authentication.login');
         $this->assertGuest('web');
     });
 

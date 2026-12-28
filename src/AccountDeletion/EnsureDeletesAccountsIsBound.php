@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace Igne\Auth\AccountDeletion;
 
 use Igne\Auth\AccountDeletion\Contracts\DeletesAccounts;
+use Igne\Auth\Contexts\Context;
 use Igne\Auth\Contexts\Contexts;
 use Igne\Auth\Feature;
 use Illuminate\Contracts\Container\Container;
 use LogicException;
 
 /**
- * The boot check of the "account_deletion" feature: a context that deletes
- * accounts needs the app's DeletesAccounts, or the route would fail on the
- * first request instead.
+ * A context that deletes accounts needs the app's DeletesAccounts. Checking
+ * it at boot fails early, instead of on the first request.
  */
 final class EnsureDeletesAccountsIsBound
 {
@@ -31,10 +31,10 @@ final class EnsureDeletesAccountsIsBound
             return;
         }
 
-        foreach ($this->contexts->all() as $context) {
-            if ($context->hasFeature(Feature::AccountDeletion)) {
-                throw new LogicException("The [{$context->name}] authentication context deletes accounts, so the app must bind [".DeletesAccounts::class.'].');
-            }
+        $context = collect($this->contexts->all())->first(fn (Context $context): bool => $context->hasFeature(Feature::AccountDeletion));
+
+        if ($context !== null) {
+            throw new LogicException("The [{$context->name}] authentication context deletes accounts, so the app must bind [".DeletesAccounts::class.'].');
         }
     }
 }

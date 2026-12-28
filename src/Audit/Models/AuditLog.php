@@ -14,17 +14,10 @@ use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Str;
 
 /**
  * An entry of the append-only security audit log.
- *
- * The actor is who acted, when known; the subject is the account the event
- * is about. It never holds credentials: a failed login keeps only the
- * submitted username ("metadata.username"), and a session or access token is
- * identified by the SHA-256 hash of its id ("credential_hash").
- *
- * Changing or deleting an entry through the model throws. "model:prune"
- * deletes the entries older than "authentication.expiration.audit_log.prune_after_days".
  *
  * @property string $id
  * @property CarbonInterface $occurred_at
@@ -57,7 +50,17 @@ class AuditLog extends Model
     protected $table = 'audit_logs';
 
     /**
-     * Get who acted, when known.
+     * Entries keep a submitted username only as this keyed hash, so they hold
+     * no personal data and no password pasted into the username field, while
+     * the entries for an address can still be found.
+     */
+    public static function usernameHash(string $username): string
+    {
+        return hash_hmac('sha256', Str::lower(trim($username)), config()->string('app.key'));
+    }
+
+    /**
+     * Who acted, when known.
      *
      * @return MorphTo<Model, $this>
      */
@@ -67,7 +70,7 @@ class AuditLog extends Model
     }
 
     /**
-     * Get the account the event is about.
+     * The account the event is about.
      *
      * @return MorphTo<Model, $this>
      */
@@ -77,9 +80,6 @@ class AuditLog extends Model
     }
 
     /**
-     * Get the entries older than "authentication.expiration.audit_log.prune_after_days".
-     * Null keeps every entry.
-     *
      * @return Builder<static>
      */
     public function prunable(): Builder

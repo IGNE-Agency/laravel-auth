@@ -11,8 +11,8 @@ use Illuminate\Support\Str;
 use Laravel\Fortify\Fortify;
 
 /**
- * The new email address of the authenticated account. The address belongs
- * to the account itself, so there is nothing to authorize.
+ * The address belongs to the authenticated account itself, so there is
+ * nothing to authorize.
  */
 final class UpdateEmailRequest extends FormRequest
 {
@@ -44,8 +44,8 @@ final class UpdateEmailRequest extends FormRequest
         $user = $this->user();
         $currentEmail = $user instanceof Model ? $user->getAttribute(Fortify::email()) : null;
 
-        if (is_string($value) && is_string($currentEmail) && Str::lower(trim($value)) === Str::lower($currentEmail)) {
-            $fail(__('authentication::messages.email_unchanged'));
+        if (\is_string($value) && \is_string($currentEmail) && Str::lower(trim($value)) === Str::lower($currentEmail)) {
+            $fail(__('authentication::validation.email_unchanged'));
         }
     }
 }

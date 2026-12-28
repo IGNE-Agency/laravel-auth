@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Igne\Auth\Tests\Support\InteractsWithNova;
+use Igne\Auth\Tests\Nova\InteractsWithNova;
 use Igne\Auth\Tests\Support\OpenApiDocument;
 use Igne\Auth\Tests\TestCase;
 use Illuminate\Testing\TestResponse;

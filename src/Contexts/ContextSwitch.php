@@ -16,14 +16,11 @@ use Laravel\Fortify\Features;
  * Fortify controllers, which capture the guard, before route middleware
  * runs, and priority middleware would run before a middleware of its own.
  *
- * On the routes of an added context (Nova) it only makes the context the
- * current one: Nova sets Fortify up itself.
+ * On the routes of a context an integration added it only makes the context
+ * the current one: the integration sets Fortify up itself.
  */
 final class ContextSwitch
 {
-    /**
-     * The config keys a context sets.
-     */
     private const array KEYS = [
         'auth.defaults.guard',
         'fortify.guard',
@@ -36,8 +33,7 @@ final class ContextSwitch
     ];
 
     /**
-     * The config values from before the current context set them, or null
-     * when no context did.
+     * The config values from before the current context set them.
      *
      * @var array<string, mixed>|null
      */
@@ -50,7 +46,7 @@ final class ContextSwitch
     ) {}
 
     /**
-     * Switch to the context, or back to the app's config without one.
+     * Null goes back to the app's config.
      */
     public function switchTo(?Context $context): void
     {
@@ -66,12 +62,19 @@ final class ContextSwitch
             return;
         }
 
-        $this->saved = [];
+        $this->saveConfig();
+        $this->applyConfigOf($context);
 
-        foreach (self::KEYS as $key) {
-            $this->saved[$key] = $this->config->get($key);
-        }
+        $this->auth->shouldUse($context->sessionGuard);
+    }
 
+    private function saveConfig(): void
+    {
+        $this->saved = collect(self::KEYS)->mapWithKeys(fn (string $key): array => [$key => $this->config->get($key)])->all();
+    }
+
+    private function applyConfigOf(Context $context): void
+    {
         $this->config->set([
             'fortify.guard' => $context->sessionGuard,
             'fortify.features' => $context->fortifyFeatures(),
@@ -89,14 +92,8 @@ final class ContextSwitch
         if ($context->sessionCookie !== null) {
             $this->config->set('session.cookie', $context->sessionCookie);
         }
-
-        $this->auth->shouldUse($context->sessionGuard);
     }
 
-    /**
-     * Put back the config from before the current context, and make the
-     * default context the current one.
-     */
     public function reset(): void
     {
         $this->contexts->use(null);
@@ -112,7 +109,7 @@ final class ContextSwitch
 
         $defaultGuard = $saved['auth.defaults.guard'];
 
-        if (is_string($defaultGuard)) {
+        if (\is_string($defaultGuard)) {
             $this->auth->shouldUse($defaultGuard);
         }
     }

@@ -53,7 +53,7 @@ describe('password lockout', function (): void {
         $locked = passwordLogin($user, 'password', '10.0.2.1');
 
         $locked->assertUnprocessable()
-            ->assertJsonValidationErrors(['email' => 'These credentials do not match our records.'])
+            ->assertJsonValidationErrors(['email' => __('auth.failed')])
             ->assertMatchesOpenApi('authentication.login');
         expect($user->tokens()->count())->toBe(0);
         Notification::assertSentTo($user, LockoutNotification::class, fn (LockoutNotification $notification): bool => $notification->method === LockoutMethod::Password);

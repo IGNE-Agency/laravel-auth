@@ -9,9 +9,6 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * A web session or access token of the authenticated user, as
- * GET /api/user/sessions lists it.
- *
  * @property ActiveSession $resource
  */
 final class ActiveSessionResource extends JsonResource

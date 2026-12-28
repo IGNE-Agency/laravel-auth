@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Igne\Auth\EmailChange\Actions;
 
 use Igne\Auth\Authentication\UserProviderResolver;
+use Igne\Auth\EmailChange\Events\EmailChanged;
 use Igne\Auth\EmailVerification\Contracts\VerifiesEmail;
-use Igne\Auth\Events\EmailChanged;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Database\Eloquent\Model;
@@ -38,8 +38,8 @@ final class ConfirmEmailChange
 
         $oldEmail = $user->getAttribute(Fortify::email());
 
-        if (! is_string($oldEmail)) {
-            throw new LogicException(sprintf('The [%s] attribute of [%s] must hold an email address.', Fortify::email(), $user::class));
+        if (! \is_string($oldEmail)) {
+            throw new LogicException(\sprintf('The [%s] attribute of [%s] must hold an email address.', Fortify::email(), $user::class));
         }
 
         try {
@@ -57,6 +57,6 @@ final class ConfirmEmailChange
 
     private static function emailTaken(): ValidationException
     {
-        return ValidationException::withMessages(['token' => __('authentication::messages.email_taken')]);
+        return ValidationException::withMessages(['token' => __('authentication::validation.email_taken')]);
     }
 }

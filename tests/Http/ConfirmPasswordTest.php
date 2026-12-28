@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use Igne\Auth\Http\Middleware\AcceptJson;
+use Igne\Auth\Lockout\Lockout;
+use Igne\Auth\Lockout\LockoutMethod;
 use Igne\Auth\Sessions\Http\Middleware\StartHeaderSession;
 use Igne\Auth\Tests\Fixtures\User;
 use Illuminate\Support\Facades\Route;
@@ -74,4 +76,53 @@ it('limits password confirmations to five a minute per user', function (): void 
 
     $response->assertTooManyRequests()->assertHeader('Retry-After')->assertMatchesOpenApi('authentication.password.confirm.store');
     $this->getJson('/confirmed-area')->assertStatus(423);
+});
+
+describe('the lockout', function (): void {
+    beforeEach(function (): void {
+        config([
+            'authentication.lockout.max_failures' => 2,
+            'authentication.rate_limiting.password_confirmation.per_user.max' => 100,
+        ]);
+    });
+
+    it('rejects even the right password once wrong passwords locked it', function (): void {
+        $user = User::factory()->create();
+        $token = $this->loginForToken($user);
+        $this->letIdentityConfirmationLapse();
+        $this->withToken($token);
+
+        $this->postJson('/api/user/confirm-password', ['password' => 'wrong'])->assertUnprocessable();
+        $this->postJson('/api/user/confirm-password', ['password' => 'wrong'])->assertUnprocessable();
+        $response = $this->postJson('/api/user/confirm-password', ['password' => 'password']);
+
+        $response->assertUnprocessable()->assertMatchesOpenApi('authentication.password.confirm.store');
+        expect(app(Lockout::class)->lockedUntil($user, LockoutMethod::Password))->not->toBeNull();
+    });
+
+    it('rejects even the right authenticator code once wrong codes locked it', function (): void {
+        $user = User::factory()->withoutPassword()->withTwoFactorAuthentication()->create();
+        $this->actingAs($user, 'sanctum');
+        $this->letIdentityConfirmationLapse();
+
+        $this->postJson('/api/user/confirm-password', ['password' => '000000'])->assertUnprocessable();
+        $this->postJson('/api/user/confirm-password', ['password' => '000000'])->assertUnprocessable();
+        $response = $this->postJson('/api/user/confirm-password', ['password' => $this->twoFactorCode($user)]);
+
+        $response->assertUnprocessable()->assertMatchesOpenApi('authentication.password.confirm.store');
+        expect(app(Lockout::class)->lockedUntil($user, LockoutMethod::TwoFactor))->not->toBeNull();
+    });
+
+    it('starts the code count over after a right authenticator code', function (): void {
+        $user = User::factory()->withoutPassword()->withTwoFactorAuthentication()->create();
+        $this->actingAs($user, 'sanctum');
+        $this->letIdentityConfirmationLapse();
+
+        $this->postJson('/api/user/confirm-password', ['password' => '000000'])->assertUnprocessable();
+        $this->postJson('/api/user/confirm-password', ['password' => $this->twoFactorCode($user)])->assertCreated();
+        $this->letIdentityConfirmationLapse();
+        $this->postJson('/api/user/confirm-password', ['password' => '000000'])->assertUnprocessable();
+
+        expect(app(Lockout::class)->lockedUntil($user, LockoutMethod::TwoFactor))->toBeNull();
+    });
 });

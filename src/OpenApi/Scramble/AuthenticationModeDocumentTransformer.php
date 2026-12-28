@@ -24,11 +24,8 @@ use Igne\Auth\Http\Channel;
 use Igne\Auth\OpenApi\Schemas\AuthenticationMode;
 
 /**
- * Turns the document into the document of one authentication mode: it leaves
- * out the security schemes, security requirements, parameters, responses and
- * properties marked with the other mode ({@see AuthenticationMode}), and gives
- * the package's operations their description for this mode. Parts without a
- * mark stay as they are.
+ * Turns the document into the document of one authentication mode, leaving
+ * out the parts marked with the other mode ({@see AuthenticationMode}).
  */
 final readonly class AuthenticationModeDocumentTransformer implements DocumentTransformer
 {
@@ -48,21 +45,9 @@ final readonly class AuthenticationModeDocumentTransformer implements DocumentTr
         $removedSchemes = array_keys(array_filter($components->securitySchemes, $this->isOtherMode(...)));
         $components->securitySchemes = array_diff_key($components->securitySchemes, array_flip($removedSchemes));
 
-        foreach ($components->schemas as $schema) {
-            if ($schema instanceof Schema) {
-                $this->removeFromSchema($schema);
-            }
-        }
-
-        foreach ($components->responses as $response) {
-            if ($response instanceof Response) {
-                $this->removeFromContent($response);
-            }
-        }
-
-        foreach ($document->paths as $path) {
-            $this->removeFromPath($path, $removedSchemes);
-        }
+        collect($components->schemas)->whereInstanceOf(Schema::class)->each(fn (Schema $schema) => $this->removeFromSchema($schema));
+        collect($components->responses)->whereInstanceOf(Response::class)->each(fn (Response $response) => $this->removeFromContent($response));
+        collect($document->paths)->each(fn (Path $path) => $this->removeFromPath($path, $removedSchemes));
     }
 
     /**
@@ -74,55 +59,45 @@ final readonly class AuthenticationModeDocumentTransformer implements DocumentTr
             $this->describe($operation);
 
             if ($operation->security !== null) {
-                $operation->security = array_values(array_filter(
-                    $operation->security,
-                    fn (SecurityRequirement $requirement): bool => array_intersect(array_keys((array) $requirement->toArray()), $removedSchemes) === [],
-                ));
+                $operation->security = collect($operation->security)
+                    ->reject(fn (SecurityRequirement $requirement): bool => collect(array_keys((array) $requirement->toArray()))->intersect($removedSchemes)->isNotEmpty())
+                    ->values()
+                    ->all();
             }
 
-            $operation->parameters = array_values(array_filter(
-                $operation->parameters,
-                fn (Parameter|Reference $parameter): bool => ! $parameter instanceof Parameter || ! $this->isOtherMode($parameter),
-            ));
+            $operation->parameters = collect($operation->parameters)
+                ->reject(fn (Parameter|Reference $parameter): bool => $parameter instanceof Parameter && $this->isOtherMode($parameter))
+                ->values()
+                ->all();
 
             if ($operation->requestBodyObject instanceof RequestBodyObject) {
                 $this->removeFromContent($operation->requestBodyObject);
             }
 
-            $operation->responses = array_values(array_filter(
-                $operation->responses ?? [],
-                fn (Response|Reference $response): bool => ! $response instanceof Response || ! $this->isOtherMode($response),
-            ));
+            $responses = collect($operation->responses ?? [])
+                ->reject(fn (Response|Reference $response): bool => $response instanceof Response && $this->isOtherMode($response))
+                ->values();
 
-            foreach ($operation->responses as $response) {
-                if ($response instanceof Response) {
-                    $this->removeFromContent($response);
-                }
-            }
+            $operation->responses = $responses->all();
+            $responses->whereInstanceOf(Response::class)->each(fn (Response $response) => $this->removeFromContent($response));
         }
     }
 
-    /**
-     * Give a package operation its description for this mode.
-     */
     private function describe(Operation $operation): void
     {
         $descriptions = $operation->getAttribute(AuthenticationOperationTransformer::MODE_DESCRIPTIONS_ATTRIBUTE);
 
-        if (is_array($descriptions) && is_string($descriptions[$this->mode->value] ?? null)) {
+        if (\is_array($descriptions) && \is_string($descriptions[$this->mode->value] ?? null)) {
             $operation->description($descriptions[$this->mode->value]);
         }
     }
 
     private function removeFromContent(Response|RequestBodyObject $part): void
     {
-        foreach ($part->content as $content) {
-            $schema = $content instanceof MediaType ? $content->schema : $content;
-
-            if ($schema instanceof Schema) {
-                $this->removeFromSchema($schema);
-            }
-        }
+        collect($part->content)
+            ->map(fn (mixed $content): mixed => $content instanceof MediaType ? $content->schema : $content)
+            ->whereInstanceOf(Schema::class)
+            ->each(fn (Schema $schema) => $this->removeFromSchema($schema));
     }
 
     private function removeFromSchema(Schema $schema): void

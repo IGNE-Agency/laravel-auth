@@ -34,18 +34,13 @@ final class TrustedDeviceController
             ->filter(static fn (TrustedDevice $device): bool => $device->isActive())
             ->map(static fn (TrustedDevice $device): TrustedDeviceResource => new TrustedDeviceResource(
                 $device,
-                in_array($device->id, $currentDeviceIds, true),
+                \in_array($device->id, $currentDeviceIds, true),
             ))
             ->values();
 
         return TrustedDeviceResource::collection($devices);
     }
 
-    /**
-     * Revoke the device. Its next login asks for the two-factor challenge
-     * again; when it is the device the request comes from, its next request
-     * does.
-     */
     public function destroy(Request $request, DeviceTrust $deviceTrust, string $trustedDevice): Response
     {
         $user = $request->user();

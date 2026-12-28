@@ -9,9 +9,7 @@ use Dedoc\Scramble\Scramble;
 use Illuminate\Contracts\Foundation\Application;
 
 /**
- * Documents the package routes in the app's default Scramble API: explicit
- * schemas for every package route, the security schemes, and the responses of
- * the package exceptions an app's own code throws.
+ * Documents the package routes in the app's default Scramble API.
  */
 final class ScrambleIntegration
 {
