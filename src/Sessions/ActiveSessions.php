@@ -137,7 +137,11 @@ final class ActiveSessions
 
         $this->tokens->list($user)
             ->reject(static fn (AccessToken $token): bool => $token->id === $currentTokenId)
-            ->each(fn (AccessToken $token): bool => $this->tokens->revoke($user, $token->id, $reason));
+            ->each(function (AccessToken $token) use ($user, $reason): void {
+                // Returns nothing: each() stops at the false of a token that
+                // is already gone.
+                $this->tokens->revoke($user, $token->id, $reason);
+            });
 
         $this->cycleRememberToken($user);
     }

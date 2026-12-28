@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Igne\Auth\IdentityConfirmation\IdentityConfirmation;
 use Igne\Auth\Sessions\Events\SessionRevoked;
 use Igne\Auth\Tests\Fixtures\User;
+use Igne\Auth\Tokens\Events\AccessTokenRevoked;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -188,6 +189,21 @@ describe('revoking from a token client', function (): void {
         $this->assertModelMissing($otherToken->accessToken);
         $this->assertModelExists($this->currentToken->accessToken);
         $this->assertModelExists($otherUsersToken->accessToken);
+    });
+
+    it('goes on with the other access tokens when one was revoked in the meantime', function (): void {
+        $tokens = collect(['Phone', 'Tablet', 'Laptop'])->map(fn (string $name) => $this->user->createToken($name)->accessToken);
+        // The first revocation also deletes another token, as a second request
+        // at the same moment would.
+        Event::listen(AccessTokenRevoked::class, function () use ($tokens): void {
+            $tokens->get(1)->newQuery()->whereKey($tokens->get(1)->getKey())->delete();
+        });
+        $this->postJson('/api/user/confirm-password', ['password' => 'password'])->assertCreated()->assertMatchesOpenApi('authentication.password.confirm.store');
+
+        $response = $this->deleteJson('/api/user/sessions');
+
+        $response->assertNoContent()->assertMatchesOpenApi('authentication.sessions.destroy-others');
+        expect($this->user->tokens()->pluck('id')->all())->toBe([$this->currentToken->accessToken->getKey()]);
     });
 });
 
