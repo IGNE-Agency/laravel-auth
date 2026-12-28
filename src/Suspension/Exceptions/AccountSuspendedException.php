@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Igne\Auth\Suspension\Exceptions;
 
 use Carbon\CarbonInterface;
+use Igne\Auth\Authentication\LocalizedDate;
 use Igne\Auth\Http\ErrorCode;
 use Igne\Auth\Http\Exceptions\AuthenticationException;
 use Illuminate\Http\JsonResponse;
@@ -22,7 +23,7 @@ final class AccountSuspendedException extends AuthenticationException
     {
         parent::__construct($endsAt === null
             ? __('authentication::errors.account_suspended')
-            : __('authentication::errors.account_suspended_until', ['date' => $endsAt->toDayDateTimeString()]));
+            : __('authentication::errors.account_suspended_until', ['date' => LocalizedDate::format($endsAt)]));
     }
 
     public function errorCode(): ErrorCode

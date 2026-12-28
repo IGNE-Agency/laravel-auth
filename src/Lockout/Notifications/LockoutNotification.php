@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Igne\Auth\Lockout\Notifications;
 
 use Carbon\CarbonInterface;
+use Igne\Auth\Authentication\LocalizedDate;
 use Igne\Auth\Lockout\LockoutMethod;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -37,7 +38,7 @@ class LockoutNotification extends Notification implements ShouldQueue
         return (new MailMessage)
             ->subject(__('authentication::mails.lockout.subject'))
             ->line(__("authentication::mails.lockout.locked.{$this->method->value}", [
-                'date' => $this->lockedUntil->toDayDateTimeString(),
+                'date' => LocalizedDate::format($this->lockedUntil),
             ]))
             ->line(__('authentication::mails.lockout.unexpected'));
     }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Igne\Auth\NewDeviceNotification\Notifications;
 
 use Carbon\CarbonInterface;
+use Igne\Auth\Authentication\LocalizedDate;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -38,7 +39,7 @@ class NewDeviceNotification extends Notification implements ShouldQueue
             ->subject(__('authentication::mails.new_device.subject'))
             ->line(__('authentication::mails.new_device.logged_in', [
                 'device' => $this->plainDeviceName(),
-                'date' => $this->loggedInAt->toDayDateTimeString(),
+                'date' => LocalizedDate::format($this->loggedInAt),
             ]))
             ->line(__('authentication::mails.new_device.unexpected'));
     }
