@@ -7,7 +7,6 @@ namespace Igne\Auth\TwoFactor;
 use Igne\Auth\Contexts\Contexts;
 use Igne\Auth\Feature;
 use Igne\Auth\TwoFactor\Models\TrustedDevice;
-use Illuminate\Container\Container;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use LogicException;
@@ -24,7 +23,7 @@ trait InteractsWithTwoFactorAuthentication
      */
     public function requiresTwoFactorAuthentication(): bool
     {
-        $context = Container::getInstance()->make(Contexts::class)->current();
+        $context = app(Contexts::class)->current();
 
         return $context->hasFeature(Feature::TwoFactor) && $context->booleanOption(Feature::TwoFactor, 'required', true);
     }
@@ -40,7 +39,7 @@ trait InteractsWithTwoFactorAuthentication
      */
     public function trustedDevices(): MorphMany
     {
-        $model = Container::getInstance()->make(Contexts::class)->current()->stringOption(Feature::TwoFactor, 'model', TrustedDevice::class);
+        $model = app(Contexts::class)->current()->stringOption(Feature::TwoFactor, 'model', TrustedDevice::class);
 
         if (! is_a($model, TrustedDevice::class, true)) {
             throw new LogicException("The trusted device model [{$model}] must extend [".TrustedDevice::class.'].');

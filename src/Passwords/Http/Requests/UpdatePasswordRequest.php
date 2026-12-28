@@ -29,7 +29,7 @@ final class UpdatePasswordRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'current_password' => ['required', 'string', 'current_password:'.$this->container->make(Contexts::class)->current()->apiGuard],
+            'current_password' => ['required', 'string', 'current_password:'.app(Contexts::class)->current()->apiGuard],
             'password' => ['required', 'string', Password::default(), 'confirmed'],
         ];
     }

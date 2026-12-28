@@ -17,7 +17,6 @@ use Igne\Auth\Contexts\Contexts;
 use Igne\Auth\Feature;
 use Igne\Auth\Http\Channel;
 use Igne\Auth\Http\ErrorCode;
-use Illuminate\Container\Container;
 use Laravel\Fortify\Fortify;
 
 /**
@@ -27,7 +26,10 @@ use Laravel\Fortify\Fortify;
  */
 final class AuthenticationOperations
 {
-    public function __construct(private readonly SharedSchemas $schemas) {}
+    public function __construct(
+        private readonly SharedSchemas $schemas,
+        private readonly Contexts $contexts,
+    ) {}
 
     public function for(string $routeName): ?OperationSchema
     {
@@ -344,17 +346,17 @@ final class AuthenticationOperations
 
     private function deviceCookie(): string
     {
-        return Container::getInstance()->make(Contexts::class)->default()->stringOption(Feature::TwoFactor, 'device_trust.cookie', 'two_factor_device');
+        return $this->contexts->default()->stringOption(Feature::TwoFactor, 'device_trust.cookie', 'two_factor_device');
     }
 
     private function magicLinkDeviceCookie(): string
     {
-        return Container::getInstance()->make(Contexts::class)->default()->stringOption(Feature::MagicLink, 'device_binding.cookie', 'magic_link_device');
+        return $this->contexts->default()->stringOption(Feature::MagicLink, 'device_binding.cookie', 'magic_link_device');
     }
 
     private function magicLinkDeviceHeader(): string
     {
-        return Container::getInstance()->make(Contexts::class)->default()->stringOption(Feature::MagicLink, 'device_binding.header', 'X-Magic-Link-Device');
+        return $this->contexts->default()->stringOption(Feature::MagicLink, 'device_binding.header', 'X-Magic-Link-Device');
     }
 
     private function knownDeviceCookie(): string
@@ -369,7 +371,7 @@ final class AuthenticationOperations
 
     private function deviceHeader(): string
     {
-        return Container::getInstance()->make(Contexts::class)->default()->stringOption(Feature::TwoFactor, 'device_trust.header', 'X-Two-Factor-Device');
+        return $this->contexts->default()->stringOption(Feature::TwoFactor, 'device_trust.header', 'X-Two-Factor-Device');
     }
 
     private function knownDeviceDescription(): string

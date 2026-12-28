@@ -8,7 +8,6 @@ use Igne\Auth\EmailTokens\InteractsWithEmailTokens;
 use Igne\Auth\EmailVerification\Actions\SendEmailVerification;
 use Igne\Auth\EmailVerification\Contracts\VerifiesEmail;
 use Illuminate\Auth\MustVerifyEmail;
-use Illuminate\Container\Container;
 use LogicException;
 
 /**
@@ -30,6 +29,6 @@ trait InteractsWithEmailVerification
             throw new LogicException(\sprintf('The model [%s] must implement [%s].', static::class, VerifiesEmail::class));
         }
 
-        Container::getInstance()->make(SendEmailVerification::class)->execute($this);
+        app(SendEmailVerification::class)->execute($this);
     }
 }

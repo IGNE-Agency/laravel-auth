@@ -11,7 +11,6 @@ use Igne\Auth\EmailTokens\Models\EmailToken;
 use Igne\Auth\Suspension\Models\AccountSuspension;
 use Igne\Auth\TwoFactor\Models\TrustedDevice;
 use Illuminate\Console\Scheduling\Schedule;
-use Illuminate\Container\Container;
 use Illuminate\Support\Arr;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Translation\Translator;
@@ -93,7 +92,7 @@ final class PackageServiceProvider extends ServiceProvider
             }
 
             $schedule->command('sanctum:prune-expired', ['--hours' => config()->integer('authentication.expiration.access_token.prune_after_hours', 24)])->daily();
-            $contexts = Container::getInstance()->make(Contexts::class)->all();
+            $contexts = app(Contexts::class)->all();
 
             $schedule->command('model:prune', ['--model' => array_values(array_unique([
                 config()->string('authentication.email_tokens.model', EmailToken::class),

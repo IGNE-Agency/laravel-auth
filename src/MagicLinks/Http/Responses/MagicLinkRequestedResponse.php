@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Igne\Auth\MagicLinks\Http\Responses;
 
 use Igne\Auth\MagicLinks\MagicLinkDevice;
-use Illuminate\Container\Container;
 use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -28,7 +27,7 @@ final class MagicLinkRequestedResponse implements Responsable
             Response::HTTP_ACCEPTED,
         );
 
-        Container::getInstance()->make(MagicLinkDevice::class)->attachTo($request, $response);
+        app(MagicLinkDevice::class)->attachTo($request, $response);
 
         return $response;
     }

@@ -12,7 +12,6 @@ use Igne\Auth\MagicLinks\Http\Responses\MagicLinkRequestedResponse;
 use Igne\Auth\Registration\Http\Responses\RegistrationRequestedResponse;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Cache\RateLimiting\Limit;
-use Illuminate\Container\Container;
 use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
@@ -151,14 +150,13 @@ final class RateLimiters
      */
     private static function comesFromKnownDevice(Request $request, string $username): bool
     {
-        $container = Container::getInstance();
-        $knownDevices = $container->make(KnownDevices::class);
+        $knownDevices = app(KnownDevices::class);
 
         if (! $knownDevices->hasDeviceToken($request)) {
             return false;
         }
 
-        $user = $container->make(UserProviderResolver::class)->findByUsername($username);
+        $user = app(UserProviderResolver::class)->findByUsername($username);
 
         return $user !== null && $knownDevices->isKnown($request, $user);
     }
@@ -170,7 +168,7 @@ final class RateLimiters
 
     private static function contextKey(): string
     {
-        return Container::getInstance()->make(Contexts::class)->current()->name.'|';
+        return app(Contexts::class)->current()->name.'|';
     }
 
     private static function limit(string $key): Limit

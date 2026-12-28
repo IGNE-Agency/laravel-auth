@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Igne\Auth\IdentityConfirmation\Http\Responses;
 
 use Igne\Auth\IdentityConfirmation\IdentityConfirmation;
-use Illuminate\Container\Container;
 use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Http\Request;
 use Laravel\Fortify\Contracts\PasswordConfirmedResponse;
@@ -26,7 +25,7 @@ final readonly class RecordIdentityConfirmation implements PasswordConfirmedResp
     public function toResponse($request): Response
     {
         if ($request->hasSession()) {
-            Container::getInstance()->make(IdentityConfirmation::class)->record($request->session());
+            app(IdentityConfirmation::class)->record($request->session());
         }
 
         return $this->response->toResponse($request);

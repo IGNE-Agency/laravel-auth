@@ -60,7 +60,7 @@ final class AuthenticationOperationTransformer implements OperationTransformer
 
         $routeName = $this->operationName($routeInfo->route);
         $schemas = new SharedSchemas($this->openApi->components);
-        $definition = $routeName !== null ? (new AuthenticationOperations($schemas))->for($routeName) : null;
+        $definition = $routeName !== null ? (new AuthenticationOperations($schemas, $this->contexts))->for($routeName) : null;
 
         if ($definition === null) {
             return;

@@ -7,7 +7,6 @@ namespace Igne\Auth\Passwords;
 use Igne\Auth\Contexts\Contexts;
 use Igne\Auth\Feature;
 use Igne\Auth\Passwords\Notifications\ResetPasswordNotification;
-use Illuminate\Container\Container;
 use Illuminate\Notifications\Notification;
 use LogicException;
 use SensitiveParameter;
@@ -28,7 +27,7 @@ trait AuthenticatesWithPassword
      */
     public function sendPasswordResetNotification(#[SensitiveParameter] $token): void
     {
-        $notificationClass = Container::getInstance()->make(Contexts::class)->current()->stringOption(Feature::PasswordReset, 'notification', ResetPasswordNotification::class);
+        $notificationClass = app(Contexts::class)->current()->stringOption(Feature::PasswordReset, 'notification', ResetPasswordNotification::class);
         $notification = class_exists($notificationClass) ? new $notificationClass($token) : null;
 
         if (! $notification instanceof Notification) {

@@ -16,7 +16,6 @@ use Igne\Auth\TwoFactor\Listeners\IssueDeviceTrust;
 use Igne\Auth\TwoFactor\Listeners\RememberRecoveryCodeUse;
 use Igne\Auth\TwoFactor\Listeners\RevokeDeviceTrust;
 use Igne\Auth\TwoFactor\Listeners\SendTwoFactorAuthenticationResetNotification;
-use Illuminate\Container\Container;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
@@ -69,7 +68,7 @@ final class TwoFactorServiceProvider extends ServiceProvider
 
     private function configureFortify(): void
     {
-        Fortify::generateRecoveryCodesUsing(static fn (): string => Container::getInstance()->make(GenerateRecoveryCode::class)());
+        Fortify::generateRecoveryCodesUsing(static fn (): string => app(GenerateRecoveryCode::class)());
 
         // Nova rebinds only Fortify's concrete class, so this contract binding
         // also runs for Nova's login.
@@ -95,7 +94,7 @@ final class TwoFactorServiceProvider extends ServiceProvider
                     throw new LogicException(\sprintf('The access token model [%s] needs an integer or string key.', $token::class));
                 }
 
-                Container::getInstance()->make(DeviceTrust::class)->forgetAccessToken((string) $tokenId);
+                app(DeviceTrust::class)->forgetAccessToken((string) $tokenId);
             });
         });
     }
