@@ -72,9 +72,11 @@ describe('a user who must set up two-factor authentication', function (): void {
         $logout->assertNoContent()->assertMatchesOpenApi('authentication.logout');
     });
 
-    it('is trusted on the access token it confirms the setup with', function (): void {
+    it('is trusted on the access token it confirms the setup with, until the token expires', function (): void {
+        $this->freezeSecond();
         $user = User::factory()->create();
-        $this->withToken($user->createToken('test')->plainTextToken);
+        $expiresAt = now()->addDays(7);
+        $this->withToken($user->createToken('test', ['*'], $expiresAt)->plainTextToken);
         $this->postJson('/api/user/confirm-password', ['password' => 'password'])->assertCreated()->assertMatchesOpenApi('authentication.password.confirm.store');
         $this->postJson('/api/user/two-factor-authentication')->assertOk()->assertMatchesOpenApi('authentication.two-factor.enable');
 
@@ -84,6 +86,7 @@ describe('a user who must set up two-factor authentication', function (): void {
 
         $confirmation->assertOk()->assertMatchesOpenApi('authentication.two-factor.confirm');
         $response->assertOk();
+        expect($user->trustedDevices()->sole()->expires_at?->equalTo($expiresAt))->toBeTrue();
     });
 });
 
@@ -154,6 +157,32 @@ describe('step-up', function (): void {
 
         $stepUp->assertUnprocessable()->assertJsonValidationErrorFor('code')->assertMatchesOpenApi('authentication.two-factor.challenge');
         $after->assertForbidden();
+    });
+
+    it('trusts the same access token when the right code follows a wrong one', function (): void {
+        $user = User::factory()->withTwoFactorAuthentication()->create();
+        $token = $user->createToken('test')->plainTextToken;
+        $this->withToken($token)->postJson('/api/auth/two-factor-challenge', ['code' => '000000'])->assertUnprocessable()->assertMatchesOpenApi('authentication.two-factor.challenge');
+        $this->forgetAuthenticatedUsers();
+
+        $retry = $this->withToken($token)->postJson('/api/auth/two-factor-challenge', ['code' => $this->twoFactorCode($user)]);
+        $this->forgetAuthenticatedUsers();
+        $after = $this->withToken($token)->getJson('/api-area');
+
+        $retry->assertOk()->assertExactJson(['device_token' => null])->assertMatchesOpenApi('authentication.two-factor.challenge');
+        $after->assertOk();
+        expect($user->tokens()->count())->toBe(1);
+    });
+
+    it('ends the trust of an access token when the token expires', function (): void {
+        $this->freezeSecond();
+        $user = User::factory()->withTwoFactorAuthentication()->create();
+        $expiresAt = now()->addDays(7);
+        $token = $user->createToken('test', ['*'], $expiresAt)->plainTextToken;
+
+        $this->withToken($token)->postJson('/api/auth/two-factor-challenge', ['code' => $this->twoFactorCode($user)])->assertOk()->assertMatchesOpenApi('authentication.two-factor.challenge');
+
+        expect($user->trustedDevices()->sole()->expires_at?->equalTo($expiresAt))->toBeTrue();
     });
 });
 

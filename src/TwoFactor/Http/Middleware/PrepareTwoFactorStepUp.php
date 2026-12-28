@@ -15,7 +15,9 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Lets a logged-in user whose trust lapsed pass the two-factor challenge
  * again without logging in again. A pending login challenge of the same
- * context goes first; one that started in another context is dropped.
+ * context goes first; one that started in another context is dropped. A
+ * step-up starts over on every request, so a wrong code doesn't turn the next
+ * one into a login.
  */
 final class PrepareTwoFactorStepUp
 {
@@ -38,14 +40,14 @@ final class PrepareTwoFactorStepUp
         $context = $this->contexts->current();
         PendingTwoFactorChallenge::forgetIfForeign($request->session(), $context);
 
-        if (PendingTwoFactorChallenge::exists($request->session())) {
+        if (PendingTwoFactorChallenge::isLogin($request->session())) {
             return $next($request);
         }
 
         $user = $this->auth->guard($context->apiGuard)->user();
 
         if ($user instanceof TwoFactorAuthenticatable && $user->hasEnabledTwoFactorAuthentication()) {
-            PendingTwoFactorChallenge::start($request->session(), $user, $context, false);
+            PendingTwoFactorChallenge::startStepUp($request->session(), $user, $context);
 
             $request->attributes->set(self::USER_ATTRIBUTE, $user);
         }
