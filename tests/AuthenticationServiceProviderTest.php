@@ -5,12 +5,15 @@ declare(strict_types=1);
 use Igne\Auth\Audit\Models\AuditLog;
 use Igne\Auth\AuthenticationServiceProvider;
 use Igne\Auth\EmailTokens\Models\EmailToken;
+use Igne\Auth\Http\RoutesServiceProvider;
 use Igne\Auth\Login\Http\Responses\LoginResponse;
 use Igne\Auth\Login\Http\Responses\LogoutResponse;
+use Igne\Auth\PackageServiceProvider;
 use Igne\Auth\Suspension\Models\AccountSuspension;
 use Igne\Auth\TwoFactor\Http\Responses\TwoFactorLoginResponse;
 use Igne\Auth\TwoFactor\Models\TrustedDevice;
 use Igne\Auth\TwoFactor\RedirectIfTwoFactorAuthenticatable;
+use Igne\Auth\TwoFactor\TwoFactorServiceProvider;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
@@ -19,8 +22,11 @@ use Laravel\Fortify\Contracts\LogoutResponse as LogoutResponseContract;
 use Laravel\Fortify\Contracts\RedirectsIfTwoFactorAuthenticatable;
 use Laravel\Fortify\Contracts\TwoFactorLoginResponse as TwoFactorLoginResponseContract;
 
-it('is registered with the app', function (): void {
-    expect(app()->providerIsLoaded(AuthenticationServiceProvider::class))->toBeTrue();
+it('is registered with the app, with the provider of the package and of every feature', function (): void {
+    expect(app()->providerIsLoaded(AuthenticationServiceProvider::class))->toBeTrue()
+        ->and(app()->providerIsLoaded(PackageServiceProvider::class))->toBeTrue()
+        ->and(app()->providerIsLoaded(TwoFactorServiceProvider::class))->toBeTrue()
+        ->and(app()->providerIsLoaded(RoutesServiceProvider::class))->toBeTrue();
 });
 
 it('merges its route defaults into the app config', function (): void {
@@ -30,7 +36,7 @@ it('merges its route defaults into the app config', function (): void {
 });
 
 it('publishes its config under the authentication-config tag', function (): void {
-    expect(ServiceProvider::pathsToPublish(AuthenticationServiceProvider::class, 'authentication-config'))->toBe([
+    expect(ServiceProvider::pathsToPublish(PackageServiceProvider::class, 'authentication-config'))->toBe([
         dirname(__DIR__).'/config/authentication.php' => config_path('authentication.php'),
     ]);
 });

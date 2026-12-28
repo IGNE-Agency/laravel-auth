@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Igne\Auth\AuthenticationServiceProvider;
 use Igne\Auth\Exceptions\InvalidConfigurationException;
 use Igne\Auth\TwoFactor\DeviceTrustLifetime;
+use Igne\Auth\TwoFactor\TwoFactorServiceProvider;
 
 it('reads the lifetime of device trust from the config', function (): void {
     config([
@@ -42,7 +42,7 @@ it('validates the lifetime when the app boots', function (): void {
     config(['authentication.expiration.trusted_device.days' => 'forever']);
 
     expect(function (): void {
-        (new AuthenticationServiceProvider(app()))->boot();
+        app()->call([new TwoFactorServiceProvider(app()), 'boot']);
     })
         ->toThrow(InvalidConfigurationException::class, 'The [authentication.expiration.trusted_device.days] setting must be "session" or a number of days from 1 to 365, "forever" given.');
 });
