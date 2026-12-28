@@ -41,6 +41,6 @@ final class AuthenticationMode
     {
         $mode = $part->getExtensionProperty(self::EXTENSION);
 
-        return is_string($mode) ? Channel::tryFrom($mode) : null;
+        return \is_string($mode) ? Channel::tryFrom($mode) : null;
     }
 }

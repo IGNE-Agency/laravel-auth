@@ -91,7 +91,7 @@ final class NovaAuthenticationServiceProvider extends ServiceProvider
         $config = $this->app->make(Repository::class);
         $fortify = Nova::fortify();
         $options = $config->get('authentication-nova.features', []);
-        $options = is_array($options) ? $options : [];
+        $options = \is_array($options) ? $options : [];
         $features = [];
 
         foreach ([
@@ -112,7 +112,7 @@ final class NovaAuthenticationServiceProvider extends ServiceProvider
             'prefix' => Nova::path(),
             'session_guard' => Util::userGuard(),
             'api_guard' => Util::userGuard(),
-            'password_broker' => is_string($passwordBroker) ? $passwordBroker : null,
+            'password_broker' => \is_string($passwordBroker) ? $passwordBroker : null,
             'features' => $features,
             'mail_links' => $config->get('authentication-nova.mail_links', []),
         ], $this->app->make(Contexts::class)->default()->featureOptions, false);
@@ -233,6 +233,6 @@ final class NovaAuthenticationServiceProvider extends ServiceProvider
 
     private static function path(string $path): string
     {
-        return dirname(__DIR__).'/'.$path;
+        return \dirname(__DIR__).'/'.$path;
     }
 }

@@ -98,7 +98,7 @@ final class ConsumeEmailToken
         string $authenticatableType,
         #[SensitiveParameter] ?string $deviceSecret = null,
     ): ?EmailToken {
-        if (strlen($token) !== IssueEmailToken::TOKEN_LENGTH) {
+        if (\strlen($token) !== IssueEmailToken::TOKEN_LENGTH) {
             return null;
         }
 

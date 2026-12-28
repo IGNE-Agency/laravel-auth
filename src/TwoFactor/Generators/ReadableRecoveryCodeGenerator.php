@@ -29,7 +29,7 @@ final class ReadableRecoveryCodeGenerator implements RecoveryCodeGenerator
         $code = '';
 
         for ($position = 0; $position < $length; $position++) {
-            $code .= self::ALPHABET[random_int(0, strlen(self::ALPHABET) - 1)];
+            $code .= self::ALPHABET[random_int(0, \strlen(self::ALPHABET) - 1)];
         }
 
         $firstHalf = (int) ceil($length / 2);

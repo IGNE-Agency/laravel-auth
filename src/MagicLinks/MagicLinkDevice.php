@@ -46,7 +46,7 @@ final class MagicLinkDevice
     {
         $secret = $request->attributes->get(self::SECRET_ATTRIBUTE);
 
-        if (! is_string($secret)) {
+        if (! \is_string($secret)) {
             $secret = Str::random(self::SECRET_LENGTH);
             $request->attributes->set(self::SECRET_ATTRIBUTE, $secret);
         }
@@ -58,7 +58,7 @@ final class MagicLinkDevice
     {
         $secret = $request->cookie($this->cookieName()) ?? $request->header($this->headerName());
 
-        return is_string($secret) && $secret !== '' ? $secret : null;
+        return \is_string($secret) && $secret !== '' ? $secret : null;
     }
 
     public function attachTo(Request $request, JsonResponse $response): void
@@ -76,7 +76,7 @@ final class MagicLinkDevice
         }
 
         $body = $response->getData(true);
-        $response->setData([...(is_array($body) ? $body : []), 'device' => $secret]);
+        $response->setData([...(\is_array($body) ? $body : []), 'device' => $secret]);
     }
 
     public function cookieName(): string

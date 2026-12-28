@@ -35,14 +35,14 @@ final class HeaderSessionFactory
     {
         $bearerToken = $request->bearerToken();
 
-        if (is_string($bearerToken) && $bearerToken !== '') {
+        if (\is_string($bearerToken) && $bearerToken !== '') {
             return $this->forToken($bearerToken);
         }
 
         $challengeId = $request->header($this->challengeHeader());
 
         return $this->make(
-            is_string($challengeId) ? $challengeId : null,
+            \is_string($challengeId) ? $challengeId : null,
             $this->minutes('challenge_minutes'),
         );
     }
@@ -97,7 +97,7 @@ final class HeaderSessionFactory
 
         return new Store(
             self::SESSION_NAME,
-            new HeaderSessionHandler($this->cache->store(is_string($store) ? $store : null), $minutes),
+            new HeaderSessionHandler($this->cache->store(\is_string($store) ? $store : null), $minutes),
             $id,
         );
     }

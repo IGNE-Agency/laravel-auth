@@ -25,7 +25,7 @@ final class SendTwoFactorAuthenticationResetNotification
             return;
         }
 
-        if (! is_string($class)) {
+        if (! \is_string($class)) {
             throw new LogicException('The two-factor reset notification must be a class name.');
         }
 

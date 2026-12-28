@@ -158,8 +158,8 @@ class SanctumAccessTokenIssuer implements IssuesAccessTokens
     {
         $id = $token->getKey();
 
-        if (! is_int($id) && ! is_string($id)) {
-            throw new LogicException(sprintf('The access token model [%s] needs an integer or string key.', $token::class));
+        if (! \is_int($id) && ! \is_string($id)) {
+            throw new LogicException(\sprintf('The access token model [%s] needs an integer or string key.', $token::class));
         }
 
         return (string) $id;
@@ -167,8 +167,8 @@ class SanctumAccessTokenIssuer implements IssuesAccessTokens
 
     private function tokenable(Authenticatable $user): Model
     {
-        if (! $user instanceof Model || ! in_array(HasApiTokens::class, class_uses_recursive($user), true)) {
-            throw new LogicException(sprintf('[%s] must be a model that uses [%s] to receive access tokens.', $user::class, HasApiTokens::class));
+        if (! $user instanceof Model || ! \in_array(HasApiTokens::class, class_uses_recursive($user), true)) {
+            throw new LogicException(\sprintf('[%s] must be a model that uses [%s] to receive access tokens.', $user::class, HasApiTokens::class));
         }
 
         return $user;

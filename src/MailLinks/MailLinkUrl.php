@@ -29,20 +29,20 @@ final class MailLinkUrl
         $context = $this->contexts->current();
         $url = $context->mailLink($feature, $urlKey);
 
-        if (! is_string($url) || $url === '') {
+        if (! \is_string($url) || $url === '') {
             return null;
         }
 
         $placeholders = $context->mailLink($feature, 'placeholders', array_keys($values));
         $replacements = [];
 
-        foreach (is_array($placeholders) ? $placeholders : [] as $placeholder) {
-            if (! is_string($placeholder) || ! array_key_exists($placeholder, $values)) {
-                throw new LogicException(sprintf(
+        foreach (\is_array($placeholders) ? $placeholders : [] as $placeholder) {
+            if (! \is_string($placeholder) || ! \array_key_exists($placeholder, $values)) {
+                throw new LogicException(\sprintf(
                     'The [mail_links.%s.placeholders] setting of the [%s] context lists [%s], but the feature only offers [%s].',
                     $feature->value,
                     $context->name,
-                    is_scalar($placeholder) ? (string) $placeholder : get_debug_type($placeholder),
+                    \is_scalar($placeholder) ? (string) $placeholder : get_debug_type($placeholder),
                     implode(', ', array_keys($values)),
                 ));
             }

@@ -17,7 +17,7 @@ final class DeviceName
     {
         $deviceName = $request->input('device_name');
 
-        return is_string($deviceName) && trim($deviceName) !== ''
+        return \is_string($deviceName) && trim($deviceName) !== ''
             ? Str::limit(trim($deviceName), 255, '')
             : self::fromUserAgent($request->userAgent());
     }

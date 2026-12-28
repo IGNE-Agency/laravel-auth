@@ -100,7 +100,7 @@ final class TwoFactorEnforcement
 
         return [
             ...($list === 'except' ? $this->except : $this->exceptSetup),
-            ...array_values(array_filter(is_array($configured) ? $configured : [], is_string(...))),
+            ...array_values(array_filter(\is_array($configured) ? $configured : [], is_string(...))),
         ];
     }
 

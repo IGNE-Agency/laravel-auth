@@ -148,7 +148,7 @@ class EmailToken extends Model
     {
         $key = config('app.key');
 
-        if (! is_string($key) || $key === '') {
+        if (! \is_string($key) || $key === '') {
             throw new MissingAppKeyException;
         }
 
@@ -162,6 +162,6 @@ class EmailToken extends Model
     {
         $keys = config('app.previous_keys', []);
 
-        return array_values(array_filter(is_array($keys) ? $keys : [], static fn (mixed $key): bool => is_string($key) && $key !== ''));
+        return array_values(array_filter(\is_array($keys) ? $keys : [], static fn (mixed $key): bool => \is_string($key) && $key !== ''));
     }
 }

@@ -37,8 +37,8 @@ final readonly class LockoutSettings
     private static function positive(string $key, mixed $value): int
     {
         $number = match (true) {
-            is_int($value) => $value,
-            is_string($value) && ctype_digit($value) => (int) $value,
+            \is_int($value) => $value,
+            \is_string($value) && ctype_digit($value) => (int) $value,
             default => null,
         };
 

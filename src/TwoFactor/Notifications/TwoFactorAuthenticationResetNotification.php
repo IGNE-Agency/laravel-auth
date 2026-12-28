@@ -42,7 +42,7 @@ class TwoFactorAuthenticationResetNotification extends Notification implements S
 
         return (new MailMessage)
             ->subject(__('authentication::mails.two_factor_reset.subject'))
-            ->line(is_string($resetByName)
+            ->line(\is_string($resetByName)
                 ? __('authentication::mails.two_factor_reset.reset_by', ['name' => $resetByName, 'date' => $date])
                 : __('authentication::mails.two_factor_reset.reset', ['date' => $date]))
             ->line(__('authentication::mails.two_factor_reset.next'))

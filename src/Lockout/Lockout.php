@@ -35,7 +35,7 @@ final class Lockout
     {
         $until = $this->cache()->get($this->key($user, $method, 'until'));
 
-        if (! is_int($until) || $until <= Date::now()->getTimestamp()) {
+        if (! \is_int($until) || $until <= Date::now()->getTimestamp()) {
             return null;
         }
 
@@ -61,7 +61,7 @@ final class Lockout
 
         $locksKey = $this->key($user, $method, 'locks');
         $locks = $cache->get($locksKey);
-        $locks = (is_int($locks) ? $locks : 0) + 1;
+        $locks = (\is_int($locks) ? $locks : 0) + 1;
 
         $lockSeconds = $settings->minutes * 60 * 2 ** ($locks - 1);
         $lockedUntil = Date::now()->addSeconds($lockSeconds);
@@ -86,7 +86,7 @@ final class Lockout
     {
         $store = $this->config->get('authentication.lockout.cache_store');
 
-        return $this->caches->store(is_string($store) ? $store : null);
+        return $this->caches->store(\is_string($store) ? $store : null);
     }
 
     /**
@@ -96,12 +96,12 @@ final class Lockout
     {
         $userId = $user->getAuthIdentifier();
 
-        if (! is_int($userId) && ! is_string($userId)) {
-            throw new LogicException(sprintf('The user model [%s] needs an integer or string identifier.', $user::class));
+        if (! \is_int($userId) && ! \is_string($userId)) {
+            throw new LogicException(\sprintf('The user model [%s] needs an integer or string identifier.', $user::class));
         }
 
         $type = $user instanceof Model ? $user->getMorphClass() : $user::class;
 
-        return sprintf('authentication:lockout:%s:%s:%s:%s', $method->value, $type, $userId, $counter);
+        return \sprintf('authentication:lockout:%s:%s:%s:%s', $method->value, $type, $userId, $counter);
     }
 }

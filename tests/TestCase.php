@@ -105,8 +105,8 @@ abstract class TestCase extends Orchestra
     protected function defineDatabaseMigrations(): void
     {
         $this->loadMigrationsFrom(__DIR__.'/database/migrations');
-        $this->loadMigrationsFrom(dirname(__DIR__).'/database/migrations');
-        $this->loadMigrationsFrom(dirname((string) (new ReflectionClass(Sanctum::class))->getFileName(), 2).'/database/migrations');
+        $this->loadMigrationsFrom(\dirname(__DIR__).'/database/migrations');
+        $this->loadMigrationsFrom(\dirname((string) (new ReflectionClass(Sanctum::class))->getFileName(), 2).'/database/migrations');
     }
 
     /**

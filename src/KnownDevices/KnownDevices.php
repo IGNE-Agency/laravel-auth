@@ -89,7 +89,7 @@ final class KnownDevices
     {
         $deviceToken = $request->cookie($this->cookieName()) ?? $request->header($this->headerName());
 
-        return is_string($deviceToken) && $deviceToken !== '' ? $deviceToken : null;
+        return \is_string($deviceToken) && $deviceToken !== '' ? $deviceToken : null;
     }
 
     private function headerName(): string
@@ -109,8 +109,8 @@ final class KnownDevices
     {
         $userId = $user->getAuthIdentifier();
 
-        if (! is_int($userId) && ! is_string($userId)) {
-            throw new LogicException(sprintf('The user model [%s] needs an integer or string identifier.', $user::class));
+        if (! \is_int($userId) && ! \is_string($userId)) {
+            throw new LogicException(\sprintf('The user model [%s] needs an integer or string identifier.', $user::class));
         }
 
         $type = $user instanceof Model ? $user->getMorphClass() : $user::class;
@@ -129,7 +129,7 @@ final class KnownDevices
     {
         $currentKey = $this->config->get('app.key');
 
-        if (! is_string($currentKey) || $currentKey === '') {
+        if (! \is_string($currentKey) || $currentKey === '') {
             throw new MissingAppKeyException;
         }
 
@@ -137,7 +137,7 @@ final class KnownDevices
 
         return [
             $currentKey,
-            ...array_values(array_filter(is_array($previousKeys) ? $previousKeys : [], static fn (mixed $key): bool => is_string($key) && $key !== '')),
+            ...array_values(array_filter(\is_array($previousKeys) ? $previousKeys : [], static fn (mixed $key): bool => \is_string($key) && $key !== '')),
         ];
     }
 }

@@ -32,7 +32,7 @@ final class ResetTwoFactorAuthenticationCommand extends Command
         $identifier = $this->argument('user');
         $contextName = $this->option('context');
 
-        if (! is_string($identifier) || ! is_string($contextName)) {
+        if (! \is_string($identifier) || ! \is_string($contextName)) {
             throw new LogicException('The [user] argument and the [--context] option must be single values.');
         }
 

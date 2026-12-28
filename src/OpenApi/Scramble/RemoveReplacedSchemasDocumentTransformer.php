@@ -46,6 +46,6 @@ final class RemoveReplacedSchemasDocumentTransformer implements DocumentTransfor
     {
         $names = $operation->getAttribute(AuthenticationOperationTransformer::REPLACED_SCHEMAS_ATTRIBUTE, []);
 
-        return is_array($names) ? array_values(array_filter($names, is_string(...))) : [];
+        return \is_array($names) ? array_values(array_filter($names, is_string(...))) : [];
     }
 }

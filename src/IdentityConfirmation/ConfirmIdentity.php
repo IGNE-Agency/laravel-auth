@@ -95,9 +95,9 @@ final class ConfirmIdentity
         }
 
         $encryptedSecret = data_get($user, 'two_factor_secret');
-        $secret = is_string($encryptedSecret) && $encryptedSecret !== '' ? Fortify::currentEncrypter()->decrypt($encryptedSecret) : null;
+        $secret = \is_string($encryptedSecret) && $encryptedSecret !== '' ? Fortify::currentEncrypter()->decrypt($encryptedSecret) : null;
 
-        if (is_string($secret) && $this->twoFactor->verify($secret, $code)) {
+        if (\is_string($secret) && $this->twoFactor->verify($secret, $code)) {
             $this->lockout->reset($user, LockoutMethod::TwoFactor);
 
             return true;

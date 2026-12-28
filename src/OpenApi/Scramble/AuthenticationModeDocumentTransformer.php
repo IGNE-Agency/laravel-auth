@@ -103,7 +103,7 @@ final readonly class AuthenticationModeDocumentTransformer implements DocumentTr
     {
         $descriptions = $operation->getAttribute(AuthenticationOperationTransformer::MODE_DESCRIPTIONS_ATTRIBUTE);
 
-        if (is_array($descriptions) && is_string($descriptions[$this->mode->value] ?? null)) {
+        if (\is_array($descriptions) && \is_string($descriptions[$this->mode->value] ?? null)) {
             $operation->description($descriptions[$this->mode->value]);
         }
     }

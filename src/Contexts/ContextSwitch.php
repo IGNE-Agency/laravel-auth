@@ -113,7 +113,7 @@ final class ContextSwitch
 
         $defaultGuard = $saved['auth.defaults.guard'];
 
-        if (is_string($defaultGuard)) {
+        if (\is_string($defaultGuard)) {
             $this->auth->shouldUse($defaultGuard);
         }
     }

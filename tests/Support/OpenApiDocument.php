@@ -135,7 +135,7 @@ final class OpenApiDocument
         $schemaPointer = $responsePointer.'/'.self::pointer('content', 'application/json', 'schema');
         $result = $this->validator->validate($body, (object) ['$ref' => self::ID.$schemaPointer]);
 
-        Assert::assertTrue($result->isValid(), sprintf(
+        Assert::assertTrue($result->isValid(), \sprintf(
             "The %s response of %s does not match its schema:\n%s\n\nBody: %s",
             $status,
             $operation,
@@ -154,13 +154,13 @@ final class OpenApiDocument
     {
         $reference = $documentedResponse->{'$ref'} ?? null;
 
-        if (! is_string($reference)) {
+        if (! \is_string($reference)) {
             return [$documentedResponse, '#/'.self::pointer('paths', $path, $method, 'responses', $status)];
         }
 
         Assert::assertStringStartsWith(self::RESPONSE_REFERENCE_PREFIX, $reference);
 
-        $name = substr($reference, strlen(self::RESPONSE_REFERENCE_PREFIX));
+        $name = substr($reference, \strlen(self::RESPONSE_REFERENCE_PREFIX));
 
         return [$this->document->components->responses->{$name}, '#/'.self::pointer('components', 'responses', $name)];
     }

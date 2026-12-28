@@ -81,7 +81,7 @@ final class TwoFactorLoginResponse implements TwoFactorLoginResponseContract
         // of the access token's header session; keep it there instead.
         $bearerToken = $request->bearerToken();
 
-        if (is_string($bearerToken) && $bearerToken !== '') {
+        if (\is_string($bearerToken) && $bearerToken !== '') {
             $request->session()->setId($this->headerSessions->idForToken($bearerToken));
         }
 

@@ -54,8 +54,8 @@ final class RevertEmailChange
         $restoredEmail = $revertToken->email ?? throw new LogicException('An email change revert token must hold the old address.');
         $currentEmail = $user->getAttribute(Fortify::email());
 
-        if (! is_string($currentEmail)) {
-            throw new LogicException(sprintf('The [%s] attribute of [%s] must hold an email address.', Fortify::email(), $user::class));
+        if (! \is_string($currentEmail)) {
+            throw new LogicException(\sprintf('The [%s] attribute of [%s] must hold an email address.', Fortify::email(), $user::class));
         }
 
         $this->logOutEverywhere->execute($user, 'email_change_reverted', fn () => $this->deleteOpenLinks($user, $revertToken));
@@ -123,7 +123,7 @@ final class RevertEmailChange
 
         $broker = $this->config->get('fortify.passwords');
 
-        $this->passwordBrokers->broker(is_string($broker) ? $broker : null)->sendResetLink([Fortify::email() => $email]);
+        $this->passwordBrokers->broker(\is_string($broker) ? $broker : null)->sendResetLink([Fortify::email() => $email]);
     }
 
     private static function emailTaken(): ValidationException

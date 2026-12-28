@@ -76,7 +76,7 @@ final class ConcealPasswordResetOutcome
     {
         $email = $request->input(Fortify::email());
 
-        if (! is_string($email) || Validator::make($request->only(Fortify::email()), (new SendPasswordResetLinkRequest)->rules())->fails()) {
+        if (! \is_string($email) || Validator::make($request->only(Fortify::email()), (new SendPasswordResetLinkRequest)->rules())->fails()) {
             return null;
         }
 
@@ -86,7 +86,7 @@ final class ConcealPasswordResetOutcome
     private function canResetPassword(string $email): bool
     {
         $brokerName = $this->config->get('fortify.passwords');
-        $broker = $this->brokers->broker(is_string($brokerName) ? $brokerName : null);
+        $broker = $this->brokers->broker(\is_string($brokerName) ? $brokerName : null);
 
         if (! $broker instanceof PasswordBroker) {
             return true;

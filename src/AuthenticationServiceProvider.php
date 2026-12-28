@@ -191,7 +191,7 @@ final class AuthenticationServiceProvider extends ServiceProvider
 
         $this->callAfterResolving('translator', function (Translator $translator): void {
             foreach (glob(self::path('lang/*/auth.php')) ?: [] as $file) {
-                $locale = basename(dirname($file));
+                $locale = basename(\dirname($file));
 
                 if (file_exists($this->app->langPath("{$locale}/auth.php"))) {
                     continue;
@@ -296,8 +296,8 @@ final class AuthenticationServiceProvider extends ServiceProvider
             $events->listen('eloquent.deleted: '.Sanctum::personalAccessTokenModel(), static function (PersonalAccessToken $token): void {
                 $tokenId = $token->getKey();
 
-                if (! is_int($tokenId) && ! is_string($tokenId)) {
-                    throw new LogicException(sprintf('The access token model [%s] needs an integer or string key.', $token::class));
+                if (! \is_int($tokenId) && ! \is_string($tokenId)) {
+                    throw new LogicException(\sprintf('The access token model [%s] needs an integer or string key.', $token::class));
                 }
 
                 Container::getInstance()->make(DeviceTrust::class)->forgetAccessToken((string) $tokenId);
@@ -386,7 +386,7 @@ final class AuthenticationServiceProvider extends ServiceProvider
         $kernel->addToMiddlewarePriorityAfter(EnsureTwoFactorAuthenticated::class, EnsureIdentityConfirmed::class);
 
         foreach (['web', 'api'] as $group) {
-            if (array_key_exists($group, $kernel->getMiddlewareGroups())) {
+            if (\array_key_exists($group, $kernel->getMiddlewareGroups())) {
                 $kernel->appendMiddlewareToGroup($group, EnsureTwoFactorAuthenticated::class);
             }
         }
@@ -453,6 +453,6 @@ final class AuthenticationServiceProvider extends ServiceProvider
 
     private static function path(string $path): string
     {
-        return dirname(__DIR__).'/'.$path;
+        return \dirname(__DIR__).'/'.$path;
     }
 }

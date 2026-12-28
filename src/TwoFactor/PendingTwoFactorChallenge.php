@@ -60,7 +60,7 @@ final class PendingTwoFactorChallenge
     {
         $startFingerprint = $session->get(self::PASSWORD_KEY);
 
-        return ! is_string($startFingerprint) || ! hash_equals($startFingerprint, self::passwordFingerprint($user));
+        return ! \is_string($startFingerprint) || ! hash_equals($startFingerprint, self::passwordFingerprint($user));
     }
 
     public static function forget(Session $session): void

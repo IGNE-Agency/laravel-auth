@@ -34,7 +34,7 @@ final class TrustedDeviceController
             ->filter(static fn (TrustedDevice $device): bool => $device->isActive())
             ->map(static fn (TrustedDevice $device): TrustedDeviceResource => new TrustedDeviceResource(
                 $device,
-                in_array($device->id, $currentDeviceIds, true),
+                \in_array($device->id, $currentDeviceIds, true),
             ))
             ->values();
 

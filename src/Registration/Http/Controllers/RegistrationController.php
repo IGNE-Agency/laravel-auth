@@ -96,10 +96,10 @@ final class RegistrationController
             return;
         }
 
-        $notification = is_string($class) && class_exists($class) ? new $class : null;
+        $notification = \is_string($class) && class_exists($class) ? new $class : null;
 
         if (! $notification instanceof Notification) {
-            throw new LogicException('The account exists notification ['.(is_string($class) ? $class : get_debug_type($class)).'] must be a notification.');
+            throw new LogicException('The account exists notification ['.(\is_string($class) ? $class : get_debug_type($class)).'] must be a notification.');
         }
 
         $user->notify($notification);

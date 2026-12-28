@@ -70,6 +70,6 @@ final class IssueDeviceTrust
     {
         $methods = $request->attributes->get(AuthenticateCredentials::METHODS_ATTRIBUTE, []);
 
-        $request->attributes->set(AuthenticateCredentials::METHODS_ATTRIBUTE, [...(is_array($methods) ? $methods : []), $method]);
+        $request->attributes->set(AuthenticateCredentials::METHODS_ATTRIBUTE, [...(\is_array($methods) ? $methods : []), $method]);
     }
 }

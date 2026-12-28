@@ -85,14 +85,14 @@ final class RateLimiters
      */
     private static function hasUsername(mixed $username): bool
     {
-        return is_string($username) && trim($username) !== '';
+        return \is_string($username) && trim($username) !== '';
     }
 
     private static function twoFactorChallenge(Request $request): Limit
     {
         $challengedUserId = $request->hasSession() ? $request->session()->get('login.id') : null;
 
-        if (! is_scalar($challengedUserId)) {
+        if (! \is_scalar($challengedUserId)) {
             return self::perIp($request, 'two_factor.per_challenge');
         }
 
@@ -133,7 +133,7 @@ final class RateLimiters
         $user = $request->user();
         $userId = $user?->getAuthIdentifier();
 
-        if ($user === null || ! is_scalar($userId)) {
+        if ($user === null || ! \is_scalar($userId)) {
             return self::perIp($request, $key);
         }
 
@@ -164,7 +164,7 @@ final class RateLimiters
 
     private static function emailKey(mixed $email): string
     {
-        return hash('sha256', is_string($email) ? Str::lower(trim($email)) : '');
+        return hash('sha256', \is_string($email) ? Str::lower(trim($email)) : '');
     }
 
     private static function contextKey(): string

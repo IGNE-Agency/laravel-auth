@@ -71,7 +71,7 @@ final class Contexts
 
         $settings = $this->settings();
 
-        if (! isset($settings[$name]) || ! is_array($settings[$name])) {
+        if (! isset($settings[$name]) || ! \is_array($settings[$name])) {
             throw new InvalidArgumentException("No authentication context is named [{$name}].");
         }
 
@@ -107,7 +107,7 @@ final class Contexts
     {
         $name = $route->getAction(self::ROUTE_ACTION);
 
-        if (is_string($name)) {
+        if (\is_string($name)) {
             return $this->get($name);
         }
 
@@ -125,7 +125,7 @@ final class Contexts
      */
     public function validate(): void
     {
-        if (! array_key_exists(Context::DEFAULT, $this->settings())) {
+        if (! \array_key_exists(Context::DEFAULT, $this->settings())) {
             throw new LogicException('The [authentication.contexts] setting needs a ['.Context::DEFAULT.'] context.');
         }
 
@@ -168,12 +168,12 @@ final class Contexts
         }
 
         foreach ([$context->sessionGuard, $context->apiGuard] as $guard) {
-            if (! is_array($this->config->get("auth.guards.{$guard}"))) {
+            if (! \is_array($this->config->get("auth.guards.{$guard}"))) {
                 throw new LogicException("The [{$context->name}] authentication context uses the [{$guard}] guard, which is not defined.");
             }
         }
 
-        if ($context->passwordBroker !== null && ! is_array($this->config->get("auth.passwords.{$context->passwordBroker}"))) {
+        if ($context->passwordBroker !== null && ! \is_array($this->config->get("auth.passwords.{$context->passwordBroker}"))) {
             throw new LogicException("The [{$context->name}] authentication context uses the [{$context->passwordBroker}] password broker, which is not defined.");
         }
     }
@@ -190,7 +190,7 @@ final class Contexts
         foreach ($this->all() as $context) {
             $url = $context->mailLink(Feature::MagicLink, 'url');
 
-            if (is_string($url) && str_contains($url, '{code}')) {
+            if (\is_string($url) && str_contains($url, '{code}')) {
                 throw new LogicException("The [mail_links.magic_link.url] setting of the [{$context->name}] context holds [{code}]; link with [{token}] instead.");
             }
         }
@@ -219,7 +219,7 @@ final class Contexts
             }
         }
 
-        if (count($models) > 1) {
+        if (\count($models) > 1) {
             $this->validateMultipleModels(array_keys($models), $apiGuardsWithoutModel);
         }
     }
@@ -236,7 +236,7 @@ final class Contexts
     private function validateMultipleModels(array $models, array $apiGuardsWithoutModel): void
     {
         if ($apiGuardsWithoutModel !== []) {
-            throw new LogicException(sprintf(
+            throw new LogicException(\sprintf(
                 'The authentication contexts log in more than one model, so every API guard needs a user provider, but [%s] has none.',
                 implode(', ', array_unique($apiGuardsWithoutModel)),
             ));
@@ -244,7 +244,7 @@ final class Contexts
 
         foreach ($models as $model) {
             if ((new $model)->getKeyType() === 'int') {
-                throw new LogicException(sprintf(
+                throw new LogicException(\sprintf(
                     'The authentication contexts log in more than one model [%s], so every model needs UUID or ULID keys, but [%s] has integer keys.',
                     implode(', ', $models),
                     $model,
@@ -281,9 +281,9 @@ final class Contexts
     private function brokerTableOf(Context $context): ?string
     {
         $broker = $context->passwordBroker ?? $this->config->get('fortify.passwords') ?? $this->config->get('auth.defaults.passwords');
-        $table = is_string($broker) ? $this->config->get("auth.passwords.{$broker}.table") : null;
+        $table = \is_string($broker) ? $this->config->get("auth.passwords.{$broker}.table") : null;
 
-        return is_string($table) ? $table : null;
+        return \is_string($table) ? $table : null;
     }
 
     /**
@@ -292,9 +292,9 @@ final class Contexts
     private function modelOf(string $guard): ?string
     {
         $provider = $this->config->get("auth.guards.{$guard}.provider");
-        $model = is_string($provider) ? $this->config->get("auth.providers.{$provider}.model") : null;
+        $model = \is_string($provider) ? $this->config->get("auth.providers.{$provider}.model") : null;
 
-        return is_string($model) && is_a($model, Model::class, true) ? $model : null;
+        return \is_string($model) && is_a($model, Model::class, true) ? $model : null;
     }
 
     /**
@@ -304,6 +304,6 @@ final class Contexts
     {
         $settings = $this->config->get('authentication.contexts', []);
 
-        return is_array($settings) ? $settings : throw new LogicException('The [authentication.contexts] setting must be an array.');
+        return \is_array($settings) ? $settings : throw new LogicException('The [authentication.contexts] setting must be an array.');
     }
 }

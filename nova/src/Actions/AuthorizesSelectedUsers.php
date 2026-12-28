@@ -40,9 +40,9 @@ trait AuthorizesSelectedUsers
     private static function selectedResourceId(NovaRequest $request): int|string|null
     {
         $resources = $request->input('resources');
-        $resourceId = is_array($resources) && count($resources) === 1 ? ($resources[0] ?? null) : null;
+        $resourceId = \is_array($resources) && \count($resources) === 1 ? ($resources[0] ?? null) : null;
 
-        return is_int($resourceId) || is_string($resourceId) ? $resourceId : null;
+        return \is_int($resourceId) || \is_string($resourceId) ? $resourceId : null;
     }
 
     private static function allows(Request $request, mixed $target): bool
@@ -50,7 +50,7 @@ trait AuthorizesSelectedUsers
         $user = $request->user();
 
         return $user instanceof Authenticatable
-            && is_object($target)
+            && \is_object($target)
             && is_a($target, static::targetContract())
             && Gate::forUser($user)->allows(static::gate(), [$target]);
     }

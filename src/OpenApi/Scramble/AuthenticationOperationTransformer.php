@@ -49,7 +49,7 @@ final class AuthenticationOperationTransformer implements OperationTransformer
 
     public function handle(Operation $operation, RouteInfo $routeInfo): void
     {
-        $middleware = collect($routeInfo->route->gatherMiddleware())->filter(fn (mixed $name): bool => is_string($name));
+        $middleware = collect($routeInfo->route->gatherMiddleware())->filter(fn (mixed $name): bool => \is_string($name));
 
         if ($middleware->contains(static fn (string $name): bool => str_starts_with($name, 'auth:'))) {
             $operation->security = [
@@ -108,7 +108,7 @@ final class AuthenticationOperationTransformer implements OperationTransformer
         return [
             ...array_values(array_filter(
                 $operation->parameters,
-                fn (Parameter|Reference $parameter): bool => $parameter instanceof Parameter && $parameter->in === 'path' && ! in_array($parameter->name, $definedPathParameters, true),
+                fn (Parameter|Reference $parameter): bool => $parameter instanceof Parameter && $parameter->in === 'path' && ! \in_array($parameter->name, $definedPathParameters, true),
             )),
             ...$definition->parameters,
         ];
@@ -127,7 +127,7 @@ final class AuthenticationOperationTransformer implements OperationTransformer
             return $routeName;
         }
 
-        return 'authentication.'.substr($routeName, strlen($context->routeNamePrefix()));
+        return 'authentication.'.substr($routeName, \strlen($context->routeNamePrefix()));
     }
 
     /**
@@ -138,7 +138,7 @@ final class AuthenticationOperationTransformer implements OperationTransformer
         $paragraphs = [$description];
 
         foreach ($modeDescriptions as $label => $modeDescription) {
-            $paragraphs[] = $modeDescription === '' || is_int($label) ? $modeDescription : "**{$label}:** {$modeDescription}";
+            $paragraphs[] = $modeDescription === '' || \is_int($label) ? $modeDescription : "**{$label}:** {$modeDescription}";
         }
 
         return implode("\n\n", array_filter($paragraphs, fn (string $paragraph): bool => $paragraph !== ''));

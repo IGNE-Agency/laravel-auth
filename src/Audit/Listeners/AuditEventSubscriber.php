@@ -443,7 +443,7 @@ final class AuditEventSubscriber
     {
         $methods = $request->attributes->get(AuthenticateCredentials::METHODS_ATTRIBUTE);
 
-        if (! is_array($methods)) {
+        if (! \is_array($methods)) {
             return null;
         }
 
@@ -459,14 +459,14 @@ final class AuditEventSubscriber
     {
         $userAgent = $request->userAgent();
 
-        return is_string($userAgent) && $userAgent !== '' ? Str::limit($userAgent, 255, '') : null;
+        return \is_string($userAgent) && $userAgent !== '' ? Str::limit($userAgent, 255, '') : null;
     }
 
     private function requestIdOf(Request $request): string
     {
         $requestId = $request->attributes->get(self::REQUEST_ID_ATTRIBUTE);
 
-        if (! is_string($requestId)) {
+        if (! \is_string($requestId)) {
             $requestId = (string) Str::ulid();
             $request->attributes->set(self::REQUEST_ID_ATTRIBUTE, $requestId);
         }
@@ -479,7 +479,7 @@ final class AuditEventSubscriber
      */
     private function usernameMetadata(mixed $username): array
     {
-        return is_string($username) && trim($username) !== '' ? ['username_hash' => AuditLog::usernameHash($username)] : [];
+        return \is_string($username) && trim($username) !== '' ? ['username_hash' => AuditLog::usernameHash($username)] : [];
     }
 
     private function authenticatable(mixed $user): ?Authenticatable
@@ -489,6 +489,6 @@ final class AuditEventSubscriber
 
     private function guardName(mixed $guard): ?string
     {
-        return is_string($guard) ? $guard : null;
+        return \is_string($guard) ? $guard : null;
     }
 }

@@ -86,7 +86,7 @@ class CreateMagicLinkAction
         return match ($purpose) {
             EmailTokenPurpose::MagicLink => $this->urls->for(Feature::MagicLink, [
                 'token' => $issued->token,
-                'email' => is_scalar($email) ? (string) $email : '',
+                'email' => \is_scalar($email) ? (string) $email : '',
             ]),
             EmailTokenPurpose::Confirmation => null,
             EmailTokenPurpose::EmailVerification,

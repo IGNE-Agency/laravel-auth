@@ -129,7 +129,7 @@ final class AuthenticateCredentials
     {
         $token = $request->input('token');
 
-        if (is_string($token) && $token !== '') {
+        if (\is_string($token) && $token !== '') {
             return $this->timeboxedCheck->run(function () use ($request, $token): ?array {
                 $user = $this->authenticateWithMagicLinkToken($request, $token);
 
@@ -140,7 +140,7 @@ final class AuthenticateCredentials
         $username = $request->input(Fortify::username());
         $secret = $request->input('password');
 
-        if (! is_string($username) || ! is_string($secret) || $secret === '') {
+        if (! \is_string($username) || ! \is_string($secret) || $secret === '') {
             return null;
         }
 

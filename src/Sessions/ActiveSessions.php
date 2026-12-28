@@ -88,8 +88,8 @@ final class ActiveSessions
         return new ActiveSession(
             id: self::SESSION_PREFIX.$hash,
             type: Channel::Session,
-            name: DeviceName::fromUserAgent(is_string($userAgent) ? $userAgent : null),
-            ipAddress: is_string($ipAddress) ? $ipAddress : null,
+            name: DeviceName::fromUserAgent(\is_string($userAgent) ? $userAgent : null),
+            ipAddress: \is_string($ipAddress) ? $ipAddress : null,
             lastActiveAt: is_numeric($lastActivity) ? Date::createFromTimestamp($lastActivity) : null,
             isCurrent: $hash === $currentSessionHash,
         );
@@ -235,7 +235,7 @@ final class ActiveSessions
      */
     private function cycleRememberToken(Authenticatable $user): void
     {
-        if (in_array($user->getRememberToken(), [null, ''], true)) {
+        if (\in_array($user->getRememberToken(), [null, ''], true)) {
             return;
         }
 
@@ -246,7 +246,7 @@ final class ActiveSessions
     {
         $connection = $this->config->get('session.connection');
 
-        return $this->database->connection(is_string($connection) ? $connection : null)
+        return $this->database->connection(\is_string($connection) ? $connection : null)
             ->table($this->config->string('session.table', 'sessions'));
     }
 
@@ -254,7 +254,7 @@ final class ActiveSessions
     {
         $sessionId = data_get($row, 'id');
 
-        if (! is_string($sessionId)) {
+        if (! \is_string($sessionId)) {
             throw new LogicException('The session table must store the session ids as strings.');
         }
 

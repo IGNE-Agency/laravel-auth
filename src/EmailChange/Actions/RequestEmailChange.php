@@ -116,8 +116,8 @@ final class RequestEmailChange
     {
         $email = $user->getAttribute(Fortify::email());
 
-        if (! is_string($email)) {
-            throw new LogicException(sprintf('The [%s] attribute of [%s] must hold an email address.', Fortify::email(), $user::class));
+        if (! \is_string($email)) {
+            throw new LogicException(\sprintf('The [%s] attribute of [%s] must hold an email address.', Fortify::email(), $user::class));
         }
 
         return $email;

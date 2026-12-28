@@ -69,7 +69,7 @@ final class SuspendAccount extends DestructiveAction
 
         $models->each(static function (mixed $user) use ($suspend, $endsAt, $reason, $suspendedBy): void {
             if ($user instanceof CanBeSuspended) {
-                $suspend->execute($user, $endsAt, is_string($reason) && $reason !== '' ? $reason : null, $suspendedBy instanceof Authenticatable ? $suspendedBy : null);
+                $suspend->execute($user, $endsAt, \is_string($reason) && $reason !== '' ? $reason : null, $suspendedBy instanceof Authenticatable ? $suspendedBy : null);
             }
         });
 
@@ -90,7 +90,7 @@ final class SuspendAccount extends DestructiveAction
     {
         return match (true) {
             $value instanceof CarbonInterface => $value,
-            is_string($value) && $value !== '' => Date::parse($value),
+            \is_string($value) && $value !== '' => Date::parse($value),
             default => null,
         };
     }

@@ -60,8 +60,8 @@ final readonly class DeviceTrustLifetime
     private static function days(string $key, mixed $value, int $maxDays, bool $allowsSession): int
     {
         $days = match (true) {
-            is_int($value) => $value,
-            is_string($value) && ctype_digit($value) => (int) $value,
+            \is_int($value) => $value,
+            \is_string($value) && ctype_digit($value) => (int) $value,
             default => null,
         };
 

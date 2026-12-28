@@ -61,7 +61,7 @@ trait InteractsWithNova
         parent::defineDatabaseMigrations();
 
         if (class_exists(Nova::class)) {
-            $this->loadMigrationsFrom(dirname((string) (new ReflectionClass(Nova::class))->getFileName(), 2).'/database/migrations');
+            $this->loadMigrationsFrom(\dirname((string) (new ReflectionClass(Nova::class))->getFileName(), 2).'/database/migrations');
         }
     }
 

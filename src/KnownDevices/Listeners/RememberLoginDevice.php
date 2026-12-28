@@ -62,6 +62,6 @@ final class RememberLoginDevice
     {
         $methods = $request->attributes->get(AuthenticateCredentials::METHODS_ATTRIBUTE, []);
 
-        return is_array($methods) && in_array(AuthenticationMethod::VerificationLink, $methods, true);
+        return \is_array($methods) && \in_array(AuthenticationMethod::VerificationLink, $methods, true);
     }
 }

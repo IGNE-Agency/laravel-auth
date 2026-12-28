@@ -42,7 +42,7 @@ final class RegisterRequest extends FormRequest
     {
         $username = $this->input(Fortify::username());
 
-        if (config('fortify.lowercase_usernames') && is_string($username)) {
+        if (config('fortify.lowercase_usernames') && \is_string($username)) {
             $this->merge([Fortify::username() => Str::lower($username)]);
         }
     }

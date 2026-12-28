@@ -213,19 +213,19 @@ final class DeviceTrust
 
         $trust = $request->session()->get($this->sessionKey());
 
-        return is_array($trust)
+        return \is_array($trust)
             && ($trust['type'] ?? null) === self::userType($user)
             && ($trust['user'] ?? null) === self::userId($user)
-            && is_string($trust['enrollment'] ?? null)
+            && \is_string($trust['enrollment'] ?? null)
             && hash_equals($trust['enrollment'], $this->enrollmentOf($user))
-            && is_int($trust['verified_at'] ?? null)
+            && \is_int($trust['verified_at'] ?? null)
             && $trust['verified_at'] > Date::now()->subDays($this->lifetime()->maxDays)->getTimestamp();
     }
 
     private function rememberedDevice(Request $request, TwoFactorAuthenticatable $user): ?TrustedDevice
     {
         foreach ([$request->cookie($this->cookieName()), $request->header($this->headerName())] as $deviceToken) {
-            if (! is_string($deviceToken) || ! str_contains($deviceToken, '|')) {
+            if (! \is_string($deviceToken) || ! str_contains($deviceToken, '|')) {
                 continue;
             }
 
@@ -319,8 +319,8 @@ final class DeviceTrust
 
         $marker = match (true) {
             $confirmedAt instanceof DateTimeInterface => 'confirmed:'.$confirmedAt->format('Y-m-d H:i:s'),
-            is_string($confirmedAt) => 'confirmed:'.$confirmedAt,
-            default => 'secret:'.(is_string($secret) ? $secret : ''),
+            \is_string($confirmedAt) => 'confirmed:'.$confirmedAt,
+            default => 'secret:'.(\is_string($secret) ? $secret : ''),
         };
 
         return hash('sha256', $marker);
@@ -343,8 +343,8 @@ final class DeviceTrust
     {
         $userId = $user->getAuthIdentifier();
 
-        if (! is_int($userId) && ! is_string($userId)) {
-            throw new LogicException(sprintf('The user model [%s] needs an integer or string identifier.', $user::class));
+        if (! \is_int($userId) && ! \is_string($userId)) {
+            throw new LogicException(\sprintf('The user model [%s] needs an integer or string identifier.', $user::class));
         }
 
         return (string) $userId;

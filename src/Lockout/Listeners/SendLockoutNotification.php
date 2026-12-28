@@ -24,7 +24,7 @@ final class SendLockoutNotification
             return;
         }
 
-        if (! is_string($class)) {
+        if (! \is_string($class)) {
             throw new LogicException('The lockout notification must be a class name.');
         }
 

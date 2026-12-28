@@ -85,7 +85,7 @@ class RedirectIfTwoFactorAuthenticatable extends FortifyRedirectIfTwoFactorAuthe
      */
     private function mustBeChallenged(mixed $user): bool
     {
-        if (! is_object($user) || ! in_array(FortifyTwoFactorAuthenticatable::class, class_uses_recursive($user), true)) {
+        if (! \is_object($user) || ! \in_array(FortifyTwoFactorAuthenticatable::class, class_uses_recursive($user), true)) {
             return false;
         }
 

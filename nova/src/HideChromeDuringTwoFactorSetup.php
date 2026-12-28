@@ -66,7 +66,7 @@ final class HideChromeDuringTwoFactorSetup
         // features, which it reads as it renders, include password updates.
         $features = $this->config->get('fortify.features', []);
         $this->config->set('fortify.features', array_values(array_filter(
-            is_array($features) ? $features : [],
+            \is_array($features) ? $features : [],
             static fn (mixed $feature): bool => $feature !== Features::updatePasswords(),
         )));
     }

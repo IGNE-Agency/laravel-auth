@@ -38,8 +38,8 @@ final class ConfirmEmailChange
 
         $oldEmail = $user->getAttribute(Fortify::email());
 
-        if (! is_string($oldEmail)) {
-            throw new LogicException(sprintf('The [%s] attribute of [%s] must hold an email address.', Fortify::email(), $user::class));
+        if (! \is_string($oldEmail)) {
+            throw new LogicException(\sprintf('The [%s] attribute of [%s] must hold an email address.', Fortify::email(), $user::class));
         }
 
         try {

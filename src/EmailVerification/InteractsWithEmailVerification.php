@@ -27,7 +27,7 @@ trait InteractsWithEmailVerification
     public function sendEmailVerificationNotification(): void
     {
         if (! $this instanceof VerifiesEmail) {
-            throw new LogicException(sprintf('The model [%s] must implement [%s].', static::class, VerifiesEmail::class));
+            throw new LogicException(\sprintf('The model [%s] must implement [%s].', static::class, VerifiesEmail::class));
         }
 
         Container::getInstance()->make(SendEmailVerification::class)->execute($this);

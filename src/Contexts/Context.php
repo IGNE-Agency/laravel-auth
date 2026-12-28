@@ -63,7 +63,7 @@ final readonly class Context
 
             $features[] = $feature;
 
-            if (is_array($value)) {
+            if (\is_array($value)) {
                 $featureOptions[$feature->value] = array_replace_recursive($featureOptions[$feature->value] ?? [], $value);
             }
         }
@@ -93,7 +93,7 @@ final readonly class Context
 
     public function hasFeature(Feature $feature): bool
     {
-        return in_array($feature, $this->features, true);
+        return \in_array($feature, $this->features, true);
     }
 
     public function option(Feature $feature, string $key, mixed $default = null): mixed
@@ -108,7 +108,7 @@ final readonly class Context
     {
         $value = $this->option($feature, $key, $default);
 
-        return is_string($value) ? $value : throw $this->invalidOption($feature, $key, 'a string');
+        return \is_string($value) ? $value : throw $this->invalidOption($feature, $key, 'a string');
     }
 
     /**
@@ -118,7 +118,7 @@ final readonly class Context
     {
         $value = $this->option($feature, $key, $default);
 
-        return is_int($value) ? $value : throw $this->invalidOption($feature, $key, 'an integer');
+        return \is_int($value) ? $value : throw $this->invalidOption($feature, $key, 'an integer');
     }
 
     /**
@@ -128,7 +128,7 @@ final readonly class Context
     {
         $value = $this->option($feature, $key, $default);
 
-        return is_bool($value) ? $value : throw $this->invalidOption($feature, $key, 'a boolean');
+        return \is_bool($value) ? $value : throw $this->invalidOption($feature, $key, 'a boolean');
     }
 
     public function mailLink(Feature $feature, string $key, mixed $default = null): mixed
@@ -185,7 +185,7 @@ final readonly class Context
     {
         $value = $settings[$key] ?? [];
 
-        return is_array($value) ? $value : throw new LogicException("The [authentication.contexts.{$name}.{$key}] setting must be an array.");
+        return \is_array($value) ? $value : throw new LogicException("The [authentication.contexts.{$name}.{$key}] setting must be an array.");
     }
 
     /**
@@ -195,6 +195,6 @@ final readonly class Context
     {
         $value = $settings[$key] ?? null;
 
-        return $value === null || is_string($value) ? $value : throw new LogicException("The [authentication.contexts.{$name}.{$key}] setting must be a string.");
+        return $value === null || \is_string($value) ? $value : throw new LogicException("The [authentication.contexts.{$name}.{$key}] setting must be a string.");
     }
 }

@@ -30,7 +30,7 @@ final class UserProviderResolver
     {
         $guard = $context->sessionGuard ?? $this->config->string('fortify.guard', 'web');
         $providerName = $this->config->get("auth.guards.{$guard}.provider");
-        $provider = $this->auth->createUserProvider(is_string($providerName) ? $providerName : null);
+        $provider = $this->auth->createUserProvider(\is_string($providerName) ? $providerName : null);
 
         if ($provider === null) {
             throw new LogicException("The [{$guard}] guard has no user provider.");
