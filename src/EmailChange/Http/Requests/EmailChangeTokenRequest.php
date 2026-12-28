@@ -23,7 +23,7 @@ final class EmailChangeTokenRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'token' => ['required', 'string'],
+            'token' => ['required', 'string', 'max:255'],
         ];
     }
 

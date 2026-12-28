@@ -25,6 +25,17 @@ use Laravel\Fortify\Http\Requests\TwoFactorLoginRequest as FortifyTwoFactorLogin
 final class TwoFactorLoginRequest extends FortifyTwoFactorLoginRequest
 {
     /**
+     * @return array<string, list<string>>
+     */
+    public function rules(): array
+    {
+        return [
+            'code' => ['nullable', 'string', 'max:255'],
+            'recovery_code' => ['nullable', 'string', 'max:255'],
+        ];
+    }
+
+    /**
      * @throws HttpResponseException
      * @throws AccountSuspendedException
      * @throws ThrottleRequestsException

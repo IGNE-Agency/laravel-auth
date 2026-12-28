@@ -39,7 +39,7 @@ final class ConfirmIdentity
 
     public function __invoke(mixed $user, #[SensitiveParameter] ?string $password = null): bool
     {
-        if ($password === null || $password === '') {
+        if ($password === null || $password === '' || mb_strlen($password) > 1024) {
             return false;
         }
 
