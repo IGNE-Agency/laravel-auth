@@ -8,6 +8,7 @@ use Carbon\CarbonInterface;
 use Igne\Auth\Authentication\IdentityConfirmation;
 use Igne\Auth\Http\Channel;
 use Igne\Auth\Http\Responses\Concerns\IssuesAccessTokenAfterLogin;
+use Igne\Auth\Lockout\KnownDevices;
 use Igne\Auth\Sessions\HeaderSessionFactory;
 use Igne\Auth\Tokens\Contracts\IssuesAccessTokens;
 use Igne\Auth\TwoFactor\DeviceTrust;
@@ -26,8 +27,9 @@ use Symfony\Component\HttpFoundation\Response;
  * Session mode gets Fortify's own response; the device was trusted when the
  * code was accepted.
  *
- * Token mode gets {token, expires_at, device_token} after a login challenge,
- * and {device_token} after a step-up of an access token whose trust lapsed.
+ * Token mode gets {token, expires_at, device_token, known_device} after a
+ * login challenge, and {device_token} after a step-up of an access token
+ * whose trust lapsed.
  * The device token is null unless trust outlasts the access token.
  */
 final class TwoFactorLoginResponse implements TwoFactorLoginResponseContract
@@ -41,6 +43,7 @@ final class TwoFactorLoginResponse implements TwoFactorLoginResponseContract
         private readonly DeviceTrust $deviceTrust,
         private readonly HeaderSessionFactory $headerSessions,
         private readonly IdentityConfirmation $identityConfirmation,
+        private readonly KnownDevices $knownDevices,
     ) {}
 
     /**
@@ -72,6 +75,7 @@ final class TwoFactorLoginResponse implements TwoFactorLoginResponseContract
             'token' => $token->plainTextToken,
             'expires_at' => $token->expiresAt?->toJSON(),
             'device_token' => $this->trust($request, $user, $token->id, $token->expiresAt),
+            'known_device' => $this->knownDevices->issuedToken(),
         ]);
     }
 

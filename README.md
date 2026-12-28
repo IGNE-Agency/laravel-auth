@@ -21,6 +21,7 @@ Fortify and Sanctum give the building blocks, not a finished login API. Without 
 | Magic links: an emailed one-time code or link instead of a password | Off | `MagicLinkAuthenticatable` on the model. Override `canAuthenticateWithMagicLink()` to narrow it, e.g. to users without a password. |
 | Sign-up that never reveals whether an address has an account, and email verification by link | Off | The context's `registration` and `email_verification` features, the app's `CreatesNewUsers` action and `VerifiesEmail` on the model; see [Sign-up and email verification](docs/registration-and-email-verification.md). |
 | Account deletion behind identity confirmation, with the app's own deletion | Off | The context's `account_deletion` feature and a `DeletesAccounts` binding; see [Account deletion](docs/account-deletion.md). |
+| A mail to the user after a login on a device the account didn't log in on before | Off | The context's `new_device_notification` feature; see [New-device notification](docs/new-device-notification.md). |
 | Account suspension, with a 403 `account_suspended` login refusal and Nova actions to suspend, lift and log out everywhere | Off | `CanBeSuspended` on the model; see [Account suspension](docs/account-suspension.md). |
 | Email change with confirmation by the new address and a "this wasn't me" link to the old one | Off | The context's `email_change` feature; see [Email change](docs/email-change.md). |
 | Two-factor authentication (TOTP), asked again per device | Off | `TwoFactorAuthenticatable` on the model; the context's `two_factor` feature offers the setup routes. A user who set it up is always challenged. |
@@ -69,6 +70,7 @@ Setting up the package in an app:
 - [Session and token clients](docs/clients.md): the backend setup for an SPA on a cookie session, the token flow for every other client, and Passport.
 - [Magic links](docs/magic-links.md): logging in and confirming identity with an emailed one-time code.
 - [Password lockout](docs/password-lockout.md): the per-account lock after wrong passwords, which only stops new devices, and the per-email login limit.
+- [New-device notification](docs/new-device-notification.md): the opt-in mail after a login on a device the account didn't log in on before.
 - [Two-factor authentication](docs/two-factor-authentication.md): the per-device challenge, its enforcement on the app's routes, and resetting a user's two-factor authentication.
 - [Devices and sessions](docs/devices-and-sessions.md): the endpoints users list and revoke their devices, sessions and access tokens with.
 - [Screens](docs/screens.md): the login, two-factor, password and security screens the frontend builds, how they connect and what each must show.

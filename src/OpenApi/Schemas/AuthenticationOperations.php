@@ -304,6 +304,7 @@ final class AuthenticationOperations
             ->addProperty('token', (new StringType)->setDescription('After a login: the access token for the Authorization: Bearer header.'))
             ->addProperty('expires_at', (new StringType)->format('date-time')->nullable(true)->setDescription('After a login: when the access token expires, or null when it does not.'))
             ->addProperty('device_token', (new StringType)->nullable(true)->setDescription('The device token for the '.$this->deviceHeader().' header, which skips the challenge at the next logins; null when the trust only lasts as long as the access token.'))
+            ->addProperty('known_device', (new StringType)->setDescription('After a login: '.$this->knownDeviceDescription()))
             ->setRequired(['device_token']);
 
         return new OperationSchema(
@@ -333,7 +334,7 @@ final class AuthenticationOperations
                 ),
             ],
             validatesInput: true,
-            sessionDescription: 'After a login that answered "two_factor": true, send the session cookie. A logged-in user whose browser is not trusted (403 "two_factor_required") steps up with their session. "remember_device" trusts the browser for longer than the session, with the '.$this->deviceCookie().' cookie.',
+            sessionDescription: 'After a login that answered "two_factor": true, send the session cookie. A logged-in user whose browser is not trusted (403 "two_factor_required") steps up with their session. "remember_device" trusts the browser for longer than the session, with the '.$this->deviceCookie().' cookie. After a login it sets the '.$this->knownDeviceCookie().' cookie.',
             tokenDescription: 'After a login that answered "two_factor": true, send the "challenge" in the '.$this->challengeHeader().' header. A logged-in user whose access token is not trusted (403 "two_factor_required") steps up with that token. "remember_device" trusts the device for longer than the access token, with the "device_token" of the answer.',
         );
     }
@@ -373,6 +374,11 @@ final class AuthenticationOperations
         return Container::getInstance()->make(Contexts::class)->default()->stringOption(Feature::TwoFactor, 'device_trust.header', 'X-Two-Factor-Device');
     }
 
+    private function knownDeviceDescription(): string
+    {
+        return 'the device token for the '.$this->knownDeviceHeader().' header, which keeps the password lockout and the per-email login limit from stopping this device, and its next logins from counting as ones on a new device. Replace the stored one with it.';
+    }
+
     /**
      * The body of a login: the login route's and the verification link's.
      */
@@ -383,7 +389,7 @@ final class AuthenticationOperations
             ->addProperty('challenge', AuthenticationMode::mark((new StringType)->setDescription('With "two_factor": true: the challenge id for the '.$this->challengeHeader().' header.'), Channel::Token))
             ->addProperty('token', AuthenticationMode::mark((new StringType)->setDescription('With "two_factor": false: the access token for the Authorization: Bearer header.'), Channel::Token))
             ->addProperty('expires_at', AuthenticationMode::mark((new StringType)->format('date-time')->nullable(true)->setDescription('When the access token expires, or null when it does not.'), Channel::Token))
-            ->addProperty('known_device', AuthenticationMode::mark((new StringType)->nullable(true)->setDescription('After a login with a password: the device token for the '.$this->knownDeviceHeader().' header, which keeps the password lockout and the per-email login limit from stopping this device. Null after other logins.'), Channel::Token))
+            ->addProperty('known_device', AuthenticationMode::mark((new StringType)->setDescription('With "two_factor": false: '.$this->knownDeviceDescription()), Channel::Token))
             ->setRequired(['two_factor']);
     }
 
@@ -393,7 +399,7 @@ final class AuthenticationOperations
 
         return new OperationSchema(
             summary: 'Log in with email and password or magic link',
-            description: 'Send "email" and "password", or "token" alone. "password" is the user\'s password, or the code from a magic link mail (POST /auth/magic-link) for users that log in with magic links; "token" is the token from the link in that mail. Users with two-factor authentication get "two_factor": true and pass the challenge next, unless the device is remembered. After too many wrong passwords in a row, the password stops working for a while on devices that never logged in to the account with it, and the login fails like a wrong password; the user gets a mail.',
+            description: 'Send "email" and "password", or "token" alone. "password" is the user\'s password, or the code from a magic link mail (POST /auth/magic-link) for users that log in with magic links; "token" is the token from the link in that mail. Users with two-factor authentication get "two_factor": true and pass the challenge next, unless the device is remembered. After too many wrong passwords in a row, the password stops working for a while on devices that never logged in to the account, and the login fails like a wrong password; the user gets a mail.',
             requestBody: $this->object([
                 Fortify::username() => $this->email()->setDescription('Required without "token".'),
                 'password' => (new StringType)->setDescription('Required without "token".'),
@@ -421,7 +427,7 @@ final class AuthenticationOperations
                 ),
                 AuthenticationMode::mark(
                     Parameter::make($this->knownDeviceHeader(), 'header')
-                        ->description('The "known_device" token of an earlier password login on this device, which keeps the password lockout and the per-email login limit from stopping it.')
+                        ->description('The "known_device" token of an earlier login on this device, which keeps the password lockout and the per-email login limit from stopping it, and the login from counting as one on a new device.')
                         ->setSchema(Schema::fromType(new StringType)),
                     Channel::Token,
                 ),
@@ -429,8 +435,8 @@ final class AuthenticationOperations
             validatesInput: true,
             throttled: true,
             errorCodes: [ErrorCode::EmailUnverified, ErrorCode::AccountSuspended, ErrorCode::MagicLinkOtherDevice],
-            sessionDescription: 'For an SPA whose requests run through Sanctum\'s stateful stack: logs in to the cookie session. A remembered device comes along as the '.$this->deviceCookie().' cookie; a password login sets the '.$this->knownDeviceCookie().' cookie.',
-            tokenDescription: 'Answers with an access token. A remembered device sends its device token in the '.$this->deviceHeader().' header, and a device that logged in with a password before sends its "known_device" in the '.$this->knownDeviceHeader().' header.',
+            sessionDescription: 'For an SPA whose requests run through Sanctum\'s stateful stack: logs in to the cookie session. A remembered device comes along as the '.$this->deviceCookie().' cookie; every completed login sets the '.$this->knownDeviceCookie().' cookie.',
+            tokenDescription: 'Answers with an access token. A remembered device sends its device token in the '.$this->deviceHeader().' header, and a device that logged in before sends its "known_device" in the '.$this->knownDeviceHeader().' header.',
         );
     }
 

@@ -133,7 +133,7 @@ In session mode, the login answers `{"two_factor": false}` without a token. If y
 2. Store the `token` in secure storage (Keychain, Android Keystore). Send it on every request as `Authorization: Bearer <token>`.
 3. `expires_at` is when the token stops working (`null` means it doesn't expire). The API can also expire a token that wasn't used for a while. Either way you get 401: send the user to the login screen.
 4. Store the `device_token` from the two-factor challenge (when it isn't `null`) and send it as `X-Two-Factor-Device` with the next login, so the user skips the two-factor challenge on this device.
-5. Store the `known_device` from a password login (when it isn't `null`) and send it as `X-Known-Device` with every next login, so a password lockout someone else caused doesn't stop this device.
+5. Store the `known_device` from every login (with two-factor authentication it comes with the challenge answer) and send it as `X-Known-Device` with every next login, so a password lockout someone else caused doesn't stop this device and the login doesn't count as one on a new device. Replace the stored one with each new one.
 6. `POST /auth/logout` revokes the token. Delete it from storage afterwards (keep the device tokens).
 
 You never need CSRF tokens or cookies in token mode.
@@ -183,7 +183,7 @@ POST /auth/login
 | 403 `account_suspended` | Right password, but an admin suspended the account; `ends_at` says until when (`null`: until lifted). | Show the message. |
 | 429 | Too many attempts: five a minute per email address and IP address, or 100 an hour per email address on a device that never logged in with the password. | Wait `Retry-After` seconds. |
 
-Ten wrong passwords in a row lock the password for the account for 15 minutes, longer after each further lock, but only on devices that never logged in with it: send the `known_device` back (token mode; session mode uses a cookie) and the user's own devices keep working. See [Password lockout](password-lockout.md).
+Ten wrong passwords in a row lock the password for the account for 15 minutes, longer after each further lock, but only on devices that never logged in to the account: send the `known_device` back (token mode; session mode uses a cookie) and the user's own devices keep working. See [Password lockout](password-lockout.md).
 
 `remember` keeps a session-mode user logged in after the browser closes.
 
@@ -202,7 +202,7 @@ Send `recovery_code` instead of `code` when the user lost their authenticator. A
 | Answer | Meaning |
 |---|---|
 | 204 (session) | Logged in. A remembered device got the `two_factor_device` cookie. |
-| 200 `{"token", "expires_at", "device_token"}` (token) | Logged in. Store the token and, when it isn't `null`, the device token. |
+| 200 `{"token", "expires_at", "device_token", "known_device"}` (token) | Logged in. Store the token, the `known_device` and, when it isn't `null`, the device token. |
 | 422 `errors.code` (or `errors.recovery_code`) | Wrong code, or the challenge expired. |
 | 429 | Too many codes: five per minute, or ten wrong codes in a row, which lock the challenge for the account for 15 minutes and longer after each further lock. Wait `Retry-After` seconds. |
 
@@ -336,7 +336,7 @@ Paths are relative to the API base URL (`…/api`). "Auth" means the route needs
 | Method | Path | Auth | Body | Success |
 |---|---|---|---|---|
 | POST | `/auth/login` | no | `email` and `password`, or `token`; `remember?`, `device_name?`; headers `X-Two-Factor-Device?`, `X-Magic-Link-Device?`, `X-Known-Device?` | 200 `{two_factor, challenge?, token?, expires_at?, known_device?}` |
-| POST | `/auth/two-factor-challenge` | challenge or step-up | `code` or `recovery_code`, `remember_device?`, `device_name?`; header `X-Auth-Challenge?` | 204, or 200 `{token?, expires_at?, device_token}` |
+| POST | `/auth/two-factor-challenge` | challenge or step-up | `code` or `recovery_code`, `remember_device?`, `device_name?`; header `X-Auth-Challenge?` | 204, or 200 `{token?, expires_at?, device_token, known_device?}` |
 | POST | `/auth/magic-link` | no | `email` | 202 `{message, device?}` |
 | POST | `/auth/register` | no | `email`, the app's fields | 202 `{message}` |
 | POST | `/auth/verify-email` | no | `token`, `remember?`, `device_name?` | 200 `{two_factor, challenge?, token?, expires_at?}` |
