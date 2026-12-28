@@ -6,6 +6,7 @@ namespace Igne\Auth\EmailVerification\Notifications;
 
 use Carbon\CarbonInterface;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -15,7 +16,7 @@ use SensitiveParameter;
 /**
  * The default mail with the link that verifies an email address.
  */
-class VerifyEmailNotification extends Notification implements ShouldQueue
+class VerifyEmailNotification extends Notification implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
 

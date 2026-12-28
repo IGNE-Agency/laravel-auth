@@ -8,11 +8,16 @@ use Igne\Auth\Tests\Fixtures\User;
 use Igne\Auth\Tokens\Events\AccessTokenRevoked;
 use Igne\Auth\TwoFactor\Events\DeviceTrustRevoked;
 use Igne\Auth\TwoFactor\Models\TrustedDevice;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Support\Timebox;
 use Illuminate\Testing\TestResponse;
@@ -31,7 +36,7 @@ describe('forgot password', function (): void {
         Notification::assertNotSentTo($passwordlessUser, ResetPasswordNotification::class);
     });
 
-    it('takes the same minimum time for an unknown email and a passwordless user', function (string $state): void {
+    it('takes the same minimum time for a password user, an unknown email and a passwordless user', function (string $state): void {
         Notification::fake();
         config(['auth.timebox_duration' => 123456]);
         $timebox = new class extends Timebox
@@ -45,13 +50,65 @@ describe('forgot password', function (): void {
             }
         };
         $this->app->instance(Timebox::class, $timebox);
-        $email = $state === 'unknown' ? 'nobody@example.com' : User::factory()->withoutPassword()->create()->email;
+        $email = match ($state) {
+            'password' => User::factory()->create()->email,
+            'passwordless' => User::factory()->withoutPassword()->create()->email,
+            default => 'nobody@example.com',
+        };
+        $startedAt = hrtime(true);
 
         $this->postJson('/api/auth/forgot-password', ['email' => $email])->assertOk()->assertMatchesOpenApi('authentication.password.email');
 
+        // The broker really sleeps; the request's own timebox only records it.
+        $workedMicroseconds = (hrtime(true) - $startedAt) / 1000;
         expect($timebox->sleptMicroseconds)->toHaveCount(1)
-            ->and($timebox->sleptMicroseconds[0])->toBeGreaterThan(100000)->toBeLessThanOrEqual(123456);
-    })->with(['unknown', 'passwordless']);
+            ->and($timebox->sleptMicroseconds[0] + $workedMicroseconds)->toBeGreaterThanOrEqual(2 * 123456);
+    })->with(['password', 'unknown', 'passwordless']);
+
+    it('queues the mail with the link of the request, encrypted', function (): void {
+        config([
+            'queue.default' => 'database',
+            'queue.connections.database' => ['driver' => 'database', 'table' => 'jobs', 'queue' => 'default', 'retry_after' => 90],
+            'authentication.contexts.default.mail_links.password_reset.url' => 'https://app.example.com/reset?token={token}',
+        ]);
+        Schema::create('jobs', function (Blueprint $table): void {
+            $table->id();
+            $table->string('queue');
+            $table->longText('payload');
+            $table->unsignedSmallInteger('attempts');
+            $table->unsignedInteger('reserved_at')->nullable();
+            $table->unsignedInteger('available_at');
+            $table->unsignedInteger('created_at');
+        });
+        $user = User::factory()->create();
+
+        $this->postJson('/api/auth/forgot-password', ['email' => $user->email])->assertOk()->assertMatchesOpenApi('authentication.password.email');
+
+        $mails = fn (): Collection => app('mailer')->getSymfonyTransport()->messages();
+        expect($mails())->toHaveCount(0)
+            ->and(DB::table('jobs')->sole()->payload)->not->toContain('app.example.com');
+
+        // The worker no longer knows the context the request ran in.
+        config(['authentication.contexts.default.mail_links.password_reset.url' => 'https://other.example.com/{token}']);
+        $this->artisan('queue:work', ['--once' => true])->assertSuccessful();
+
+        expect($mails())->toHaveCount(1)
+            ->and($mails()->first()->toString())->toContain('https://app.example.com/reset?token');
+    });
+
+    it('sends the mail of a toMailUsing() callback within the request', function (): void {
+        config(['queue.default' => 'null', 'queue.connections.null' => ['driver' => 'null']]);
+        ResetPassword::toMailUsing(fn (): MailMessage => (new MailMessage)->subject('From the callback'));
+        $user = User::factory()->create();
+
+        try {
+            $this->postJson('/api/auth/forgot-password', ['email' => $user->email])->assertOk()->assertMatchesOpenApi('authentication.password.email');
+        } finally {
+            ResetPassword::$toMailCallback = null;
+        }
+
+        expect(app('mailer')->getSymfonyTransport()->messages()->sole()->getOriginalMessage()->getSubject())->toBe('From the callback');
+    });
 
     it('answers the same success when a password user asks again too soon', function (): void {
         Notification::fake();

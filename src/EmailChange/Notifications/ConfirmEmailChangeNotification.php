@@ -6,6 +6,7 @@ namespace Igne\Auth\EmailChange\Notifications;
 
 use Carbon\CarbonInterface;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -16,7 +17,7 @@ use SensitiveParameter;
  * The default mail to a new email address, with the link that confirms the
  * change.
  */
-class ConfirmEmailChangeNotification extends Notification implements ShouldQueue
+class ConfirmEmailChangeNotification extends Notification implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
 

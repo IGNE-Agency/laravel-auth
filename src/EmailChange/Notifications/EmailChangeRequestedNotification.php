@@ -7,6 +7,7 @@ namespace Igne\Auth\EmailChange\Notifications;
 use Carbon\CarbonInterface;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -15,7 +16,7 @@ use SensitiveParameter;
 /**
  * The default mail to the old email address when a change is requested.
  */
-class EmailChangeRequestedNotification extends Notification implements ShouldQueue
+class EmailChangeRequestedNotification extends Notification implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
 

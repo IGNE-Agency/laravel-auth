@@ -7,6 +7,7 @@ namespace Igne\Auth\MagicLinks\Notifications;
 use Carbon\CarbonInterface;
 use Igne\Auth\EmailTokens\EmailTokenPurpose;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -16,7 +17,7 @@ use SensitiveParameter;
 /**
  * The default mail with an emailed code.
  */
-class MagicLinkNotification extends Notification implements ShouldQueue
+class MagicLinkNotification extends Notification implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
 

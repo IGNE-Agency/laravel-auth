@@ -2,9 +2,14 @@
 
 declare(strict_types=1);
 
+use Igne\Auth\EmailChange\Notifications\ConfirmEmailChangeNotification;
+use Igne\Auth\EmailChange\Notifications\EmailChangeRequestedNotification;
 use Igne\Auth\EmailTokens\EmailTokenPurpose;
+use Igne\Auth\EmailVerification\Notifications\VerifyEmailNotification;
 use Igne\Auth\MagicLinks\Notifications\MagicLinkNotification;
+use Igne\Auth\Passwords\Notifications\ResetPasswordNotification;
 use Igne\Auth\Tests\Fixtures\User;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Notifications\Messages\MailMessage;
 
 /**
@@ -59,3 +64,13 @@ it('counts the minutes left when the mail is sent', function (): void {
 
     expect(mailLines($mail))->toContain('The code expires in 6 minutes and works once.');
 });
+
+it('encrypts every queued mail that holds a secret', function (string $notification): void {
+    expect(is_subclass_of($notification, ShouldBeEncrypted::class))->toBeTrue();
+})->with([
+    MagicLinkNotification::class,
+    ConfirmEmailChangeNotification::class,
+    EmailChangeRequestedNotification::class,
+    VerifyEmailNotification::class,
+    ResetPasswordNotification::class,
+]);
