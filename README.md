@@ -51,7 +51,8 @@ Most features are turned on per [context](docs/contexts.md). Each doc says what 
 - [Frontend guide](docs/frontend.md) and [Screens](docs/screens.md)
 - [Edge cases](docs/edge-cases.md)
 - [OpenAPI](docs/openapi.md)
-- [Concepts](docs/concepts.md): the shared words for authentication and authorization
+- [Glossary](docs/glossary.md): the shared words for authentication and authorization
+- [Concepts](docs/concepts.md): what the package builds of them, naming and authorization layers
 - [AI guidelines](docs/ai-guidelines.md)
 - [Nova](docs/nova/README.md)
 - [Development](docs/development.md)
