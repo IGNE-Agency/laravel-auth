@@ -149,6 +149,9 @@ class SanctumAccessTokenIssuer implements IssuesAccessTokens
      */
     private function tokensOf(Model $tokenable): Builder
     {
+        // Sanctum only bounds its token model by an interface, which leaves
+        // editors without the Eloquent model behind it.
+        /** @var class-string<PersonalAccessToken> $model */
         $model = Sanctum::personalAccessTokenModel();
 
         return $model::query()->whereMorphedTo('tokenable', $tokenable);
