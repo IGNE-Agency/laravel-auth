@@ -3,7 +3,7 @@
 When the app uses [Scramble](https://scramble.dedoc.co) 0.13.48 or a later 0.13 release, the package documents its routes in the app's default API, in its OpenAPI 3.1 document:
 
 - every package route has an explicit request and response schema (`Igne\Auth\OpenApi\Schemas\AuthenticationOperations`, keyed by route name), plus the error answers its middleware and body lead to (401, 403 with `code`, 422, 423, 429);
-- every route behind `auth:sanctum` is secured by `bearer`, or by the `session` cookie plus the `xsrf` header;
+- every route behind an `auth:` guard (`auth:sanctum`, or the context's `api_guard`) is secured by `bearer`, or by the `session` cookie plus the `xsrf` header;
 - what differs between session mode and token mode is marked with `x-auth-mode: session|token` (security schemes, headers, request and response fields, responses), and each operation describes the two modes in a paragraph of its own;
 - the package exceptions the app's own code throws are documented as `{message, code}`, with `code` from `Igne\Auth\Http\ErrorCode`.
 

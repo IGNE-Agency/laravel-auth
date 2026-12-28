@@ -53,7 +53,7 @@ final class AuthenticationOperationTransformer implements OperationTransformer
     {
         $middleware = collect($routeInfo->route->gatherMiddleware())->filter(fn (mixed $name): bool => is_string($name));
 
-        if ($middleware->contains('auth:sanctum')) {
+        if ($middleware->contains(static fn (string $name): bool => str_starts_with($name, 'auth:'))) {
             $operation->security = [
                 new SecurityRequirement([SecuritySchemesDocumentTransformer::BEARER => []]),
                 new SecurityRequirement([SecuritySchemesDocumentTransformer::SESSION => [], SecuritySchemesDocumentTransformer::XSRF => []]),

@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Igne\Auth\Authentication;
 
 use Igne\Auth\Contexts\Context;
+use Igne\Auth\Contexts\Contexts;
 use Illuminate\Auth\AuthManager;
+use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Config\Repository;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\UserProvider;
@@ -14,13 +16,14 @@ use LogicException;
 
 /**
  * Finds users through the user provider of the guard Fortify logs in with,
- * or of a given context's session guard.
+ * of a given context's session guard, or of a user's own model.
  */
 final class UserProviderResolver
 {
     public function __construct(
         private readonly AuthManager $auth,
         private readonly Repository $config,
+        private readonly Contexts $contexts,
     ) {}
 
     /**
@@ -38,6 +41,25 @@ final class UserProviderResolver
         }
 
         return $provider;
+    }
+
+    /**
+     * Get the user provider of the user's own model: the current context's
+     * when it holds that model, else the first context's that does. Outside
+     * HTTP, such as in a command or a queued job, that finds the right
+     * provider for any user.
+     */
+    public function forUser(Authenticatable $user): UserProvider
+    {
+        foreach ([$this->contexts->current(), ...$this->contexts->all()] as $context) {
+            $provider = $this->resolve($context);
+
+            if ($provider instanceof EloquentUserProvider && is_a($user, $provider->getModel())) {
+                return $provider;
+            }
+        }
+
+        return $this->resolve();
     }
 
     /**

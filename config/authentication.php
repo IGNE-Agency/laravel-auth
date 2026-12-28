@@ -155,6 +155,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Morph key type
+    |--------------------------------------------------------------------------
+    |
+    | The key type of the models that log in ("int", "uuid" or "ulid"), for
+    | the morph columns of the package's migrations, such as the trusted
+    | device's "authenticatable". Contexts that log in more than one model
+    | need UUID or ULID keys; the package checks that at boot. Sanctum's own
+    | "tokenable" column follows Laravel's Schema::morphUsingUuids().
+    |
+    */
+
+    'morph_key_type' => 'int',
+
+    /*
+    |--------------------------------------------------------------------------
     | Nova
     |--------------------------------------------------------------------------
     |

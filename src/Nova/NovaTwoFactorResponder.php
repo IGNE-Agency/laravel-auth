@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Igne\Auth\Nova;
 
+use Igne\Auth\Contexts\Contexts;
 use Igne\Auth\TwoFactor\Contracts\RespondsToMissingTwoFactor;
 use Igne\Auth\TwoFactor\Exceptions\MissingTwoFactorAuthenticationException;
 use Igne\Auth\TwoFactor\Exceptions\TwoFactorRequiredException;
+use Igne\Auth\TwoFactor\PendingTwoFactorChallenge;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
@@ -27,7 +29,10 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class NovaTwoFactorResponder implements RespondsToMissingTwoFactor
 {
-    public function __construct(private readonly AuthFactory $auth) {}
+    public function __construct(
+        private readonly AuthFactory $auth,
+        private readonly Contexts $contexts,
+    ) {}
 
     public function handles(Request $request): bool
     {
@@ -62,10 +67,7 @@ final class NovaTwoFactorResponder implements RespondsToMissingTwoFactor
             return;
         }
 
-        $request->session()->put([
-            'login.id' => $user->getAuthIdentifier(),
-            'login.remember' => false,
-        ]);
+        PendingTwoFactorChallenge::start($request->session(), $user, $this->contexts->current(), false);
 
         if ($request->isMethod('GET') && ! NovaRedirect::isClientCall($request)) {
             $request->session()->put('url.intended', $request->fullUrl());
