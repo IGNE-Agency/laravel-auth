@@ -14,7 +14,7 @@ use Igne\Auth\Events\AccessTokenIssued;
 use Igne\Auth\Events\AccessTokenRevoked;
 use Igne\Auth\Events\DeviceTrusted;
 use Igne\Auth\Events\DeviceTrustRevoked;
-use Igne\Auth\Events\LoginCodeRequested;
+use Igne\Auth\Events\MagicLinkRequested;
 use Igne\Auth\Events\SessionRevoked;
 use Igne\Auth\Events\TwoFactorAuthenticationReset;
 use Igne\Auth\Http\Channel;
@@ -93,7 +93,7 @@ final class AuditEventSubscriber
             TwoFactorAuthenticationDisabled::class => 'handleUserEvent',
             RecoveryCodesGenerated::class => 'handleUserEvent',
             PasswordUpdatedViaController::class => 'handleUserEvent',
-            LoginCodeRequested::class => 'handleLoginCodeRequested',
+            MagicLinkRequested::class => 'handleMagicLinkRequested',
             DeviceTrusted::class => 'handleDeviceTrusted',
             DeviceTrustRevoked::class => 'handleDeviceTrustRevoked',
             AccessTokenIssued::class => 'handleAccessTokenIssued',
@@ -204,10 +204,10 @@ final class AuditEventSubscriber
         $this->record($auditEvent, subject: $user, actor: $this->actorOr($user));
     }
 
-    public function handleLoginCodeRequested(LoginCodeRequested $event): void
+    public function handleMagicLinkRequested(MagicLinkRequested $event): void
     {
         $this->record(
-            AuditEvent::LoginCodeRequested,
+            AuditEvent::MagicLinkRequested,
             subject: $event->user,
             actor: $this->actorOr(null),
             metadata: ['purpose' => $event->purpose->value],

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 return [
     'password_unavailable' => 'Je account gebruikt geen wachtwoord.',
-    'login_code_sent' => 'Als het account met een code kan inloggen, hebben we er een gemaild.',
+    'magic_link_sent' => 'Als het account met een code kan inloggen, hebben we er een gemaild.',
     'confirmation_code_sent' => 'We hebben je een bevestigingscode gemaild.',
-    'login_code_unavailable' => 'Je account bevestigt niet met een gemailde code.',
-    'login_code_mail' => [
+    'magic_link_unavailable' => 'Je account bevestigt niet met een gemailde code.',
+    'magic_link_mail' => [
         'subject' => 'Je inlogcode',
         'introduction' => 'Gebruik deze code om in te loggen.',
     ],

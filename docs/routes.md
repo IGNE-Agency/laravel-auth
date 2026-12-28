@@ -6,7 +6,7 @@ With the default prefix `api`:
 |---|---|---|
 | POST | `auth/login` | `authentication.login` |
 | POST | `auth/logout` | `authentication.logout` |
-| POST | `auth/login-code` | `authentication.login-code` |
+| POST | `auth/magic-link` | `authentication.magic-link` |
 | POST | `auth/two-factor-challenge` | `authentication.two-factor.challenge` |
 | POST | `auth/forgot-password` | `authentication.password.email` |
 | POST | `auth/reset-password` | `authentication.password.update` |
@@ -33,8 +33,8 @@ The package throttles its own routes with its own named limiters, whatever Forti
 | `authentication.login` | `auth/login` | 5 a minute per email address (hashed) and IP address; fires Laravel's `Lockout` event when hit |
 | `authentication.password-confirmation` | `user/confirm-password` | 5 a minute per user |
 | `authentication.password-update` | `user/password` | 5 a minute per user |
-| `authentication-login-code` | `auth/login-code` | `login_codes.rate_limit_requests` per email address and per IP address |
-| `authentication-confirmation-code` | `user/confirm-password/code` | `login_codes.rate_limit_requests` per user and per IP address |
+| `authentication-magic-link` | `auth/magic-link` | `magic_link.rate_limit_requests` per email address and per IP address |
+| `authentication-confirmation-code` | `user/confirm-password/code` | `magic_link.rate_limit_requests` per user and per IP address |
 | `authentication-two-factor` | `auth/two-factor-challenge` | 5 a minute per pending challenge |
 | `authentication-password-reset` | `auth/forgot-password` | 5 a minute per IP address, 3 per email address |
 

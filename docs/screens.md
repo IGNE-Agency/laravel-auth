@@ -10,8 +10,8 @@ Only a few screens are always needed. The rest belong to a feature, and an app b
 
 | Feature | Turned on by | Default |
 |---|---|---|
-| Login codes | `LoginCodeAuthenticatable` (with the `AuthenticatesWithLoginCode` trait) on the user model. See [Login codes](login-codes.md). | Off |
-| Login code link in the mail | `login_codes.link_url` (`AUTH_LOGIN_CODE_URL`), on top of login codes. | Off |
+| Magic links | `MagicLinkAuthenticatable` (with the `AuthenticatesWithMagicLink` trait) on the user model. See [Magic links](magic-links.md). | Off |
+| The link in the magic link mail | `magic_link.link_url` (`AUTH_MAGIC_LINK_URL`), on top of magic links. | Off |
 | Two-factor authentication | Fortify's `twoFactorAuthentication` feature in `config/fortify.php`, and `TwoFactorAuthenticatable` on the user model. See [Two-factor authentication](two-factor-authentication.md). | Off until the model implements the contract; Fortify's published config has the feature on |
 | Required two-factor authentication | `two_factor.required`, on top of two-factor authentication. | On once two-factor authentication is on |
 | Password reset | Fortify's `resetPasswords` feature in `config/fortify.php`. | On in Fortify's published config |
@@ -22,8 +22,8 @@ Only a few screens are always needed. The rest belong to a feature, and an app b
 | [Login](#login) | Always | `POST auth/login` |
 | [Confirm identity](#confirm-identity) (dialog) | Always | `POST user/confirm-password`, `POST user/confirm-password/code` |
 | [Security settings](#security-settings) | Always, with sections per feature | `user/sessions`, plus the endpoints of its feature sections |
-| [Request a login code](#request-a-login-code) | With login codes | `POST auth/login-code` |
-| [Enter a login code](#enter-a-login-code) | With login codes; it is also where the mail's link lands when `login_codes.link_url` is set | `POST auth/login` |
+| [Request a magic link](#request-a-magic-link) | With magic links | `POST auth/magic-link` |
+| [Enter the emailed code](#enter-the-emailed-code) | With magic links; it is also where the mail's link lands when `magic_link.link_url` is set | `POST auth/login` |
 | [Two-factor challenge](#two-factor-challenge) | With two-factor authentication | `POST auth/two-factor-challenge` |
 | [Two-factor setup](#two-factor-setup) | With two-factor authentication; right after login only when it is required | `user/two-factor-*`, `user/confirmed-two-factor-authentication` |
 | [Step-up challenge](#step-up-challenge) (dialog) | With two-factor authentication | `POST auth/two-factor-challenge` |
@@ -34,13 +34,13 @@ Ask the backend which features are on. A frontend that serves several apps can't
 
 ## How the screens connect
 
-The diagram shows every screen in one flow. A screen with a plain border is always there. A screen with a dashed, coloured border belongs to the feature in italics under its name (blue: login codes, orange: two-factor authentication, green: password reset). Leave those screens out, with the arrows into them, when the feature is off. With no feature on, what is left is Login, `GET user`, the app and Confirm identity.
+The diagram shows every screen in one flow. A screen with a plain border is always there. A screen with a dashed, coloured border belongs to the feature in italics under its name (blue: magic links, orange: two-factor authentication, green: password reset). Leave those screens out, with the arrows into them, when the feature is off. With no feature on, what is left is Login, `GET user`, the app and Confirm identity.
 
 ```mermaid
 flowchart TD
     login[Login]
-    requestCode["Request a login code<br/><i>login codes</i>"]
-    enterCode["Enter a login code<br/><i>login codes</i>"]
+    requestCode["Request a magic link<br/><i>magic links</i>"]
+    enterCode["Enter the emailed code<br/><i>magic links</i>"]
     forgot["Forgot password<br/><i>password reset</i>"]
     reset["Reset password<br/><i>password reset</i>"]
     challenge["Two-factor challenge<br/><i>two-factor</i>"]
@@ -66,39 +66,39 @@ flowchart TD
     app -.->|"403 two_factor_required"| stepUp
     app -.->|"403 two_factor_setup_required"| setup
 
-    classDef loginCodes stroke:#3b82f6,stroke-width:2px,stroke-dasharray:6 4
+    classDef magicLinks stroke:#3b82f6,stroke-width:2px,stroke-dasharray:6 4
     classDef twoFactor stroke:#f59e0b,stroke-width:2px,stroke-dasharray:6 4
     classDef passwordReset stroke:#22c55e,stroke-width:2px,stroke-dasharray:6 4
-    class requestCode,enterCode loginCodes
+    class requestCode,enterCode magicLinks
     class challenge,setup,stepUp twoFactor
     class forgot,reset passwordReset
 ```
 
-- **Logging in.** The login (with a password, or with a code from the login codes screens) answers `two_factor: true` when the device must pass the two-factor challenge, else `two_factor: false`. After both, call `GET user` and route on it: with required two-factor authentication, a user who hasn't set it up goes to the setup screen before the app.
+- **Logging in.** The login (with a password, or with a code from the magic links screens) answers `two_factor: true` when the device must pass the two-factor challenge, else `two_factor: false`. After both, call `GET user` and route on it: with required two-factor authentication, a user who hasn't set it up goes to the setup screen before the app.
 - **Password reset.** The reset mail opens the reset page; after the reset, the user goes back to the login.
 - **While using the app** (dotted arrows). Any request of the app can answer 423, and with two-factor authentication also 403 `two_factor_required` or 403 `two_factor_setup_required`. Handle them in one place in the HTTP client: open the dialog or screen, then retry the request.
 
 ## Login
 
-Fields: email, password, "remember me" (session mode only). Links: "Forgot password" with password reset, and "Email me a code" with login codes. Flow: [Log in with a password](frontend.md#log-in-with-a-password).
+Fields: email, password, "remember me" (session mode only). Links: "Forgot password" with password reset, and "Email me a code" with magic links. Flow: [Log in with a password](frontend.md#log-in-with-a-password).
 
 - Show one generic message for a wrong email or password (the 422 on `errors.email`). Never say which of the two was wrong.
 - On 429, disable the button for the `Retry-After` seconds.
-- The password field also accepts a login code: the backend decides per user which works. A user without a password can type the code from their mail here.
+- The password field also accepts the code from a magic link mail: the backend decides per user which works. A user without a password can type the code from their mail here.
 - Token mode: send the stored device token as `X-Two-Factor-Device`, and a recognisable `device_name`.
 
-## Request a login code
+## Request a magic link
 
 Field: email. Flow: [Log in with an emailed code](frontend.md#log-in-with-an-emailed-code).
 
 - The route answers 202 with the same message for every address, also for unknown ones and when it is rate-limited. Show that message, or "If the address is known, we sent a code", and go to the code screen. Never show anything that tells whether the account exists.
 
-## Enter a login code
+## Enter the emailed code
 
 Fields: email (prefilled from the previous screen), code. It posts the code as the `password` of `POST auth/login`, so its answers are the login's, including the two-factor challenge.
 
 - Offer "Send a new code", back to the request screen.
-- When the backend sets `login_codes.link_url`, this screen is also where the mail's link lands, with `email` and `code` in the URL. Prefill both and let the user press the button; don't post on page load. Mail scanners open links in mails, and an automatic post would use up the code's attempts before the user does.
+- When the backend sets `magic_link.link_url`, this screen is also where the mail's link lands, with `email` and `code` in the URL. Prefill both and let the user press the button; don't post on page load. Mail scanners open links in mails, and an automatic post would use up the code's attempts before the user does.
 
 ## Two-factor challenge
 
@@ -144,7 +144,7 @@ Pick the variant from `confirmation_method` on `GET user`. The password variant 
 |---|---|
 | `password` | The password. |
 | `totp` | A code from the authenticator app. Only with two-factor authentication. |
-| `login_code` | An emailed code: a "Send code" button (`POST user/confirm-password/code`), then the code. Only with login codes. |
+| `magic_link` | An emailed code: a "Send code" button (`POST user/confirm-password/code`), then the code. Only with magic links. |
 | `null` | Nothing: the user can't confirm. Explain that the action isn't available. |
 
 After a 201, close the dialog and retry the request that answered 423.

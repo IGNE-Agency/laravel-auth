@@ -53,5 +53,5 @@ it('documents an operation without mode-specific parts the same in both modes', 
     $sessionDocument = documentFor(Channel::Session);
     $tokenDocument = documentFor(Channel::Token);
 
-    expect(json_encode($sessionDocument['paths']['/auth/login-code']['post']))->toBe(json_encode($tokenDocument['paths']['/auth/login-code']['post']));
+    expect(json_encode($sessionDocument['paths']['/auth/magic-link']['post']))->toBe(json_encode($tokenDocument['paths']['/auth/magic-link']['post']));
 })->skip(! class_exists(Scramble::class), 'Scramble is not installed.');

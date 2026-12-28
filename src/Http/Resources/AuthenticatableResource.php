@@ -28,7 +28,7 @@ class AuthenticatableResource extends JsonResource
 
     /**
      * The "confirmation_method" is the factor the user confirms their identity
-     * with on the confirm-password route ("password", "totp" or "login_code"),
+     * with on the confirm-password route ("password", "totp" or "magic_link"),
      * or null when they can't. "two_factor_enabled" tells whether the user set
      * up two-factor authentication, and "two_factor_required" whether they
      * must.
