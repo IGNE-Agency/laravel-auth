@@ -31,6 +31,7 @@ use SensitiveParameter;
  * @property EmailTokenPurpose $purpose
  * @property string|null $code_hash
  * @property string|null $token_hash
+ * @property string|null $device_hash
  * @property string|null $email
  * @property int $attempts
  * @property CarbonInterface $expires_at
@@ -41,8 +42,8 @@ use SensitiveParameter;
  * @property CarbonInterface|null $created_at
  * @property CarbonInterface|null $updated_at
  */
-#[Fillable(['purpose', 'code_hash', 'token_hash', 'email', 'attempts', 'expires_at', 'consumed_at', 'ip_address', 'user_agent', 'two_factor_changed_at'])]
-#[Hidden(['code_hash', 'token_hash'])]
+#[Fillable(['purpose', 'code_hash', 'token_hash', 'device_hash', 'email', 'attempts', 'expires_at', 'consumed_at', 'ip_address', 'user_agent', 'two_factor_changed_at'])]
+#[Hidden(['code_hash', 'token_hash', 'device_hash'])]
 #[UseFactory(EmailTokenFactory::class)]
 class EmailToken extends Model
 {
@@ -94,6 +95,29 @@ class EmailToken extends Model
 
         foreach (self::hashesFor($code) as $hash) {
             if (hash_equals($this->code_hash, $hash)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Determine whether the given device secret is the one of the device the
+     * token was issued to. A token not bound to a device matches any.
+     */
+    public function matchesDevice(#[SensitiveParameter] ?string $deviceSecret): bool
+    {
+        if ($this->device_hash === null) {
+            return true;
+        }
+
+        if ($deviceSecret === null) {
+            return false;
+        }
+
+        foreach (self::hashesFor($deviceSecret) as $hash) {
+            if (hash_equals($this->device_hash, $hash)) {
                 return true;
             }
         }

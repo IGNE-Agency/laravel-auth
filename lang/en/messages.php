@@ -6,10 +6,12 @@ return [
     'password_unavailable' => 'Your account does not use a password.',
     'magic_link_sent' => 'If the account can log in with a code, we have emailed one.',
     'confirmation_code_sent' => 'We have emailed you a confirmation code.',
+    'magic_link_other_device' => 'Open this link on the device where you asked for it, or type the code from the mail there.',
     'magic_link_unavailable' => 'Your account does not confirm with an emailed code.',
     'magic_link_mail' => [
         'subject' => 'Your magic link',
         'introduction' => 'Use the button below or type this code to log in.',
+        'same_device' => 'The button and the code only work on the device where you asked for this mail.',
     ],
     'confirmation_code_mail' => [
         'subject' => 'Your confirmation code',

@@ -6,10 +6,12 @@ return [
     'password_unavailable' => 'Je account gebruikt geen wachtwoord.',
     'magic_link_sent' => 'Als het account met een code kan inloggen, hebben we er een gemaild.',
     'confirmation_code_sent' => 'We hebben je een bevestigingscode gemaild.',
+    'magic_link_other_device' => 'Open deze link op het apparaat waarop je hem hebt aangevraagd, of vul daar de code uit de e-mail in.',
     'magic_link_unavailable' => 'Je account bevestigt niet met een gemailde code.',
     'magic_link_mail' => [
         'subject' => 'Je inlogcode',
         'introduction' => 'Gebruik de knop hieronder of vul deze code in om in te loggen.',
+        'same_device' => 'De knop en de code werken alleen op het apparaat waarop je deze e-mail hebt aangevraagd.',
     ],
     'confirmation_code_mail' => [
         'subject' => 'Je bevestigingscode',

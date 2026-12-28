@@ -165,13 +165,13 @@ describe('password lockout', function (): void {
         $user = User::factory()->create();
         passwordLogin($user, 'wrong')->assertUnprocessable();
         passwordLogin($user, 'wrong')->assertUnprocessable();
-        $this->postJson('/api/auth/magic-link', ['email' => $user->email])->assertAccepted();
+        $device = $this->postJson('/api/auth/magic-link', ['email' => $user->email])->assertAccepted()->json('device');
 
-        passwordLogin($user, $this->lastMagicLinkNotification($user)->code)->assertOk();
+        passwordLogin($user, $this->lastMagicLinkNotification($user)->code, headers: ['X-Magic-Link-Device' => $device])->assertOk();
         lockPassword($user);
-        $this->postJson('/api/auth/magic-link', ['email' => $user->email])->assertAccepted();
+        $device = $this->postJson('/api/auth/magic-link', ['email' => $user->email])->assertAccepted()->json('device');
 
-        passwordLogin($user, $this->lastMagicLinkNotification($user)->code)->assertOk()->assertJson(['known_device' => null]);
+        passwordLogin($user, $this->lastMagicLinkNotification($user)->code, headers: ['X-Magic-Link-Device' => $device])->assertOk()->assertJson(['known_device' => null]);
     });
 
     it('does not lock users that have no password', function (): void {

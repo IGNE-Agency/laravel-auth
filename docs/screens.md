@@ -115,6 +115,7 @@ Fields: email (prefilled from the previous screen), code. It posts the code as t
 
 - Offer "Send a new code", back to the request screen.
 - A wrong code answers 422. After ten in a row, codes stop working for the account for a while, also correct ones; say the code didn't work and point the user to the link in the mail.
+- The code only works on the device that asked for it, unless the backend turned device binding off. A code typed elsewhere also answers 422; say the code works on the device where the user asked for it.
 
 ## Open the magic link
 
@@ -122,6 +123,7 @@ The page the mail's link lands on (`contexts.default.mail_links.magic_link.url`,
 
 - Show a "Log in" button and post when it is pressed, not on page load. Mail scanners open links in mails, and an automatic post would use up the link before the user does.
 - A 422 means the link was used, expired or replaced by a newer one. Offer "Send a new link", back to the request screen.
+- A 403 `magic_link_other_device` means the link was opened on another device than the one that asked for it (or the browser lost its cookie). Show the message: open the link on the device where you asked for it, or type the code from the mail there. Offer "Send a new link" too, for a user who wants to log in on this device.
 
 ## Two-factor challenge
 
