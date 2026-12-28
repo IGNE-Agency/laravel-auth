@@ -12,6 +12,9 @@ use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Support\Facades\Date;
 use Laravel\Fortify\Actions\DisableTwoFactorAuthentication;
 
+/**
+ * @api
+ */
 final class ResetTwoFactorAuthentication
 {
     public function __construct(

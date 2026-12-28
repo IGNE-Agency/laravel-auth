@@ -30,6 +30,8 @@ use Illuminate\Support\ServiceProvider;
  * and Fortify's register() binds its own response classes. So the providers
  * set every Fortify binding and callback in boot(), after all providers
  * registered.
+ *
+ * @api
  */
 final class AuthenticationServiceProvider extends ServiceProvider
 {

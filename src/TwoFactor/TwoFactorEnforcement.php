@@ -19,6 +19,8 @@ use Illuminate\Support\Str;
  * Setup exemptions skip only the setup check, so users without two-factor
  * authentication can reach the screens that set it up. The context's options
  * are read on every check, so a changed config applies at once.
+ *
+ * @api
  */
 final class TwoFactorEnforcement
 {

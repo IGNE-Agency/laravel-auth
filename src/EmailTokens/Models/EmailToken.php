@@ -24,6 +24,8 @@ use SensitiveParameter;
  * A code or link token the package emails a user. Only HMACs keyed with the
  * app key are stored, so a leaked table reveals nothing usable.
  *
+ * @api
+ *
  * @property string $id
  * @property string $authenticatable_type
  * @property int|string $authenticatable_id

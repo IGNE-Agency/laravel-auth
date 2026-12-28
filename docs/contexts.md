@@ -8,7 +8,7 @@
 
 ## Introduction
 
-A context is a part of the app users log in to, such as the SPA or an admin panel. Each context has its own routes, guards, password broker, features and mail links. Every app has a `default` context. Packages can add contexts of their own, as the [Nova integration](nova/README.md) does.
+A context is a part of the app users log in to, such as the SPA or an admin panel. Each context has its own routes, guards, password broker, features and mail links. Every app has a `default` context. Packages can add contexts of their own, as [igne-agency/laravel-nova-auth](https://github.com/IGNE-Agency/laravel-nova-auth) does for Nova. [Extending](extending.md) lists what such a package may rely on.
 
 ## Configuring a context
 

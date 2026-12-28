@@ -11,6 +11,8 @@ use Laravel\Fortify\Http\Requests\TwoFactorLoginRequest;
 /**
  * Runs an account's challenge one request at a time, because Fortify marks a
  * code used only after it checked it.
+ *
+ * @api
  */
 trait LocksTwoFactorChallenge
 {

@@ -53,4 +53,4 @@ Gate::define('suspendAccount', fn (User $admin, User $target): bool => $admin->c
 Gate::define('logOutEverywhere', fn (User $admin, User $target): bool => $admin->can('manage users'));
 ```
 
-Every gate of the package is listed in [Gates and guards](../gates-and-guards.md#gates). Nova actions for this live in the [Nova docs](../nova/account-actions.md).
+Every gate of the package is listed in [Gates and guards](../gates-and-guards.md#gates). Nova actions that suspend an account and lift a suspension come with [igne-agency/laravel-nova-auth](https://github.com/IGNE-Agency/laravel-nova-auth).

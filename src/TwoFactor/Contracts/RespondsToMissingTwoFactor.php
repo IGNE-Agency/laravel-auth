@@ -12,6 +12,8 @@ use Symfony\Component\HttpFoundation\Response;
  * Answers a request whose user must set up or pass two-factor authentication
  * first. Register one with TwoFactorEnforcement::respondUsing(); the JSON
  * responder answers the requests no other responder handles.
+ *
+ * @api
  */
 interface RespondsToMissingTwoFactor
 {

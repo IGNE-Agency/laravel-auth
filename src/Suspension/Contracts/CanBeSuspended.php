@@ -11,6 +11,8 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 /**
  * A user whose account admins can suspend.
+ *
+ * @api
  */
 interface CanBeSuspended extends Authenticatable
 {

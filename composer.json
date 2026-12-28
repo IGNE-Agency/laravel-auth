@@ -49,11 +49,10 @@
     },
     "suggest": {
         "dedoc/scramble": "Generates the OpenAPI 3.1 spec for the authentication routes.",
-        "laravel/nova": "Adds the Nova adapter for the authentication flows."
+        "igne-agency/laravel-nova-auth": "Lets Laravel Nova's login, two-factor and User Security screens work with this package, and adds account actions to Nova."
     },
     "autoload": {
         "psr-4": {
-            "Igne\\Auth\\Nova\\": "nova/src/",
             "Igne\\Auth\\": "src/"
         }
     },
@@ -65,8 +64,7 @@
     "extra": {
         "laravel": {
             "providers": [
-                "Igne\\Auth\\AuthenticationServiceProvider",
-                "Igne\\Auth\\Nova\\NovaAuthenticationServiceProvider"
+                "Igne\\Auth\\AuthenticationServiceProvider"
             ]
         }
     },

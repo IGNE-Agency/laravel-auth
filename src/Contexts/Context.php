@@ -14,6 +14,8 @@ use LogicException;
  *
  * A feature's options apply even when the feature is off, because some parts
  * of a feature always run and need their settings.
+ *
+ * @api
  */
 final readonly class Context
 {

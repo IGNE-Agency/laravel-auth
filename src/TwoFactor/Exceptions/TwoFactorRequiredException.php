@@ -9,6 +9,8 @@ use Igne\Auth\Http\ErrorCode;
 /**
  * The user has two-factor authentication, but did not verify it on this
  * device, or its trust lapsed.
+ *
+ * @api
  */
 final class TwoFactorRequiredException extends MissingTwoFactorAuthenticationException
 {
