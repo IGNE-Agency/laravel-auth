@@ -2187,24 +2187,21 @@
                     },
                     "two_factor_enabled": {
                         "type": "boolean",
-                        "description": "Whether the user set up two-factor authentication."
+                        "description": "Whether the user set up two-factor authentication. Only when the context offers two-factor authentication."
                     },
                     "two_factor_required": {
                         "type": "boolean",
-                        "description": "Whether the user must set up two-factor authentication before they can use the app."
+                        "description": "Whether the user must set up two-factor authentication before they can use the app. Only when the context offers two-factor authentication."
                     },
                     "email_verified": {
                         "type": "boolean",
-                        "description": "Whether the user verified their email address; true for users that don't verify theirs."
+                        "description": "Whether the user verified their email address; true for users that don't verify theirs. Only when the context offers email verification."
                     }
                 },
                 "required": [
                     "id",
                     "email",
-                    "confirmation_method",
-                    "two_factor_enabled",
-                    "two_factor_required",
-                    "email_verified"
+                    "confirmation_method"
                 ],
                 "title": "Authenticatable"
             },

@@ -93,3 +93,24 @@ it('asks for a recent identity confirmation on the two-factor routes only when "
     $this->postJson('/api/user/two-factor-authentication')->assertStatus(423);
     $this->postJson('/api/two-factor-without-confirmation/user/two-factor-authentication')->assertOk();
 });
+
+it('returns a feature\'s user fields only in a context that offers the feature', function (string $context, array $featureFields): void {
+    $user = User::factory()->withTwoFactorAuthentication()->create();
+
+    $response = $this->withToken($user->createToken('Phone')->plainTextToken)->getJson("/api/only/{$context}/user");
+
+    $response->assertOk()->assertMatchesOpenApi('authentication.user');
+    expect(array_keys($response->json()))->toEqualCanonicalizing(['id', 'email', 'confirmation_method', ...$featureFields]);
+})->with(function (): array {
+    $fieldsByFeature = [
+        Feature::TwoFactor->value => ['two_factor_enabled', 'two_factor_required'],
+        Feature::EmailVerification->value => ['email_verified'],
+    ];
+    $cases = ['no feature' => ['none', []]];
+
+    foreach (Feature::cases() as $feature) {
+        $cases[$feature->value] = [str_replace('_', '-', $feature->value), $fieldsByFeature[$feature->value] ?? []];
+    }
+
+    return $cases;
+});

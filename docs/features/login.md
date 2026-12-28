@@ -91,7 +91,7 @@ Send `Authorization: Bearer <token>` from then on. Store the `known_device` toke
 
 ### The current user
 
-`GET user` returns the logged-in user. It always works for a logged-in user, also before the two-factor setup, so call it after login to decide where to go. Its `confirmation_method`, `two_factor_enabled`, `two_factor_required` and `email_verified` fields drive the frontend; see the OpenAPI document for their values.
+`GET user` returns the logged-in user. It always works for a logged-in user, also before the two-factor setup, so call it after login to decide where to go. Its fields drive the frontend; see the OpenAPI document for their values. A feature's fields are only there when the context offers it: `two_factor_enabled` and `two_factor_required` with two-factor authentication, `email_verified` with email verification.
 
 ## Access tokens
 

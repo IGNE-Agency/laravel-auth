@@ -40,10 +40,10 @@ final class SharedSchemas
                         ->enum([AuthenticationMethod::Password->value, AuthenticationMethod::Totp->value, AuthenticationMethod::MagicLink->value])
                         ->nullable(true)
                         ->setDescription('How the user confirms their identity on POST /user/confirm-password: with their password, with a code from their authenticator app, or with an emailed code from POST /user/confirm-password/code. Null when they can\'t.'))
-                    ->addProperty('two_factor_enabled', (new BooleanType)->setDescription('Whether the user set up two-factor authentication.'))
-                    ->addProperty('two_factor_required', (new BooleanType)->setDescription('Whether the user must set up two-factor authentication before they can use the app.'))
-                    ->addProperty('email_verified', (new BooleanType)->setDescription('Whether the user verified their email address; true for users that don\'t verify theirs.'))
-                    ->setRequired(['id', 'email', 'confirmation_method', 'two_factor_enabled', 'two_factor_required', 'email_verified']),
+                    ->addProperty('two_factor_enabled', (new BooleanType)->setDescription('Whether the user set up two-factor authentication. Only when the context offers two-factor authentication.'))
+                    ->addProperty('two_factor_required', (new BooleanType)->setDescription('Whether the user must set up two-factor authentication before they can use the app. Only when the context offers two-factor authentication.'))
+                    ->addProperty('email_verified', (new BooleanType)->setDescription('Whether the user verified their email address; true for users that don\'t verify theirs. Only when the context offers email verification.'))
+                    ->setRequired(['id', 'email', 'confirmation_method']),
             ));
         }
 
