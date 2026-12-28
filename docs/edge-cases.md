@@ -7,6 +7,7 @@ Cases that rarely happen, grouped by feature. The feature docs cover the normal 
 - Fortify calls the credential check twice for one login. The outcome is remembered on the request, so a code is used and counted only once.
 - A token client's `remember` is ignored.
 - One browser holds one known-device cookie: the one of the account that last logged in there.
+- Tokens, codes and email addresses take at most 255 characters, passwords at most 1024. Longer input answers 422, and a longer password never confirms an identity.
 
 ## Magic links
 
@@ -22,6 +23,7 @@ Cases that rarely happen, grouped by feature. The feature docs cover the normal 
 - Trust that ends with its session or access token fires no `DeviceTrustRevoked`; listen to the session or token event instead.
 - A pending challenge remembers its context; another context's challenge route drops it, so a login never resolves to another model's user with the same id.
 - A token-mode challenge works once and expires; after that the client starts again at the login.
+- One two-factor code of an account is checked at a time. A second challenge or confirmation that arrives while one is checked gets 429 with `Retry-After: 1`, so the same code can't be used twice at once.
 
 ## Lockout
 
@@ -30,6 +32,7 @@ Cases that rarely happen, grouped by feature. The feature docs cover the normal 
 
 ## Sessions and devices
 
+- The new-device mail drops Markdown characters (`` \ ` * _ [ ] < > | ~ ``) and line breaks from the device name, which the client chooses, so a crafted name can't put a link in the mail. The stored name keeps them.
 - With a session driver other than `database`, cookie sessions can't be listed or ended. Sanctum's `AuthenticateSession` middleware ends them after a password change.
 
 ## Registration

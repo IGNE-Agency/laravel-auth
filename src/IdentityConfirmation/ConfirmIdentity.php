@@ -16,6 +16,7 @@ use Igne\Auth\Lockout\LockoutMethod;
 use Igne\Auth\MagicLinks\Contracts\MagicLinkAuthenticatable;
 use Igne\Auth\Passwords\Contracts\PasswordAuthenticatable;
 use Igne\Auth\TwoFactor\Contracts\TwoFactorAuthenticatable;
+use Igne\Auth\TwoFactor\TwoFactorCodeLock;
 use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
 use Laravel\Fortify\Fortify;
 use SensitiveParameter;
@@ -33,11 +34,12 @@ final class ConfirmIdentity
         private readonly TwoFactorAuthenticationProvider $twoFactor,
         private readonly Contexts $contexts,
         private readonly Lockout $lockout,
+        private readonly TwoFactorCodeLock $codeLock,
     ) {}
 
     public function __invoke(mixed $user, #[SensitiveParameter] ?string $password = null): bool
     {
-        if ($password === null || $password === '') {
+        if ($password === null || $password === '' || mb_strlen($password) > 1024) {
             return false;
         }
 
@@ -89,6 +91,11 @@ final class ConfirmIdentity
      * Fortify's provider rejects a code that was used before.
      */
     private function verifyTwoFactorCode(TwoFactorAuthenticatable $user, #[SensitiveParameter] string $code): bool
+    {
+        return $this->codeLock->run($user, fn (): bool => $this->checkTwoFactorCode($user, $code));
+    }
+
+    private function checkTwoFactorCode(TwoFactorAuthenticatable $user, #[SensitiveParameter] string $code): bool
     {
         if ($this->lockout->lockedUntil($user, LockoutMethod::TwoFactor) !== null) {
             return false;

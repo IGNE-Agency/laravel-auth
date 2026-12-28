@@ -15,7 +15,7 @@ The password lock and the per-email login limit only stop **new devices**, so no
 
 ## Configuration
 
-After `lockout.max_failures` wrong ones in a row, the method locks for `minutes`; each further lock lasts twice as long. Wrong ones count for `reset_after_minutes` after the first one, and the doubling is forgotten that long after a lock ends. `notification` is the mail when a lock starts (`null` sends none). The counters live in `lockout.cache_store`: use a store that survives a deploy and that every server shares, such as Redis or the database, never `array`.
+After `lockout.max_failures` wrong ones in a row, the method locks for `minutes`; each further lock lasts twice as long. Wrong ones count for `reset_after_minutes` after the first one, and the doubling is forgotten that long after a lock ends. `notification` is the mail when a lock starts (`null` sends none). The counters live in `lockout.cache_store`: use a store that survives a deploy and that every server shares, such as Redis or the database, never `array`. The same store holds the lock that checks one two-factor code of an account at a time, so it must support locks.
 
 ## Known devices
 

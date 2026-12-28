@@ -25,9 +25,9 @@ final class ResetPasswordRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'token' => ['required', 'string'],
-            Fortify::email() => ['required', 'string', 'email'],
-            'password' => ['required', 'string', Password::default(), 'confirmed'],
+            'token' => ['required', 'string', 'max:255'],
+            Fortify::email() => ['required', 'string', 'email', 'max:255'],
+            'password' => ['required', 'string', 'max:1024', Password::default(), 'confirmed'],
         ];
     }
 }

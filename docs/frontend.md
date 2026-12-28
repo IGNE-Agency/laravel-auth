@@ -48,6 +48,8 @@ Every protected route, also the app's own, can answer with these. Handle them in
 
 Errors of the package have a stable `code`. Act on `code` and on the field names of a 422, never on `message`, which is translated.
 
+Every answer of the package is sent with `Cache-Control: no-store, private`. Don't cache it yourself either, for example in a service worker: it can hold tokens and codes.
+
 ## Features
 
 Each feature doc has the flow and a request example:

@@ -20,9 +20,9 @@ final class LoginRequest extends FortifyLoginRequest
     public function rules(): array
     {
         return [
-            'token' => ['sometimes', 'string'],
-            Fortify::username() => ['required_without:token', 'string'],
-            'password' => ['required_without:token', 'string'],
+            'token' => ['sometimes', 'string', 'max:255'],
+            Fortify::username() => ['required_without:token', 'string', 'max:255'],
+            'password' => ['required_without:token', 'string', 'max:1024'],
             'remember' => ['sometimes'],
         ];
     }

@@ -19,7 +19,7 @@ final class VerifyEmailRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'token' => ['required', 'string'],
+            'token' => ['required', 'string', 'max:255'],
             'remember' => ['sometimes', 'boolean'],
         ];
     }

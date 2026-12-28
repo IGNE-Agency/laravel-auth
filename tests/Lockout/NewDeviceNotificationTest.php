@@ -144,3 +144,24 @@ it('sends the notification the context sets', function (): void {
     Notification::assertSentTo($user, CustomNewDeviceNotification::class, fn (CustomNewDeviceNotification $notification): bool => $notification->deviceName === 'Firefox on a laptop');
     Notification::assertNotSentTo($user, NewDeviceNotification::class);
 });
+
+it('keeps Markdown in the device name from making a link in the mail', function (): void {
+    $user = User::factory()->create();
+    $notification = new NewDeviceNotification("[Reset your password](https://evil.example)\n# <b>Chrome</b> *on* `Mac`", now());
+
+    $html = (string) $notification->toMail($user)->render();
+
+    expect($html)->toContain('Reset your password(https://evil.example) # bChrome/b on Mac')
+        ->not->toContain('href="https://evil.example"')
+        ->not->toContain('<em>');
+});
+
+it('mails a device name with invalid UTF-8 from the user agent', function (): void {
+    $user = User::factory()->create();
+    $notification = new NewDeviceNotification("Chrome \xff  on Mac", now());
+
+    $mail = $notification->toMail($user);
+
+    expect((string) $mail->introLines[0])->toContain('Chrome ? on Mac')
+        ->and((string) $mail->render())->toContain('Chrome ? on Mac');
+});

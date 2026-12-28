@@ -6,6 +6,7 @@ namespace Igne\Auth\Passwords\Http\Middleware;
 
 use Closure;
 use Igne\Auth\Passwords\Contracts\PasswordAuthenticatable;
+use Igne\Auth\Passwords\Http\Requests\SendPasswordResetLinkRequest;
 use Illuminate\Auth\Passwords\PasswordBroker;
 use Illuminate\Config\Repository;
 use Illuminate\Contracts\Auth\PasswordBrokerFactory;
@@ -16,7 +17,6 @@ use Illuminate\Support\Str;
 use Illuminate\Support\Timebox;
 use Laravel\Fortify\Contracts\SuccessfulPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Fortify;
-use Laravel\Fortify\Http\Requests\SendPasswordResetLinkRequest;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -70,7 +70,7 @@ final class ConcealPasswordResetOutcome
 
     /**
      * Null when Fortify should report the validation error, by the rules of
-     * Fortify's SendPasswordResetLinkRequest.
+     * SendPasswordResetLinkRequest.
      */
     private function email(Request $request): ?string
     {

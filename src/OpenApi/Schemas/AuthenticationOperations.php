@@ -47,7 +47,7 @@ final class AuthenticationOperations
                 summary: 'Verify the email address and log in',
                 description: '"token" is the token from the link in the verification mail. Verifies the email address and logs the user in as POST /auth/login does: users with two-factor authentication get "two_factor": true and pass the challenge next. A used, expired or replaced link answers 422 on "token".',
                 requestBody: $this->object([
-                    'token' => new StringType,
+                    'token' => (new StringType)->setMax(255),
                     'remember' => AuthenticationMode::mark(new BooleanType, Channel::Session),
                     'device_name' => AuthenticationMode::mark((new StringType)->setMax(255)->setDescription('The name of the access token; the user agent otherwise.'), Channel::Token),
                 ], required: ['token']),
@@ -71,7 +71,7 @@ final class AuthenticationOperations
             'authentication.email-change.confirm' => new OperationSchema(
                 summary: 'Confirm a new email address',
                 description: '"token" is the token from the link in the mail to the new address. Changes the address and marks it verified; it logs no one in. A used, expired or replaced link answers 422 on "token", and so does an address another account took since the request.',
-                requestBody: $this->object(['token' => new StringType], required: ['token']),
+                requestBody: $this->object(['token' => (new StringType)->setMax(255)], required: ['token']),
                 responses: [$this->schemas->message(200, 'The email address was changed')],
                 validatesInput: true,
                 throttled: true,
@@ -79,7 +79,7 @@ final class AuthenticationOperations
             'authentication.email-change.revert' => new OperationSchema(
                 summary: 'Stop or undo an email change',
                 description: '"token" is the token from the "this wasn\'t me" link in the mail to the old address; it works for 7 days. Stops a change that waits for confirmation, or puts the old address back. Either way it logs the user out everywhere, emails a password user a reset link, and resets two-factor authentication that changed since the request. It logs no one in. A used or expired link answers 422 on "token", and so does an old address another account took since.',
-                requestBody: $this->object(['token' => new StringType], required: ['token']),
+                requestBody: $this->object(['token' => (new StringType)->setMax(255)], required: ['token']),
                 responses: [$this->schemas->message(200, 'The change was stopped or undone')],
                 validatesInput: true,
                 throttled: true,
@@ -118,9 +118,9 @@ final class AuthenticationOperations
             'authentication.password.update' => new OperationSchema(
                 summary: 'Reset the password with a reset token',
                 requestBody: $this->object([
-                    'token' => new StringType,
+                    'token' => (new StringType)->setMax(255),
                     'email' => $this->email(),
-                    'password' => new StringType,
+                    'password' => (new StringType)->setMax(1024),
                     'password_confirmation' => new StringType,
                 ]),
                 responses: [$this->schemas->message(200, 'The password was reset')],
@@ -143,8 +143,8 @@ final class AuthenticationOperations
                 summary: 'Change the password',
                 description: 'Only for users that log in with a password.',
                 requestBody: $this->object([
-                    'current_password' => new StringType,
-                    'password' => new StringType,
+                    'current_password' => (new StringType)->setMax(1024),
+                    'password' => (new StringType)->setMax(1024),
                     'password_confirmation' => new StringType,
                 ]),
                 responses: [$this->schemas->empty(200, 'The password was changed')],
@@ -162,7 +162,7 @@ final class AuthenticationOperations
             'authentication.password.confirm.store' => new OperationSchema(
                 summary: 'Confirm the password',
                 description: 'Starts the password confirmation window that routes requiring a recent confirmation (423) check. "password" is what the user\'s "confirmation_method" says: their password, a code from their authenticator app, or an emailed code from POST /user/confirm-password/code.',
-                requestBody: $this->object(['password' => new StringType]),
+                requestBody: $this->object(['password' => (new StringType)->setMax(1024)]),
                 responses: [$this->schemas->empty(201, 'The password was confirmed')],
                 validatesInput: true,
                 sessionDescription: 'The window is kept in the session.',
@@ -310,8 +310,8 @@ final class AuthenticationOperations
             summary: 'Pass the two-factor challenge',
             description: 'Send a code from the authenticator app ("code") or a recovery code ("recovery_code"). A challenge works once. A recovery code never trusts the device for longer ("remember_device"). After too many wrong codes in a row (codes and recovery codes together), the challenge answers 429 with Retry-After for every code until the lock ends. A login that waits for the challenge ends when the password changes (422, log in again) or the account is suspended (403 "account_suspended").',
             requestBody: $this->object([
-                'code' => new StringType,
-                'recovery_code' => new StringType,
+                'code' => (new StringType)->setMax(255),
+                'recovery_code' => (new StringType)->setMax(255),
                 'remember_device' => new BooleanType,
                 'device_name' => (new StringType)->setMax(255),
             ], required: []),
@@ -399,8 +399,8 @@ final class AuthenticationOperations
             description: 'Send "email" and "password", or "token" alone. "password" is the user\'s password, or the code from a magic link mail (POST /auth/magic-link) for users that log in with magic links; "token" is the token from the link in that mail. Users with two-factor authentication get "two_factor": true and pass the challenge next, unless the device is remembered. After too many wrong passwords in a row, the password stops working for a while on devices that never logged in to the account, and the login fails like a wrong password; the user gets a mail.',
             requestBody: $this->object([
                 Fortify::username() => $this->email()->setDescription('Required without "token".'),
-                'password' => (new StringType)->setDescription('Required without "token".'),
-                'token' => (new StringType)->setDescription('The token from the link in a magic link mail, in place of "email" and "password".'),
+                'password' => (new StringType)->setMax(1024)->setDescription('Required without "token".'),
+                'token' => (new StringType)->setMax(255)->setDescription('The token from the link in a magic link mail, in place of "email" and "password".'),
                 'remember' => AuthenticationMode::mark(new BooleanType, Channel::Session),
                 'device_name' => AuthenticationMode::mark((new StringType)->setMax(255)->setDescription('The name of the access token; the user agent otherwise.'), Channel::Token),
             ], required: []),
@@ -442,7 +442,7 @@ final class AuthenticationOperations
         $email = new StringType;
         $email->format('email');
 
-        return $email;
+        return $email->setMax(255);
     }
 
     /**
