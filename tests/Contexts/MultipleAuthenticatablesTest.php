@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Igne\Auth\Tests\Fixtures\Member;
 use Igne\Auth\Tests\Fixtures\Patient;
 use Igne\Auth\Tests\Support\WithPatientContext;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Fortify;
@@ -91,4 +92,18 @@ it('lets the patient pass the challenge on the patient context', function (): vo
 it('creates the package\'s morph columns for the configured key type', function (): void {
     expect(Schema::getColumnType('trusted_devices', 'authenticatable_id'))->toBe('varchar')
         ->and(Schema::getColumnType('audit_logs', 'subject_id'))->toBe('varchar');
+});
+
+it('checks the current password of a patient on the patient context\'s API guard', function (): void {
+    [$member, $patient] = memberAndPatientWithTheSameId();
+    $token = $this->postJson('/api/patient/auth/login', ['email' => $patient->email, 'password' => 'password'])->json('token');
+    $this->forgetAuthenticatedUsers();
+
+    $this->withToken((string) $token)->putJson('/api/patient/user/password', [
+        'current_password' => 'password',
+        'password' => 'new-password-123',
+        'password_confirmation' => 'new-password-123',
+    ])->assertOk();
+
+    expect(Hash::check('new-password-123', $patient->fresh()->password))->toBeTrue();
 });
