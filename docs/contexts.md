@@ -28,6 +28,7 @@ A context is a part of the app users log in to, such as the SPA or an admin pane
 ```
 
 - **Routes.** The package registers its routes once per context, under its `prefix` and `middleware`. The default context's route names start with `authentication.`, the others' with `authentication.{context}.`, such as `authentication.admin.login`.
+- **Guards and session.** On a context's routes Fortify logs in on `session_guard` and resets passwords with `password_broker` (`null` keeps Fortify's broker). Sanctum checks the session of `session_guard` and authenticates with `api_guard`. `session_cookie` names the session cookie (`null` keeps the app's).
 - **Features.** A context offers a feature when `features` lists it, with its options or `true`. A feature that is `false` or left out is off, and its routes don't exist. Other contexts start from the default context's feature options and override what they list. Each feature is explained in [its own doc](../README.md#features).
 - **Mail links** are not inherited, so a context's mails never link to another context's pages.
 - **Rate limits and identity confirmations** count per context.
@@ -59,7 +60,7 @@ A context's guards pick the model it logs in, so a `patient` context can log in 
 ],
 ```
 
-With more than one model, every model needs UUID or ULID keys, every API guard needs a user provider, and contexts of different models can't share a password reset table. Set `morph_key_type` before migrating: the package's migrations use it for their morph columns.
+With more than one model, every model needs UUID or ULID keys, every API guard needs a user provider, and contexts of different models can't share a password reset table. Set `morph_key_type` (`int`, `uuid` or `ulid`) before migrating: the package's migrations use it for their morph columns. Sanctum's own `tokenable` column follows Laravel's `Schema::morphUsingUuids()`.
 
 ## Reading the current context
 

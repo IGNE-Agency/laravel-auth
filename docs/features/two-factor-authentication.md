@@ -88,7 +88,7 @@ app(TwoFactorEnforcement::class)->exceptSetup('billing.*');
 
 ## Trusted devices
 
-Without "remember device", trust lasts the session or access token, or a number of days. With it, it lasts longer. A device never stays trusted past the maximum after its last challenge. Users list and remove their devices on the [sessions and devices](sessions-and-devices.md) routes.
+Without "remember device", trust lasts `expiration.trusted_device.days`: `'session'` (the cookie session or the access token) or a number of days. With it, trust lasts `remembered_days`. A device never stays trusted longer than `max_days` after its last challenge. Users list and remove their devices on the [sessions and devices](sessions-and-devices.md) routes.
 
 ## Recovery codes
 

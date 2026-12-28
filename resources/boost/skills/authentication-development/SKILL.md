@@ -20,7 +20,7 @@ The middleware stack decides the mode (`Igne\Auth\Http\Channel`), never a header
 - `vendor/igne-agency/laravel-auth/README.md` covers install and links the docs. Each feature has its own doc in `vendor/igne-agency/laravel-auth/docs/features`: what it does, its configuration and an implementation example. Rare cases are in `docs/edge-cases.md`.
 - `vendor/igne-agency/laravel-auth/docs/concepts.md` explains the concepts, naming and authorization layers.
 - `vendor/igne-agency/laravel-auth/docs/frontend.md` is the guide for frontend developers; request and response shapes come from the OpenAPI document.
-- `config/authentication.php` documents every option. Fortify's own options stay in `config/fortify.php`.
+- `config/authentication.php` holds the defaults; each section points to its doc in `vendor/igne-agency/laravel-auth/docs/`. Fortify's own options stay in `config/fortify.php`.
 - Use `search-docs` for Fortify and Sanctum behaviour the package builds on.
 
 ## Usage

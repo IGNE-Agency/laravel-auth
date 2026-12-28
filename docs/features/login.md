@@ -8,6 +8,7 @@
     - [Token mode](#token-mode)
     - [The current user](#the-current-user)
 - [Access tokens](#access-tokens)
+    - [Header sessions](#header-sessions)
 
 ## Introduction
 
@@ -92,6 +93,10 @@ Send `Authorization: Bearer <token>` from then on. Store the `known_device` toke
 
 ## Access tokens
 
-Access tokens come from the issuer in `tokens.issuer`, which implements `IssuesAccessTokens`. The `expiration.access_token` keys set an absolute lifetime and an idle lifetime; `null` turns either off.
+Access tokens come from the issuer in `tokens.issuer`, which implements `IssuesAccessTokens`. `expiration.access_token.minutes` is an absolute lifetime, and `idle_minutes` rejects a token that wasn't used for that long; `null` turns either off.
+
+### Header sessions
+
+A token client gets a server-side session identified by a header instead of a cookie, so Fortify's challenge and password confirmation flows run unchanged. After login it is keyed by the access token; before login, `header_sessions.challenge_header` carries its ID. The sessions live in `header_sessions.cache_store` (`null` is the default store), and `expiration.header_session` sets how long they last.
 
 Passport isn't supported yet. A Passport issuer would implement `IssuesAccessTokens`, and would need its own equivalent of the idle lifetime and of the trust bound to an access token, which hook into Sanctum's token model.

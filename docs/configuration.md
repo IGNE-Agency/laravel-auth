@@ -6,11 +6,11 @@ Publish the config file:
 php artisan vendor:publish --tag=authentication-config
 ```
 
-`config/authentication.php` documents every key and its default in its comments; read it there. It is grouped by what a key sets:
+The defaults live in `config/authentication.php`. Each section's comment says in short what it sets and points to the doc that explains it. The sections:
 
-- `contexts`: the parts of the app users log in to, the [features](../README.md#features) each offers and where its mails link to. See [Contexts](contexts.md).
-- `rate_limiting`: how often something may happen, keyed by feature.
-- `expiration`: how long things last, keyed by feature.
+- `contexts`: the parts of the app users log in to, the [features](../README.md#features) each offers and where its [mails link to](mails.md#linking-to-the-frontend). See [Contexts](contexts.md).
+- `rate_limiting`: at most `max` requests per `per_seconds` seconds, keyed by feature and then by what a limit counts per. Where the answer would reveal whether an account exists, a throttled request gets the same answer as any other.
+- `expiration`: how long things last, keyed by feature; each key names its unit. The `prune_after_*` keys set when the [scheduled pruning](#scheduled-pruning) deletes what is expired, used or over.
 - The other top-level keys set shared parts: the access token issuer, header sessions, the [lockout](features/lockout.md), emailed tokens, the [audit log](features/audit-log.md), the OpenAPI document and the scheduled pruning.
 
 On the package's routes, the context sets Fortify's guard, password broker, features, two-factor options and login limiter. The rest of `config/fortify.php` stays the app's.
